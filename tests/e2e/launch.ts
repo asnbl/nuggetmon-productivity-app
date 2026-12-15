@@ -39,7 +39,11 @@ export async function launch(
     app,
     win,
     userData,
-    shot: (page, name) => page.screenshot({ path: path.join(SHOTS, `${name}.png`) }),
+    shot: async (page, name) => {
+      // The time-scale badge is a dev aid; it would only clutter the README screenshots.
+      await page.addStyleTag({ content: '[data-testid="dev-badge"] { visibility: hidden; }' })
+      return page.screenshot({ path: path.join(SHOTS, `${name}.png`) })
+    },
     readSave: () => JSON.parse(fs.readFileSync(path.join(userData, 'save.json'), 'utf8')),
     close: async () => {
       await app.close()

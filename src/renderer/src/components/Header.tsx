@@ -29,7 +29,7 @@ export function Header({
         <img className={styles.logo} src={UI.logo} alt="" draggable={false} />
         <h1 className={styles.title}>NUGGETMON</h1>
         {view.isDev && view.timeScale > 1 && (
-          <span className={styles.dev} title="Set by NUGGETMON_TIME_SCALE">
+          <span className={styles.dev} title="Set by NUGGETMON_TIME_SCALE" data-testid="dev-badge">
             dev ×{view.timeScale}
           </span>
         )}

@@ -30,6 +30,7 @@ test('a new player can pull a capsule, focus, and get paid', async () => {
     await win.getByTestId('capsule').click()
     await expect(win.getByTestId('reveal-name')).toHaveText('Totoro')
     await expect(win.getByTestId('balance')).toHaveText('0')
+    await win.waitForTimeout(1000) // let the portrait, badge and Nuggetdex count pop in
     await shot(win, '3-reveal')
     await win.getByTestId('reveal-close').click()
 

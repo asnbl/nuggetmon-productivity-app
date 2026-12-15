@@ -7,11 +7,13 @@
 ## How it plays
 
 1. **Pick your productive apps.** Nuggetmon lists the apps you have open. Tick the ones that count as work. Browsers can be narrowed to tabs whose title contains certain words (for example `docs, github`).
-2. **Start a focus session** (25 minutes by default) with your partner Nuggetmon.
+2. **Start a focus session** with your partner Nuggetmon: 25 minutes by default, or pick a 15 or 50 minute preset. The setup screen spells out the rules, and warns you when your partner is too weak to survive giving up.
 3. **Stay on task.** Every 15 seconds in an allowed app puts 1 nugget _at stake_. A fully focused 25 minutes is about 100 nuggets, which is exactly one capsule.
 4. **Finish the session to get paid.** The stake is paid out only if you complete the session, plus a **+25% perfect-focus bonus** if your partner never had to warn you. Your partner also heals 20 HP.
-5. **Spend nuggets at the capsule machine.** Each pull is 100 nuggets and gives you one of 64 Nuggetmon, rated Common, Rare, Epic or Legendary. Duplicates are separate friends with their own HP, so they double as spare lives.
+5. **Spend nuggets at the capsule machine.** Each pull is 100 nuggets and gives you one of 64 Nuggetmon, rated Common, Rare, Epic or Legendary. The rarer the capsule, the bigger the build-up. With nuggets saved up, **Pull ×N** opens up to 10 at once. Duplicates are separate friends with their own HP, so they double as spare lives.
 6. **Take a break.** After a session, Nuggetmon suggests a short break, or a long one every 4th session.
+
+**Shortcuts:** <kbd>Ctrl</kbd>+<kbd>Enter</kbd> starts a session. At the capsule machine, <kbd>Space</kbd> pulls, skips the shake and opens the capsule.
 
 ### Accountability
 
@@ -20,18 +22,21 @@
 | Use an allowed app                                                | Nuggets accrue and your partner calms down                                                                               |
 | Use Nuggetmon itself, step away (idle 5+ min), or lock the screen | Nothing. The time neither earns nor hurts                                                                                |
 | Use anything else for ~10 s                                       | A **"&lt;Name&gt; is watching you!!"** popup appears in the corner of your screen                                        |
-| ...for ~20 s                                                      | Your partner **loses 5 HP**, then 5 more every 5 s, until you return                                                     |
-| Partner hits 0 HP                                                 | It **dies permanently** and moves to the Memorial. The session fails and the stake is lost                               |
+| ...for ~20 s                                                      | Your partner **loses 5 HP**, then 5 more every 5 s, until you return. A system notification tells you it started         |
+| Partner hits 0 HP                                                 | It **dies permanently** and moves to the Memorial, which remembers what did it. The session fails and the stake is lost  |
 | Give up                                                           | Free in the first 30 s. After that it costs **25 HP** and the stake. Closing or crashing mid-session counts as giving up |
 
-Switching back to work hides the popup and stops the damage immediately. Your partner's suspicion fades only gradually, though, so flicking back to work for a second doesn't reset it. If all your Nuggetmon die, a fresh Nugget wanders in so you can keep playing.
+The popup and the session screen both count down to the next HP loss. Switching back to work hides the popup and stops the damage immediately. Your partner's suspicion fades only gradually, though, so flicking back to work for a second doesn't reset it. If you're about to give up with a partner too weak to take the hit, Nuggetmon says so before you confirm. When a partner dies, your healthiest Nuggetmon steps up. If none are left, a fresh Nugget wanders in so you can keep playing.
 
 <p>
   <img src="docs/screenshots/overlay.png" alt="The warning popup" width="300" />
   <img src="docs/screenshots/capsule-reveal.png" alt="Opening a capsule" width="480" />
 </p>
 
-![The Nuggetdex](docs/screenshots/nuggetdex.png)
+<p>
+  <img src="docs/screenshots/multi-pull.png" alt="Opening four capsules at once" width="480" />
+  <img src="docs/screenshots/nuggetdex.png" alt="The Nuggetdex" width="480" />
+</p>
 
 Every number above lives in [`src/shared/balance.ts`](src/shared/balance.ts) if you want to re-tune the game.
 
@@ -75,6 +80,7 @@ Packaged builds ignore all of these, so they can't be used to cheat.
 | `NUGGETMON_FAKE_ACTIVE_APP=fake:focus-app`    | Pretend a fake app is always in front                                                                    |
 | `NUGGETMON_FAKE_ACTIVE_APP=@path/to/file.txt` | The file's contents (`fake:focus-app` or `fake:distraction`) name the app in front, re-read every second |
 | `NUGGETMON_USER_DATA=path`                    | Use a different save folder                                                                              |
+| `NUGGETMON_RNG_SEED=43`                       | Capsule pulls follow a fixed sequence (seed 43 opens with a legendary)                                   |
 
 Dev builds also have a **Developer** menu: grant nuggets, heal everyone, hurt your partner, open the save folder, or reset your save.
 
@@ -106,7 +112,8 @@ src/
    └─ public/         Nuggetmon art and UI images
 tests/
 ├─ unit/              Game rules, session reducer, gacha, save store, session controller
-└─ e2e/               Playwright: first-time player flow, and the warn → hurt → recover loop
+└─ e2e/               Playwright: first-time player flow, the warn → hurt → recover loop,
+                      a fatal give-up, and multi-pull with keyboard control
 ```
 
 - **Save file:** `save.json` in the app's user-data folder (`%APPDATA%\Nuggetmon` on Windows). An unreadable save is backed up next to it and a fresh one is started.

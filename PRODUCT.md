@@ -28,7 +28,7 @@ The stakes are real, and they belong to something you care about. Off-task time 
 ## Operating Context
 
 - **Where it runs:** on the user's own Windows PC, alongside the apps they work in. During a session the Nuggetmon window is usually in the background and is only glanced at.
-- **What appears during a session:** a warning popup in the bottom-right corner over other apps, a progress bar on the taskbar icon, and system notifications when a session completes or fails.
+- **What appears during a session:** a warning popup in the bottom-right corner over other apps, a progress bar on the taskbar icon, and system notifications when HP loss starts and when a session completes or fails.
 - **When the main window is used:** between sessions, to set up a session (duration, allowed apps, partner), pull capsules, browse the collection and take breaks.
 - **Rhythm:** Pomodoro-like. Sessions default to 25 minutes (1–180 allowed), with a 5-minute break after each and a 15-minute break every 4th session.
 - **How people evaluate it:** through the GitHub repo. That means the README with its screenshots in `docs/screenshots/`, the source, and the tests.
@@ -57,16 +57,19 @@ The stakes are real, and they belong to something you care about. Off-task time 
   - At 0 HP the partner dies permanently, moves to the Memorial and the stake is lost.
   - Giving up is free in the first 30 s and costs 25 HP after that.
   - Closing the app, killing it or a crash mid-session counts as giving up.
-  - If every Nuggetmon is dead, a fresh Nugget "wanders in", so the player is never soft-locked.
+  - When a give-up would kill the partner, the confirmation says so plainly.
+  - When the partner dies, the healthiest survivor takes over. If every Nuggetmon is dead, a fresh Nugget "wanders in", so the player is never soft-locked.
 - Capsule machine:
   - 100 nuggets per pull, which is about one fully focused 25-minute session.
   - 64 species across Common, Rare, Epic and Legendary, weighted 60/28/10/2.
   - Duplicates are separate individuals with their own HP.
+  - Rarer capsules get a longer, bigger build-up. It can be skipped.
+  - Multi-pull opens up to 10 capsules at once.
 - Collection:
   - My Nuggetmon, which supports renaming and choosing a partner.
-  - The Nuggetdex: 64 slots, with undiscovered ones shown as silhouettes.
-  - The Memorial.
-  - Stats: today's focus time, total focus time, and sessions completed and failed.
+  - The Nuggetdex: 64 slots, with undiscovered ones shown as unopened capsules.
+  - The Memorial, which records how each Nuggetmon died.
+  - Stats: today's focus time from completed sessions, total focus time, and sessions completed and failed.
 - Every tuning number lives in `src/shared/balance.ts`.
 
 **Technical constraints that shape design work**
@@ -116,7 +119,7 @@ The stakes are real, and they belong to something you care about. Off-task time 
 ## Evidence on Hand
 
 - `README.md` covers how the game plays, the accountability rules, setup, scripts and architecture.
-- `docs/screenshots/` holds focus setup, a running session, a session taking damage, the warning popup, a capsule reveal and the Nuggetdex. All were captured with fake apps.
+- `docs/screenshots/` holds focus setup, a running session, a session taking damage, the warning popup, a capsule reveal, a multi-pull and the Nuggetdex. All were captured with fake apps and seeded pulls.
 - The test suite: unit and integration tests for the game rules, the session reducer, the gacha, the save store and the session controller, plus Playwright end-to-end tests for the first-player flow and the warn → hurt → recover loop.
 - Credits: the January 2025 hackathon team (Tyler Yih, Angela Li, Eric Zhang, Ethan, baglasaga).
 - None of the following exist, and none should be invented: users, downloads, testimonials, reviews, usage metrics, press or awards.
