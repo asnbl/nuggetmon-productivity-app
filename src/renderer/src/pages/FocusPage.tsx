@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { BALANCE } from '@shared/balance'
-import type { BreakKind, GameView, LiveBreak, LiveSession, Settings } from '@shared/types'
+import type { BreakKind, GameView, LiveBreak, LiveSession, OwnedMon, Settings } from '@shared/types'
 import { formatClock, formatDuration } from '@shared/util'
 import { AppPicker } from '../components/AppPicker'
 import { Coins } from '../components/Coins'
@@ -9,7 +9,7 @@ import type { Page } from '../components/Header'
 import { HpBar } from '../components/HpBar'
 import { Modal } from '../components/Modal'
 import { MonPortrait, type PortraitMood } from '../components/MonPortrait'
-import { cx, findMon, monName, partnerOf } from '../lib/game'
+import { cx, findMon, giveUpIsFatal, monName, partnerOf, secondsOffTaskToFaint } from '../lib/game'
 import { act } from '../lib/toast'
 import { useTabs } from '../lib/useTabs'
 import styles from './FocusPage.module.css'
@@ -150,6 +150,8 @@ function SessionSetup({
             </div>
           )}
 
+          {!isBreak && partner && giveUpIsFatal(partner.hp) && <FragileNote mon={partner} />}
+
           <div className={styles.startRow}>
             <button
               className="btn btn-primary btn-big"
@@ -165,6 +167,8 @@ function SessionSetup({
               </p>
             ))}
           </div>
+
+          {!isBreak && <RulesStrip name={partner ? monName(partner) : 'Your partner'} />}
         </div>
       </section>
 
@@ -218,6 +222,44 @@ function MinutesInput({
   )
 }
 
+/** The accountability rules, built from BALANCE so the copy can never drift from the game. */
+function RulesStrip({ name }: { name: string }): React.JSX.Element {
+  // Non-breaking spaces keep each number on the same line as its unit.
+  const sec = (n: number): string => `${n}\u00a0s`
+  return (
+    <div className={styles.rules}>
+      <ol className={styles.rulesSteps} aria-label="What happens when you leave your apps">
+        <li>
+          <strong>{sec(BALANCE.suspicionWarnAt)}</strong> off task: {name} warns you
+        </li>
+        <li>
+          <strong>{sec(BALANCE.suspicionHurtAt)}</strong>: −{BALANCE.damagePerHit}
+          {'\u00a0'}HP every {sec(BALANCE.secondsPerHit)}
+        </li>
+        <li className={styles.rulesFatal}>
+          <strong>0{'\u00a0'}HP</strong>: gone for good
+        </li>
+      </ol>
+      <p className="muted small">
+        Getting back to work stops it at once. Giving up after {sec(BALANCE.freeCancelSeconds)}{' '}
+        costs {BALANCE.giveUpDamage}
+        {'\u00a0'}HP.
+      </p>
+    </div>
+  )
+}
+
+function FragileNote({ mon }: { mon: OwnedMon }): React.JSX.Element {
+  const name = monName(mon)
+  return (
+    <p className={styles.fragile} data-testid="fragile-note">
+      <strong>{name} is fragile.</strong> With {Math.ceil(mon.hp)} HP left, giving up after the
+      first {BALANCE.freeCancelSeconds} s or about {secondsOffTaskToFaint(mon.hp)} s off task would
+      be fatal.
+    </p>
+  )
+}
+
 function Stat({ label, value }: { label: string; value: string }): React.JSX.Element {
   return (
     <div className={styles.stat}>
@@ -261,6 +303,8 @@ function RunningSession({
   const name = partner ? monName(partner) : 'Your partner'
   const status = statusOf(session)
   const free = session.freeCancelRemaining > 0
+  const fatal = !free && giveUpIsFatal(session.partnerHp)
+  const hpNow = Math.ceil(session.partnerHp)
   const progress = session.elapsedSeconds / session.plannedSeconds
 
   const mood: PortraitMood =
@@ -369,19 +413,38 @@ function RunningSession({
       </section>
 
       {confirming && (
-        <Modal label="Give up?" onClose={() => setConfirming(false)}>
-          <MonPortrait speciesId={partner?.speciesId ?? 'nugget'} size={110} mood="worried" />
-          <h2 className={styles.modalTitle}>Give up this session?</h2>
-          <p className="muted">
-            {name} will lose {BALANCE.giveUpDamage} HP and the {session.stake} nuggets at stake will
-            be lost.
-          </p>
+        <Modal
+          label={fatal ? `${name} won't survive this` : 'Give up?'}
+          onClose={() => setConfirming(false)}
+        >
+          <MonPortrait
+            speciesId={partner?.speciesId ?? 'nugget'}
+            size={110}
+            mood={fatal ? 'hurt' : 'worried'}
+          />
+          <h2 className={styles.modalTitle}>
+            {fatal ? `${name} won't survive this` : 'Give up this session?'}
+          </h2>
+          {fatal ? (
+            <p className="muted">
+              Giving up costs {BALANCE.giveUpDamage} HP and {name} has only {hpNow} left.{' '}
+              <strong className={styles.fatalLine}>
+                {name} will be gone for good and rest in the Memorial.
+              </strong>{' '}
+              The {session.stake} nuggets at stake are lost too.
+            </p>
+          ) : (
+            <p className="muted">
+              {name} will lose {BALANCE.giveUpDamage} HP ({hpNow} → {hpNow - BALANCE.giveUpDamage})
+              and the {session.stake} nuggets at stake will be lost.
+            </p>
+          )}
           <div className={styles.modalActions}>
             <button className="btn btn-primary" onClick={() => setConfirming(false)} autoFocus>
               Keep going
             </button>
             <button className="btn btn-danger" onClick={giveUp}>
-              Give up
+              {fatal ? `Give up and lose ${name}` : 'Give up'}
             </button>
           </div>
         </Modal>

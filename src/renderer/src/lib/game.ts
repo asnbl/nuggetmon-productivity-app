@@ -1,3 +1,4 @@
+import { BALANCE } from '@shared/balance'
 import { getSpecies } from '@shared/roster'
 import type { GameView, OwnedMon, Rarity } from '@shared/types'
 
@@ -24,4 +25,15 @@ export function partnerOf(view: GameView): OwnedMon | undefined {
 
 export function cx(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(' ')
+}
+
+/** Giving up (after the free window) costs a flat amount of HP; at or below it, it's fatal. */
+export function giveUpIsFatal(hp: number): boolean {
+  return hp <= BALANCE.giveUpDamage
+}
+
+/** Seconds of continuous off-task time that would take a partner with `hp` to 0 HP. */
+export function secondsOffTaskToFaint(hp: number): number {
+  const hits = Math.max(1, Math.ceil(hp / BALANCE.damagePerHit))
+  return BALANCE.suspicionHurtAt + (hits - 1) * BALANCE.secondsPerHit
 }

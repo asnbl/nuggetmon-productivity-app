@@ -15,9 +15,21 @@ export interface Launched {
   close(): Promise<void>
 }
 
-/** Launches the built app against a throwaway save folder with dev-only test knobs. */
-export async function launch(env: Record<string, string>): Promise<Launched> {
+/**
+ * Launches the built app against a throwaway save folder with dev-only test knobs.
+ * `save` seeds the save file first; missing fields are filled in by the app's loader.
+ */
+export async function launch(
+  env: Record<string, string>,
+  options: { save?: Record<string, unknown> } = {}
+): Promise<Launched> {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'nuggetmon-e2e-'))
+  if (options.save) {
+    fs.writeFileSync(
+      path.join(userData, 'save.json'),
+      JSON.stringify({ version: 1, ...options.save })
+    )
+  }
   const app = await electron.launch({
     args: ['.'],
     env: { ...process.env, NUGGETMON_USER_DATA: userData, ...env }
