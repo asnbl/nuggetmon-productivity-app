@@ -6,12 +6,15 @@ import { HpBar } from '../components/HpBar'
 import { MonPortrait } from '../components/MonPortrait'
 import { cx, monName, rarityOf, speciesName } from '../lib/game'
 import { act } from '../lib/toast'
+import { useTabs } from '../lib/useTabs'
 import styles from './CollectionPage.module.css'
 
 type Tab = 'team' | 'dex' | 'memorial'
+const TABS: readonly Tab[] = ['team', 'dex', 'memorial']
 
 export function CollectionPage({ view }: { view: GameView }): React.JSX.Element {
   const [tab, setTab] = useState<Tab>('team')
+  const tabs = useTabs(TABS, tab, setTab)
   const living = view.mons.filter((m) => m.diedAt === null)
   const fallen = view.mons.filter((m) => m.diedAt !== null)
   const { stats } = view
@@ -26,53 +29,31 @@ export function CollectionPage({ view }: { view: GameView }): React.JSX.Element 
         <Stat label="Nuggets earned" value={stats.nuggetsEarned} />
       </section>
 
-      <div className={styles.tabs} role="tablist">
-        <TabButton current={tab} id="team" onSelect={setTab}>
+      <div className={styles.tabs} {...tabs.listProps} aria-label="Collection">
+        <button {...tabs.tabProps('team')} className={tabClass(tab === 'team')}>
           My Nuggetmon <span className={styles.count}>{living.length}</span>
-        </TabButton>
-        <TabButton current={tab} id="dex" onSelect={setTab} testId="dex-tab">
+        </button>
+        <button {...tabs.tabProps('dex')} className={tabClass(tab === 'dex')} data-testid="dex-tab">
           Nuggetdex{' '}
           <span className={styles.count} data-testid="dex-count">
             {view.discovered.length}/{ROSTER.length}
           </span>
-        </TabButton>
-        <TabButton current={tab} id="memorial" onSelect={setTab}>
+        </button>
+        <button {...tabs.tabProps('memorial')} className={tabClass(tab === 'memorial')}>
           Memorial <span className={styles.count}>{fallen.length}</span>
-        </TabButton>
+        </button>
       </div>
 
-      {tab === 'team' && <Team view={view} living={living} />}
-      {tab === 'dex' && <Dex view={view} />}
-      {tab === 'memorial' && <Memorial fallen={fallen} />}
+      <div {...tabs.panelProps(tab)}>
+        {tab === 'team' && <Team view={view} living={living} />}
+        {tab === 'dex' && <Dex view={view} />}
+        {tab === 'memorial' && <Memorial fallen={fallen} />}
+      </div>
     </div>
   )
 }
 
-function TabButton({
-  id,
-  current,
-  onSelect,
-  children,
-  testId
-}: {
-  id: Tab
-  current: Tab
-  onSelect: (tab: Tab) => void
-  children: React.ReactNode
-  testId?: string
-}): React.JSX.Element {
-  return (
-    <button
-      role="tab"
-      aria-selected={current === id}
-      className={cx(styles.tab, current === id && styles.tabActive)}
-      onClick={() => onSelect(id)}
-      data-testid={testId}
-    >
-      {children}
-    </button>
-  )
-}
+const tabClass = (active: boolean): string => cx(styles.tab, active && styles.tabActive)
 
 function Stat({ label, value }: { label: string; value: string | number }): React.JSX.Element {
   return (
@@ -148,8 +129,16 @@ function MonCard({
           }}
         />
       ) : (
-        <button className={styles.name} onClick={startEditing} title="Rename">
-          {monName(mon)} <span className={styles.pencil}>✎</span>
+        <button
+          className={styles.name}
+          onClick={startEditing}
+          title="Rename"
+          aria-label={`Rename ${monName(mon)}`}
+        >
+          {monName(mon)}{' '}
+          <span className={styles.pencil} aria-hidden="true">
+            ✎
+          </span>
         </button>
       )}
       <span className="faint small">{mon.nickname ? speciesName(mon.speciesId) : ' '}</span>

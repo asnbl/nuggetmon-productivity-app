@@ -5,19 +5,23 @@
   --header: #8f629f;
   --header-dark: #6f4a7e;
   --ink: #380606;
-  --ink-soft: rgba(56, 6, 6, 0.62);
-  --ink-faint: rgba(56, 6, 6, 0.38);
+  /* Both stay at or above 4.5:1 on --card for small text. */
+  --ink-soft: rgba(56, 6, 6, 0.72);
+  --ink-faint: rgba(56, 6, 6, 0.62);
   --card: #f8ece1;
   --card-2: #f0e6dd;
   --card-line: #e2d0c1;
   --white: #fffaf6;
 
   --anger: #e96854;
+  /* Text-safe red for losses (--anger is for fills and borders). */
+  --loss: #a83c2a;
   --red: #f04040;
   --red-dark: #b72a2a;
   --coin: #f5c443;
   --coin-dark: #c9971c;
   --ok: #4f9a5a;
+  --ok-strong: #3d7d47;
   --ok-soft: #dcefd9;
   --warn: #e39b2d;
   --warn-soft: #fbe8c8;
@@ -31,6 +35,8 @@
   --rarity-rare: #3f86e0;
   --rarity-epic: #9a4fd1;
   --rarity-legendary: #f0a316;
+
+  --break: #3a7fb8;
 
   --radius: 20px;
   --radius-sm: 12px;
@@ -212,15 +218,19 @@ input {
 
 .rarity-common {
   --rarity: var(--rarity-common);
+  --rarity-on: var(--ink);
 }
 .rarity-rare {
   --rarity: var(--rarity-rare);
+  --rarity-on: var(--ink);
 }
 .rarity-epic {
   --rarity: var(--rarity-epic);
+  --rarity-on: var(--white);
 }
 .rarity-legendary {
   --rarity: var(--rarity-legendary);
+  --rarity-on: var(--ink);
 }
 
 .input {

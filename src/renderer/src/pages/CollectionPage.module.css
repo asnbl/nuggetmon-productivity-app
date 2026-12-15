@@ -123,8 +123,9 @@
   transition: opacity 0.15s ease;
 }
 
-.name:hover .pencil {
-  opacity: 0.6;
+.name:hover .pencil,
+.name:focus-visible .pencil {
+  opacity: 0.75;
 }
 
 .nameInput {
@@ -136,7 +137,7 @@
 
 .rarity {
   background: var(--rarity);
-  color: var(--white);
+  color: var(--rarity-on);
 }
 
 .fallen {
@@ -169,7 +170,7 @@
   align-self: flex-start;
   font-family: var(--font-display);
   font-size: 11px;
-  color: var(--ink-faint);
+  color: var(--ink-soft);
 }
 
 .dexName {

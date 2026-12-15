@@ -112,7 +112,7 @@
 
 .rarityChip {
   background: var(--rarity);
-  color: var(--white);
+  color: var(--rarity-on);
   font-size: 13px;
   padding: 4px 14px;
 }

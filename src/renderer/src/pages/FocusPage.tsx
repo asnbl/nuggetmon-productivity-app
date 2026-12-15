@@ -11,6 +11,7 @@ import { Modal } from '../components/Modal'
 import { MonPortrait, type PortraitMood } from '../components/MonPortrait'
 import { cx, findMon, monName, partnerOf } from '../lib/game'
 import { act } from '../lib/toast'
+import { useTabs } from '../lib/useTabs'
 import styles from './FocusPage.module.css'
 
 type Mode = 'focus' | BreakKind
@@ -20,6 +21,7 @@ const MODES: { id: Mode; label: string; setting: keyof Settings }[] = [
   { id: 'short', label: 'Short break', setting: 'shortBreakMinutes' },
   { id: 'long', label: 'Long break', setting: 'longBreakMinutes' }
 ]
+const MODE_IDS = MODES.map((m) => m.id)
 
 export function FocusPage({
   view,
@@ -46,6 +48,7 @@ function SessionSetup({
 }): React.JSX.Element {
   const [mode, setMode] = useState<Mode>('focus')
   const [starting, setStarting] = useState(false)
+  const tabs = useTabs(MODE_IDS, mode, setMode)
   const current = MODES.find((m) => m.id === mode)!
   const minutes = view.settings[current.setting]
   const isBreak = mode !== 'focus'
@@ -83,85 +86,85 @@ function SessionSetup({
       <section className={cx('card', styles.timerCard)}>
         <h2>Set timer</h2>
 
-        <div className={styles.modes} role="tablist" aria-label="Timer type">
+        <div className={styles.modes} {...tabs.listProps} aria-label="Timer type">
           {MODES.map((m) => (
             <button
               key={m.id}
-              role="tab"
-              aria-selected={mode === m.id}
+              {...tabs.tabProps(m.id)}
               className={cx(styles.mode, mode === m.id && styles.modeActive)}
-              onClick={() => setMode(m.id)}
             >
               {m.label}
             </button>
           ))}
         </div>
 
-        <div className={styles.minutes}>
-          <button
-            className="btn"
-            onClick={() => setMinutes(minutes - (minutes > 10 ? 5 : 1))}
-            disabled={minutes <= limits.min}
-            aria-label="Less time"
-          >
-            −
-          </button>
-          <MinutesInput key={`${mode}-${minutes}`} value={minutes} onCommit={setMinutes} />
-          <button
-            className="btn"
-            onClick={() => setMinutes(minutes + (minutes >= 10 ? 5 : 1))}
-            disabled={minutes >= limits.max}
-            aria-label="More time"
-          >
-            +
-          </button>
-        </div>
-
-        {isBreak ? (
-          <p className="muted">
-            Breaks aren&apos;t tracked. Stretch, grab some water and rest your eyes.
-          </p>
-        ) : (
-          <p className="muted">
-            Stay focused the whole time to earn up to <Coins amount={maxStake} size="sm" /> plus a{' '}
-            <strong>+{maxBonus}</strong> perfect-focus bonus.
-          </p>
-        )}
-
-        {!isBreak && (
-          <div className={styles.partner}>
-            {partner ? (
-              <>
-                <MonPortrait speciesId={partner.speciesId} size={76} mood="happy" />
-                <div className={styles.partnerInfo}>
-                  <span className="faint small">Your partner</span>
-                  <strong className={styles.partnerName}>{monName(partner)}</strong>
-                  <HpBar hp={partner.hp} maxHp={partner.maxHp} size="sm" />
-                </div>
-              </>
-            ) : (
-              <p className="muted">No partner yet.</p>
-            )}
-            <button className="btn btn-small" onClick={() => onNavigate('collection')}>
-              Change
+        <div className={styles.modePanel} {...tabs.panelProps(mode)}>
+          <div className={styles.minutes}>
+            <button
+              className="btn"
+              onClick={() => setMinutes(minutes - (minutes > 10 ? 5 : 1))}
+              disabled={minutes <= limits.min}
+              aria-label="Less time"
+            >
+              −
+            </button>
+            <MinutesInput key={`${mode}-${minutes}`} value={minutes} onCommit={setMinutes} />
+            <button
+              className="btn"
+              onClick={() => setMinutes(minutes + (minutes >= 10 ? 5 : 1))}
+              disabled={minutes >= limits.max}
+              aria-label="More time"
+            >
+              +
             </button>
           </div>
-        )}
 
-        <div className={styles.startRow}>
-          <button
-            className="btn btn-primary btn-big"
-            onClick={() => void start()}
-            disabled={blockers.length > 0 || starting}
-            data-testid="start-button"
-          >
-            {isBreak ? 'Start break' : 'START'} <span aria-hidden="true">→</span>
-          </button>
-          {blockers.map((b) => (
-            <p key={b} className="muted small">
-              {b}
+          {isBreak ? (
+            <p className="muted">
+              Breaks aren&apos;t tracked. Stretch, grab some water and rest your eyes.
             </p>
-          ))}
+          ) : (
+            <p className="muted">
+              Stay focused the whole time to earn up to <Coins amount={maxStake} size="sm" /> plus a{' '}
+              <strong>+{maxBonus}</strong> perfect-focus bonus.
+            </p>
+          )}
+
+          {!isBreak && (
+            <div className={styles.partner}>
+              {partner ? (
+                <>
+                  <MonPortrait speciesId={partner.speciesId} size={76} mood="happy" />
+                  <div className={styles.partnerInfo}>
+                    <span className="faint small">Your partner</span>
+                    <strong className={styles.partnerName}>{monName(partner)}</strong>
+                    <HpBar hp={partner.hp} maxHp={partner.maxHp} size="sm" />
+                  </div>
+                </>
+              ) : (
+                <p className="muted">No partner yet.</p>
+              )}
+              <button className="btn btn-small" onClick={() => onNavigate('collection')}>
+                Change
+              </button>
+            </div>
+          )}
+
+          <div className={styles.startRow}>
+            <button
+              className="btn btn-primary btn-big"
+              onClick={() => void start()}
+              disabled={blockers.length > 0 || starting}
+              data-testid="start-button"
+            >
+              {isBreak ? 'Start break' : 'START'} <span aria-hidden="true">→</span>
+            </button>
+            {blockers.map((b) => (
+              <p key={b} className="muted small">
+                {b}
+              </p>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -303,6 +306,14 @@ function RunningSession({
           <span className="muted small">of {formatClock(session.plannedSeconds)} focus</span>
         </CountdownRing>
 
+        {/* Announce status changes (never the ticking clock); losing HP interrupts. */}
+        <p className="sr-only" role="status">
+          {status === 'hurting' ? '' : headline[status]}
+        </p>
+        <p className="sr-only" aria-live="assertive">
+          {status === 'hurting' ? `${headline.hurting} ${detail.hurting}` : ''}
+        </p>
+
         <div className={cx(styles.status, styles[`status_${status}`])} data-testid="session-status">
           <span className={styles.statusDot} />
           <div>
@@ -388,10 +399,7 @@ function RunningBreak({ brk }: { brk: LiveBreak }): React.JSX.Element {
     <div className={styles.breakWrap}>
       <section className={cx('card', styles.breakCard)}>
         <h2>{brk.kind === 'long' ? 'Long break' : 'Short break'}</h2>
-        <CountdownRing
-          progress={brk.elapsedSeconds / brk.plannedSeconds}
-          color="var(--rarity-rare)"
-        >
+        <CountdownRing progress={brk.elapsedSeconds / brk.plannedSeconds} color="var(--break)">
           <span className={styles.clock}>{formatClock(brk.remainingSeconds)}</span>
           <span className="muted small">break</span>
         </CountdownRing>
