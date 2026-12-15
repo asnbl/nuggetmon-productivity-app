@@ -1,0 +1,66 @@
+import { expect, test } from '@playwright/test'
+import { allowFakeFocusApp, launch } from './launch'
+
+/**
+ * A new player's first few minutes: pull a capsule, browse the collection, then run a
+ * one-minute focus session (time-scaled) with a fake app always in front.
+ */
+test('a new player can pull a capsule, focus, and get paid', async () => {
+  const run = await launch({
+    NUGGETMON_FAKE_ACTIVE_APP: 'fake:focus-app',
+    NUGGETMON_TIME_SCALE: '10'
+  })
+  const { win, shot } = run
+
+  try {
+    await expect(win.getByTestId('balance')).toHaveText('100')
+    await shot(win, '1-focus-setup')
+
+    // --- Capsule machine -------------------------------------------------------------
+    await win.getByTestId('nav-gacha').click()
+    await shot(win, '2-gacha')
+    await win.getByTestId('pull-button').click()
+    await expect(win.getByTestId('capsule')).toBeEnabled()
+    await win.waitForTimeout(900) // let the drop-and-bounce animation finish
+    await shot(win, '2b-capsule-dropped')
+    await win.getByTestId('capsule').click()
+    await expect(win.getByTestId('reveal')).toBeVisible()
+    await expect(win.getByTestId('balance')).toHaveText('0')
+    await shot(win, '3-reveal')
+    await win.getByTestId('reveal-close').click()
+
+    // --- Collection -------------------------------------------------------------------
+    await win.getByTestId('nav-collection').click()
+    await shot(win, '4-collection')
+    await win.getByTestId('dex-tab').click()
+    await expect(win.getByTestId('dex-count')).toHaveText(/^[12]\/64$/)
+    await shot(win, '5-nuggetdex')
+
+    // --- Focus session ----------------------------------------------------------------
+    await win.getByTestId('nav-focus').click()
+    await allowFakeFocusApp(win)
+
+    const minutes = win.getByTestId('minutes-input')
+    await minutes.fill('1')
+    await minutes.press('Enter')
+    await expect(win.getByTestId('minutes-input')).toHaveValue('1')
+
+    await win.getByTestId('start-button').click()
+    await expect(win.getByTestId('session-status')).toContainText('On task')
+    await shot(win, '6-session-running')
+
+    // 60 focused seconds = 4 nuggets, +1 perfect-focus bonus.
+    await expect(win.getByTestId('result-modal')).toBeVisible({ timeout: 20_000 })
+    await expect(win.getByTestId('result-earned')).toHaveText('+5')
+    await shot(win, '7-session-complete')
+    await win.getByTestId('result-done').click()
+    await expect(win.getByTestId('balance')).toHaveText('5')
+
+    // The save file on disk reflects it (writes are debounced, so poll briefly).
+    await expect
+      .poll(() => run.readSave<{ stats: { sessionsCompleted: number } }>().stats.sessionsCompleted)
+      .toBe(1)
+  } finally {
+    await run.close()
+  }
+})

@@ -1,0 +1,43 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test'
+
+export const SHOTS =
+  process.env['NUGGETMON_SCREENSHOTS'] ?? path.join('test-results', 'screenshots')
+
+export interface Launched {
+  app: ElectronApplication
+  win: Page
+  userData: string
+  shot(page: Page, name: string): Promise<Buffer>
+  readSave<T>(): T
+  close(): Promise<void>
+}
+
+/** Launches the built app against a throwaway save folder with dev-only test knobs. */
+export async function launch(env: Record<string, string>): Promise<Launched> {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'nuggetmon-e2e-'))
+  const app = await electron.launch({
+    args: ['.'],
+    env: { ...process.env, NUGGETMON_USER_DATA: userData, ...env }
+  })
+  const win = await app.firstWindow()
+  return {
+    app,
+    win,
+    userData,
+    shot: (page, name) => page.screenshot({ path: path.join(SHOTS, `${name}.png`) }),
+    readSave: () => JSON.parse(fs.readFileSync(path.join(userData, 'save.json'), 'utf8')),
+    close: async () => {
+      await app.close()
+      fs.rmSync(userData, { recursive: true, force: true })
+    }
+  }
+}
+
+/** Ticks the fake app in the productive-apps picker. */
+export async function allowFakeFocusApp(win: Page): Promise<void> {
+  const option = win.getByTestId('app-option').filter({ hasText: 'Fake Focus App' })
+  await option.locator('input[type=checkbox]').check()
+}
