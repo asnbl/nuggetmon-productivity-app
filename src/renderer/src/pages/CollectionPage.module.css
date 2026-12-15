@@ -1,0 +1,189 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: rgba(248, 236, 225, 0.6);
+  text-align: center;
+}
+
+.statValue {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(248, 236, 225, 0.6);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.tabActive {
+  background: var(--card);
+  box-shadow: 0 2px 6px rgba(56, 6, 6, 0.12);
+}
+
+.count {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--card-2);
+  font-size: 12px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 16px 16px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.partnerCard {
+  box-shadow:
+    0 0 0 3px var(--coin),
+    var(--shadow);
+}
+
+.partnerBadge {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--coin);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pencil {
+  font-size: 13px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.name:hover .pencil {
+  opacity: 0.6;
+}
+
+.nameInput {
+  width: 100%;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.rarity {
+  background: var(--rarity);
+  color: var(--white);
+}
+
+.fallen {
+  opacity: 0.85;
+}
+
+.dexGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 10px;
+}
+
+.dexCell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: var(--radius-sm);
+  background: rgba(248, 236, 225, 0.45);
+  border: 2px dashed rgba(56, 6, 6, 0.12);
+}
+
+.dexFound {
+  background: var(--card);
+  border: 2px solid color-mix(in srgb, var(--rarity) 55%, transparent);
+}
+
+.dexNumber {
+  align-self: flex-start;
+  font-family: var(--font-display);
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.dexName {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.2;
+  min-height: 2.4em;
+}
+
+.empty {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

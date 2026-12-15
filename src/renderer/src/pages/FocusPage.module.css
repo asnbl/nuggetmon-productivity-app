@@ -1,0 +1,341 @@
+/* ---------- Setup ---------- */
+
+.setup {
+  display: grid;
+  grid-template-columns: minmax(360px, 1fr) minmax(380px, 1.15fr);
+  grid-template-areas:
+    'timer apps'
+    'today today';
+  gap: 24px;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.timerCard {
+  grid-area: timer;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.appsCard {
+  grid-area: apps;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.modes {
+  display: flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 999px;
+  background: var(--card-2);
+}
+
+.mode {
+  flex: 1;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--font-display);
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--ink-soft);
+  transition: background-color 0.15s ease;
+}
+
+.modeActive {
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgba(56, 6, 6, 0.12);
+}
+
+.minutes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.minutes > button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 22px;
+}
+
+.minutesField {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.minutesInput {
+  width: 110px;
+  border: none;
+  border-bottom: 3px dashed var(--card-line);
+  background: transparent;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 52px;
+  font-weight: 600;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.minutesInput:focus {
+  border-bottom-color: var(--header);
+}
+
+.partner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--card-2);
+}
+
+.partnerInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.partnerName {
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+
+.startRow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.today {
+  grid-area: today;
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 150px;
+  padding: 12px 20px;
+  border-radius: var(--radius);
+  background: rgba(248, 236, 225, 0.6);
+}
+
+.statValue {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+}
+
+/* ---------- Running session ---------- */
+
+.running {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.ringCard,
+.partnerCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.ringCard {
+  justify-content: center;
+}
+
+.clock {
+  font-family: var(--font-display);
+  font-size: 58px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.status {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--card-2);
+  transition: background-color 0.3s ease;
+}
+
+.status strong {
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+
+.statusDetail {
+  font-size: 13px;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.statusDot {
+  width: 14px;
+  height: 14px;
+  margin-top: 4px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--header);
+}
+
+.status_on {
+  background: var(--ok-soft);
+}
+.status_on .statusDot {
+  background: var(--ok);
+}
+
+.status_off,
+.status_warning {
+  background: var(--warn-soft);
+}
+.status_off .statusDot,
+.status_warning .statusDot {
+  background: var(--warn);
+  animation: blink 1.2s ease-in-out infinite;
+}
+
+.status_hurting {
+  background: var(--danger-soft);
+}
+.status_hurting .statusDot {
+  background: var(--anger);
+  animation: blink 0.5s ease-in-out infinite;
+}
+
+.bigName {
+  font-size: 26px;
+  margin-top: -6px;
+}
+
+.meters {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.suspicion {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.meterLabel {
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.meterLabel strong {
+  color: var(--ink);
+}
+
+.suspicionTrack {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px rgba(56, 6, 6, 0.12);
+}
+
+.suspicionFill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--warn), var(--anger));
+  transition: width 0.6s ease;
+}
+
+.suspicionMark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--ink-faint);
+}
+
+.stakeRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--card-2);
+}
+
+.stake {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stakeNotes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lost {
+  color: var(--anger);
+  text-decoration: line-through;
+}
+
+.modalTitle {
+  margin: 14px 0 8px;
+}
+
+.modalActions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+/* ---------- Break ---------- */
+
+.breakWrap {
+  display: grid;
+  place-items: center;
+}
+
+.breakCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: min(480px, 100%);
+  text-align: center;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}

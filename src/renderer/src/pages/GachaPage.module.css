@@ -1,0 +1,162 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(420px, 1.4fr) minmax(300px, 1fr);
+  gap: 28px;
+  max-width: 1120px;
+  margin: 0 auto;
+  align-items: start;
+}
+
+.machineCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.need {
+  margin-top: -40px;
+  color: var(--ink-soft);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.oddsTitle {
+  margin-top: 6px;
+}
+
+.odds {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-display);
+}
+
+.odds td {
+  padding: 8px 4px;
+  border-top: 1px solid var(--card-line);
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--rarity);
+  vertical-align: -1px;
+}
+
+.dex {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.dexLabel {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-display);
+}
+
+.dexTrack {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px rgba(56, 6, 6, 0.12);
+  overflow: hidden;
+}
+
+.dexFill {
+  height: 100%;
+  background: var(--header);
+  border-radius: inherit;
+  transition: width 0.5s ease;
+}
+
+/* ---------- Reveal ---------- */
+
+.reveal {
+  overflow: hidden;
+  width: min(440px, 100%);
+}
+
+.rays {
+  position: absolute;
+  inset: -50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    color-mix(in srgb, var(--rarity) 32%, transparent) 0deg 12deg,
+    transparent 12deg 24deg
+  );
+  animation: spin 14s linear infinite;
+  mask-image: radial-gradient(circle at 50% 42%, black 0%, transparent 55%);
+}
+
+.revealBody {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.rarityChip {
+  background: var(--rarity);
+  color: var(--white);
+  font-size: 13px;
+  padding: 4px 14px;
+}
+
+.revealPortrait {
+  position: relative;
+  animation: popIn 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.newBadge {
+  position: absolute;
+  top: 6px;
+  right: -8px;
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--coin);
+  font-family: var(--font-display);
+  font-weight: 700;
+  transform: rotate(12deg);
+  animation: popIn 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) 0.25s both;
+}
+
+.revealName {
+  font-size: 30px;
+}
+
+.revealActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes popIn {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}

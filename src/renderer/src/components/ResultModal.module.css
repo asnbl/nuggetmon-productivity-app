@@ -1,0 +1,79 @@
+.title {
+  margin: 14px 0 6px;
+  font-size: 26px;
+}
+
+.earned {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0 4px;
+  animation: grow 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) 0.15s both;
+}
+
+.breakdown {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.breakdown li + li {
+  margin-top: 2px;
+}
+
+.lost {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: var(--anger);
+}
+
+.newPartner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--card-2);
+  text-align: left;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* A little burst of nugget-coloured dots behind the portrait. */
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 22%, var(--coin) 0 5px, transparent 6px),
+    radial-gradient(circle at 82% 18%, var(--anger) 0 4px, transparent 5px),
+    radial-gradient(circle at 70% 36%, var(--rarity-rare) 0 4px, transparent 5px),
+    radial-gradient(circle at 28% 40%, var(--header) 0 4px, transparent 5px),
+    radial-gradient(circle at 88% 44%, var(--coin) 0 3px, transparent 4px),
+    radial-gradient(circle at 12% 50%, var(--hp-high) 0 3px, transparent 4px);
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes grow {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-6px);
+  }
+}

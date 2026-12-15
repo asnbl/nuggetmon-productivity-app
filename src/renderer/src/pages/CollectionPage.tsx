@@ -1,0 +1,233 @@
+import { useState } from 'react'
+import { RARITY_LABEL, RARITY_ORDER, ROSTER } from '@shared/roster'
+import type { GameView, OwnedMon } from '@shared/types'
+import { MAX_NICKNAME_LENGTH, formatDuration } from '@shared/util'
+import { HpBar } from '../components/HpBar'
+import { MonPortrait } from '../components/MonPortrait'
+import { cx, monName, rarityOf, speciesName } from '../lib/game'
+import { act } from '../lib/toast'
+import styles from './CollectionPage.module.css'
+
+type Tab = 'team' | 'dex' | 'memorial'
+
+export function CollectionPage({ view }: { view: GameView }): React.JSX.Element {
+  const [tab, setTab] = useState<Tab>('team')
+  const living = view.mons.filter((m) => m.diedAt === null)
+  const fallen = view.mons.filter((m) => m.diedAt !== null)
+  const { stats } = view
+
+  return (
+    <div className={styles.page}>
+      <section className={styles.stats}>
+        <Stat label="Total focus" value={formatDuration(stats.totalFocusSeconds)} />
+        <Stat label="Sessions completed" value={stats.sessionsCompleted} />
+        <Stat label="Failed / given up" value={stats.sessionsFailed + stats.sessionsAbandoned} />
+        <Stat label="Capsules pulled" value={stats.pulls} />
+        <Stat label="Nuggets earned" value={stats.nuggetsEarned} />
+      </section>
+
+      <div className={styles.tabs} role="tablist">
+        <TabButton current={tab} id="team" onSelect={setTab}>
+          My Nuggetmon <span className={styles.count}>{living.length}</span>
+        </TabButton>
+        <TabButton current={tab} id="dex" onSelect={setTab} testId="dex-tab">
+          Nuggetdex{' '}
+          <span className={styles.count} data-testid="dex-count">
+            {view.discovered.length}/{ROSTER.length}
+          </span>
+        </TabButton>
+        <TabButton current={tab} id="memorial" onSelect={setTab}>
+          Memorial <span className={styles.count}>{fallen.length}</span>
+        </TabButton>
+      </div>
+
+      {tab === 'team' && <Team view={view} living={living} />}
+      {tab === 'dex' && <Dex view={view} />}
+      {tab === 'memorial' && <Memorial fallen={fallen} />}
+    </div>
+  )
+}
+
+function TabButton({
+  id,
+  current,
+  onSelect,
+  children,
+  testId
+}: {
+  id: Tab
+  current: Tab
+  onSelect: (tab: Tab) => void
+  children: React.ReactNode
+  testId?: string
+}): React.JSX.Element {
+  return (
+    <button
+      role="tab"
+      aria-selected={current === id}
+      className={cx(styles.tab, current === id && styles.tabActive)}
+      onClick={() => onSelect(id)}
+      data-testid={testId}
+    >
+      {children}
+    </button>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: string | number }): React.JSX.Element {
+  return (
+    <div className={styles.stat}>
+      <span className={styles.statValue}>{value}</span>
+      <span className="muted small">{label}</span>
+    </div>
+  )
+}
+
+const rarityRank = (mon: OwnedMon): number => RARITY_ORDER.indexOf(rarityOf(mon.speciesId))
+
+function Team({ view, living }: { view: GameView; living: OwnedMon[] }): React.JSX.Element {
+  const sorted = [...living].sort(
+    (a, b) =>
+      Number(b.uid === view.partnerUid) - Number(a.uid === view.partnerUid) ||
+      rarityRank(b) - rarityRank(a) ||
+      b.obtainedAt - a.obtainedAt
+  )
+  return (
+    <div className={styles.grid}>
+      {sorted.map((mon) => (
+        <MonCard
+          key={mon.uid}
+          mon={mon}
+          isPartner={mon.uid === view.partnerUid}
+          locked={!!view.session}
+        />
+      ))}
+    </div>
+  )
+}
+
+function MonCard({
+  mon,
+  isPartner,
+  locked
+}: {
+  mon: OwnedMon
+  isPartner: boolean
+  locked: boolean
+}): React.JSX.Element {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const rarity = rarityOf(mon.speciesId)
+
+  const startEditing = (): void => {
+    setDraft(mon.nickname ?? '')
+    setEditing(true)
+  }
+
+  const saveName = (): void => {
+    setEditing(false)
+    if (draft.trim() !== (mon.nickname ?? '')) void act(window.nuggetmon.rename(mon.uid, draft))
+  }
+
+  return (
+    <article className={cx(styles.card, isPartner && styles.partnerCard)}>
+      {isPartner && <span className={styles.partnerBadge}>★ Partner</span>}
+      <MonPortrait speciesId={mon.speciesId} size={112} mood={isPartner ? 'happy' : 'idle'} />
+      {editing ? (
+        <input
+          className={cx('input', styles.nameInput)}
+          value={draft}
+          maxLength={MAX_NICKNAME_LENGTH}
+          placeholder={speciesName(mon.speciesId)}
+          autoFocus
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={saveName}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur()
+            if (e.key === 'Escape') setEditing(false)
+          }}
+        />
+      ) : (
+        <button className={styles.name} onClick={startEditing} title="Rename">
+          {monName(mon)} <span className={styles.pencil}>✎</span>
+        </button>
+      )}
+      <span className="faint small">{mon.nickname ? speciesName(mon.speciesId) : ' '}</span>
+      <span className={cx('chip', styles.rarity, `rarity-${rarity}`)}>{RARITY_LABEL[rarity]}</span>
+      <HpBar hp={mon.hp} maxHp={mon.maxHp} size="sm" />
+      <span className="muted small">
+        {mon.sessionsCompleted} session{mon.sessionsCompleted === 1 ? '' : 's'} together
+      </span>
+      {!isPartner && (
+        <button
+          className="btn btn-small"
+          onClick={() => void act(window.nuggetmon.setPartner(mon.uid))}
+          disabled={locked}
+          title={locked ? "You can't switch partners during a session" : undefined}
+        >
+          Make partner
+        </button>
+      )}
+    </article>
+  )
+}
+
+function Dex({ view }: { view: GameView }): React.JSX.Element {
+  const discovered = new Set(view.discovered)
+  return (
+    <div className={styles.dexGrid}>
+      {ROSTER.map((species, i) => {
+        const found = discovered.has(species.id)
+        return (
+          <div
+            key={species.id}
+            className={cx(styles.dexCell, found && styles.dexFound, `rarity-${species.rarity}`)}
+          >
+            <span className={styles.dexNumber}>#{String(i + 1).padStart(3, '0')}</span>
+            <MonPortrait
+              speciesId={species.id}
+              size={84}
+              mood={found ? 'idle' : 'unknown'}
+              lazy
+              backdrop={found}
+            />
+            <span className={styles.dexName}>{found ? species.name : '???'}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function Memorial({ fallen }: { fallen: OwnedMon[] }): React.JSX.Element {
+  if (fallen.length === 0) {
+    return (
+      <div className={cx('card', styles.empty)}>
+        <h3>No one has fallen.</h3>
+        <p className="muted">Keep it that way: stay on task and your Nuggetmon stay healthy.</p>
+      </div>
+    )
+  }
+  const sorted = [...fallen].sort((a, b) => (b.diedAt ?? 0) - (a.diedAt ?? 0))
+  return (
+    <div className={styles.grid}>
+      {sorted.map((mon) => (
+        <article key={mon.uid} className={cx(styles.card, styles.fallen)}>
+          <MonPortrait speciesId={mon.speciesId} size={100} mood="gone" />
+          <strong className={styles.name}>{monName(mon)}</strong>
+          <span className="muted small">
+            Fell on{' '}
+            {new Date(mon.diedAt ?? 0).toLocaleDateString(undefined, {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric'
+            })}
+          </span>
+          <span className="faint small">
+            {mon.sessionsCompleted} session{mon.sessionsCompleted === 1 ? '' : 's'} together
+          </span>
+        </article>
+      ))}
+    </div>
+  )
+}

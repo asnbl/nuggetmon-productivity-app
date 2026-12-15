@@ -1,0 +1,229 @@
+.stage {
+  position: relative;
+  width: min(540px, 100%);
+  margin: 0 auto;
+}
+
+.machine {
+  position: relative;
+}
+
+.machine > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 10px 14px rgba(56, 6, 6, 0.2));
+}
+
+.shaking {
+  animation: shake 0.18s linear 5;
+  transform-origin: 50% 90%;
+}
+
+/* Sits on the red base of the machine art, left of the chute. */
+.controls {
+  position: absolute;
+  left: 10%;
+  top: 83%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transform: translateY(-50%);
+}
+
+/* The big red button from the original design. */
+.pullButton {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  border: 4px solid var(--ink);
+  background: radial-gradient(circle at 35% 30%, #ff8a8a, var(--red) 55%, var(--red-dark));
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-shadow: 0 2px 0 rgba(56, 6, 6, 0.4);
+  box-shadow: 0 6px 0 var(--ink);
+  cursor: pointer;
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    filter 0.15s ease;
+}
+
+.pullButton:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 0 var(--ink);
+}
+
+.pullButton:active:not(:disabled) {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.pullButton:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.6) brightness(0.9);
+}
+
+.price {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: rgba(255, 250, 246, 0.92);
+  box-shadow: 0 2px 0 rgba(56, 6, 6, 0.25);
+}
+
+.price > span:last-child {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+/* The tray sits under the chute (right-hand side of the machine art). */
+.tray {
+  position: relative;
+  height: 112px;
+}
+
+.capsule {
+  position: absolute;
+  top: 14px;
+  left: 74.5%;
+  width: 84px;
+  height: 84px;
+  margin-left: -42px;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+  background: none;
+  animation:
+    drop 0.75s cubic-bezier(0.3, 0, 0.4, 1) both,
+    wiggle 1.4s ease-in-out 0.9s infinite;
+  box-shadow: 0 6px 10px rgba(56, 6, 6, 0.25);
+}
+
+.capsule:disabled {
+  cursor: default;
+}
+
+.top,
+.bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+}
+
+.top {
+  top: 0;
+  background: var(--rarity);
+}
+
+.bottom {
+  bottom: 0;
+  background: #f1eef3;
+  border-top: 3px solid var(--ink);
+}
+
+.shine {
+  position: absolute;
+  top: 12%;
+  left: 18%;
+  width: 26%;
+  height: 18%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  transform: rotate(-30deg);
+}
+
+.opening {
+  animation: burst 0.45s ease-in forwards;
+}
+
+.hint {
+  position: absolute;
+  top: 44px;
+  left: 74.5%;
+  transform: translateX(calc(-100% - 60px));
+  font-family: var(--font-display);
+  font-weight: 600;
+  white-space: nowrap;
+  animation: fadeIn 0.3s ease 0.8s both;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-2.2deg) translateX(-4px);
+  }
+  75% {
+    transform: rotate(2.2deg) translateX(4px);
+  }
+}
+
+@keyframes drop {
+  0% {
+    transform: translateY(-140px) scale(0.45);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  60% {
+    transform: translateY(0) scale(1, 1);
+  }
+  72% {
+    transform: translateY(0) scale(1.12, 0.86);
+  }
+  84% {
+    transform: translateY(-16px) scale(0.96, 1.04);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes wiggle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-10deg);
+  }
+  40% {
+    transform: rotate(8deg);
+  }
+  60% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes burst {
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  60% {
+    transform: scale(1.35);
+    filter: brightness(1.8);
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+    filter: brightness(3);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}

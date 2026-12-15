@@ -1,0 +1,262 @@
+/* Palette carried over from the original hackathon design. */
+:root {
+  --bg: #c3b1c8;
+  --bg-deep: #b5a0bb;
+  --header: #8f629f;
+  --header-dark: #6f4a7e;
+  --ink: #380606;
+  --ink-soft: rgba(56, 6, 6, 0.62);
+  --ink-faint: rgba(56, 6, 6, 0.38);
+  --card: #f8ece1;
+  --card-2: #f0e6dd;
+  --card-line: #e2d0c1;
+  --white: #fffaf6;
+
+  --anger: #e96854;
+  --red: #f04040;
+  --red-dark: #b72a2a;
+  --coin: #f5c443;
+  --coin-dark: #c9971c;
+  --ok: #4f9a5a;
+  --ok-soft: #dcefd9;
+  --warn: #e39b2d;
+  --warn-soft: #fbe8c8;
+  --danger-soft: #fbd9d3;
+
+  --hp-high: #5fb36b;
+  --hp-mid: #f0b43c;
+  --hp-low: #e96854;
+
+  --rarity-common: #8d99a6;
+  --rarity-rare: #3f86e0;
+  --rarity-epic: #9a4fd1;
+  --rarity-legendary: #f0a316;
+
+  --radius: 20px;
+  --radius-sm: 12px;
+  --shadow: 0 4px 10px rgba(56, 6, 6, 0.12);
+  --shadow-lg: 0 14px 40px rgba(56, 6, 6, 0.25);
+
+  --font-display: 'Fredoka Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.15;
+}
+
+h2 {
+  font-size: 22px;
+}
+
+h3 {
+  font-size: 17px;
+}
+
+p {
+  margin: 0;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+input {
+  user-select: text;
+}
+
+:focus-visible {
+  outline: 3px solid var(--header);
+  outline-offset: 2px;
+}
+
+/* ---------- Reusable building blocks ---------- */
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+}
+
+.muted {
+  color: var(--ink-soft);
+}
+
+.faint {
+  color: var(--ink-faint);
+}
+
+.small {
+  font-size: 13px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--white);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink);
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    background-color 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.btn-primary {
+  background: var(--coin);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #f8cf5f;
+}
+
+.btn-danger {
+  background: var(--danger-soft);
+}
+
+.btn-quiet {
+  border-color: transparent;
+  box-shadow: none;
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.btn-quiet:hover:not(:disabled) {
+  box-shadow: none;
+  background: rgba(56, 6, 6, 0.06);
+}
+
+.btn-small {
+  padding: 5px 12px;
+  font-size: 13px;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.btn-big {
+  padding: 14px 34px;
+  font-size: 20px;
+  letter-spacing: 0.03em;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 12px;
+  background: var(--card-2);
+}
+
+.rarity-common {
+  --rarity: var(--rarity-common);
+}
+.rarity-rare {
+  --rarity: var(--rarity-rare);
+}
+.rarity-epic {
+  --rarity: var(--rarity-epic);
+}
+.rarity-legendary {
+  --rarity: var(--rarity-legendary);
+}
+
+.input {
+  border: 2px solid var(--card-line);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  padding: 7px 10px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.input:focus {
+  border-color: var(--header);
+}
+
+.scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 6, 6, 0.25) transparent;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
