@@ -2,12 +2,14 @@
 
 .setup {
   display: grid;
-  grid-template-columns: minmax(360px, 1fr) minmax(380px, 1.15fr);
+  grid-template-columns: minmax(380px, 1fr) minmax(380px, 1.1fr);
   grid-template-areas:
     'timer apps'
     'today today';
-  gap: 24px;
+  align-content: center;
+  gap: 16px 24px;
   max-width: 1120px;
+  min-height: 100%;
   margin: 0 auto;
 }
 
@@ -15,7 +17,7 @@
   grid-area: timer;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .appsCard {
@@ -24,6 +26,66 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+}
+
+/* The partner leads the card: whoever keeps watch is what's at stake. */
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.heroInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.heroSpeech {
+  position: relative;
+  align-self: flex-start;
+  padding: 7px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--white);
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.heroSpeech::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 6px);
+  left: -8px;
+  width: 11px;
+  height: 11px;
+  border-bottom: 2px solid var(--ink);
+  border-left: 2px solid var(--ink);
+  background: var(--white);
+  transform: rotate(45deg);
+}
+
+.heroName {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.heroName h2 {
+  min-width: 0;
+  font-size: 26px;
+  overflow-wrap: anywhere;
+}
+
+.partnerNote {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--card-2);
+  font-size: 13px;
 }
 
 .modes {
@@ -57,7 +119,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 
 .minutes {
@@ -97,26 +159,34 @@
   border-bottom-color: var(--header);
 }
 
-.partner {
+.presets {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--card-2);
+  justify-content: center;
+  gap: 8px;
+  margin-top: -4px;
 }
 
-.partnerInfo {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.partnerName {
+.preset {
+  padding: 3px 12px;
+  border: 2px solid var(--card-line);
+  border-radius: 999px;
+  background: var(--white);
   font-family: var(--font-display);
-  font-size: 18px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.preset:hover {
+  border-color: var(--ink-soft);
+}
+
+.presetActive {
+  border-color: var(--ink);
+  background: var(--coin);
 }
 
 .startRow {
@@ -127,27 +197,26 @@
   margin-top: auto;
 }
 
+.startRow kbd {
+  padding: 0 6px;
+  border: 1px solid var(--card-line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--white);
+  font-family: inherit;
+  font-size: 12px;
+}
+
 .today {
   grid-area: today;
-  display: flex;
-  justify-content: center;
-  gap: 16px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink-soft);
 }
 
-.stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 150px;
-  padding: 12px 20px;
-  border-radius: var(--radius);
-  background: rgba(248, 236, 225, 0.6);
-}
-
-.statValue {
+.today strong {
+  color: var(--ink);
   font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 600;
 }
 
 /* ---------- Running session ---------- */
@@ -155,8 +224,10 @@
 .running {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  align-content: center;
   gap: 24px;
   max-width: 1040px;
+  min-height: 100%;
   margin: 0 auto;
 }
 
@@ -334,6 +405,7 @@
 .breakWrap {
   display: grid;
   place-items: center;
+  min-height: 100%;
 }
 
 .breakCard {
@@ -343,6 +415,36 @@
   gap: 18px;
   width: min(480px, 100%);
   text-align: center;
+}
+
+.napping {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+}
+
+/* At the minimum window size everything must fit without scrolling to "Give up". */
+@media (max-height: 760px) {
+  .timerCard,
+  .ringCard,
+  .partnerCard,
+  .breakCard {
+    gap: 12px;
+    padding: 18px 22px;
+  }
+
+  .minutesInput {
+    font-size: 42px;
+  }
+
+  .clock {
+    font-size: 48px;
+  }
+
+  .bigName {
+    font-size: 22px;
+  }
 }
 
 @keyframes blink {

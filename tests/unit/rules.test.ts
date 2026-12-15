@@ -205,4 +205,13 @@ describe('todaySummary', () => {
     save.history.push({ ...save.history[0], id: 'old', endedAt: NOW - 3 * 86_400_000 })
     expect(todaySummary(save.history, NOW)).toEqual({ focusSeconds: 1500, completed: 1 })
   })
+
+  it("leaves out focus time from sessions that weren't finished", () => {
+    const save = freshSave()
+    const done = sessionWith({ elapsedSeconds: 1500, focusedSeconds: 1500 }, save)
+    finishSession(save, done, 'completed', NOW, uidFactory())
+    const quit = sessionWith({ id: 'quit', elapsedSeconds: 600, focusedSeconds: 600 }, save)
+    finishSession(save, quit, 'gave-up', NOW, uidFactory())
+    expect(todaySummary(save.history, NOW)).toEqual({ focusSeconds: 1500, completed: 1 })
+  })
 })

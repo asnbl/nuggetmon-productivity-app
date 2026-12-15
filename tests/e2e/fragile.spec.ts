@@ -50,6 +50,10 @@ test('a fragile partner gets a fatal give-up warning', async () => {
       'true'
     )
     await expect(win.getByRole('tabpanel')).toContainText('Nugget')
+
+    // Back on the Focus page, the hand-over is explained where the next session starts.
+    await win.getByTestId('nav-focus').click()
+    await expect(win.getByTestId('partner-note')).toContainText('A fresh Nugget wandered in')
   } finally {
     await run.close()
   }

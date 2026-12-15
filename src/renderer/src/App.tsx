@@ -30,7 +30,7 @@ export default function App(): React.JSX.Element {
     <div className={styles.app}>
       <Header page={page} onNavigate={setPage} view={view} />
       <main className={`${styles.main} scroll`}>
-        {page === 'focus' && <FocusPage view={view} onNavigate={setPage} />}
+        {page === 'focus' && <FocusPage view={view} />}
         {page === 'gacha' && <GachaPage view={view} />}
         {page === 'collection' && (
           <CollectionPage view={view} tab={collectionTab} onTab={setCollectionTab} />

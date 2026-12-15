@@ -40,12 +40,17 @@ test('a new player can pull a capsule, focus, and get paid', async () => {
     await win.getByTestId('nav-focus').click()
     await allowFakeFocusApp(win)
 
+    // The partner can be swapped right here, without leaving the Focus page.
+    await win.getByTestId('change-partner').click()
+    const options = win.getByTestId('partner-option')
+    await expect(options).toHaveCount(2)
+    await options.nth(1).click()
+    await expect(win.getByRole('dialog')).toBeHidden()
+
+    // Ctrl+Enter starts straight from the minutes box, using what was just typed.
     const minutes = win.getByTestId('minutes-input')
     await minutes.fill('1')
-    await minutes.press('Enter')
-    await expect(win.getByTestId('minutes-input')).toHaveValue('1')
-
-    await win.getByTestId('start-button').click()
+    await minutes.press('Control+Enter')
     await expect(win.getByTestId('session-status')).toContainText('On task')
     await shot(win, '6-session-running')
 

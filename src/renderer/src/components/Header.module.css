@@ -82,6 +82,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.liveBreak {
+  background: var(--break-strong);
+}
+
 .liveAlert {
   background: var(--loss);
   animation: pulse 1s ease-in-out infinite;

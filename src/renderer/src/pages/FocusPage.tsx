@@ -1,17 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BALANCE } from '@shared/balance'
+import { ROSTER, STARTER_SPECIES_ID } from '@shared/roster'
 import { secondsUntilHurt, secondsUntilNextHit } from '@shared/danger'
 import type { BreakKind, GameView, LiveBreak, LiveSession, OwnedMon, Settings } from '@shared/types'
 import { formatClock, formatDuration } from '@shared/util'
 import { AppPicker } from '../components/AppPicker'
 import { Coins } from '../components/Coins'
 import { CountdownRing } from '../components/CountdownRing'
-import type { Page } from '../components/Header'
 import { HpBar } from '../components/HpBar'
 import { Modal } from '../components/Modal'
 import { MonPortrait, type PortraitMood } from '../components/MonPortrait'
+import { PartnerPicker } from '../components/PartnerPicker'
 import { cx, findMon, giveUpIsFatal, monName, partnerOf, secondsOffTaskToFaint } from '../lib/game'
 import { act } from '../lib/toast'
+import { useShortWindow } from '../lib/useShortWindow'
 import { useTabs } from '../lib/useTabs'
 import styles from './FocusPage.module.css'
 
@@ -24,31 +26,24 @@ const MODES: { id: Mode; label: string; setting: keyof Settings }[] = [
 ]
 const MODE_IDS = MODES.map((m) => m.id)
 
-export function FocusPage({
-  view,
-  onNavigate
-}: {
-  view: GameView
-  onNavigate: (page: Page) => void
-}): React.JSX.Element {
+export function FocusPage({ view }: { view: GameView }): React.JSX.Element {
   if (view.session) return <RunningSession view={view} session={view.session} />
-  if (view.break) return <RunningBreak brk={view.break} />
-  return <SessionSetup view={view} onNavigate={onNavigate} />
+  if (view.break) return <RunningBreak view={view} brk={view.break} />
+  return <SessionSetup view={view} />
 }
 
 // ---------------------------------------------------------------------------------------
 // Before a session
 // ---------------------------------------------------------------------------------------
 
-function SessionSetup({
-  view,
-  onNavigate
-}: {
-  view: GameView
-  onNavigate: (page: Page) => void
-}): React.JSX.Element {
+const PRESETS: Record<Mode, number[]> = { focus: [15, 25, 50], short: [5, 10], long: [15, 30] }
+
+function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
   const [mode, setMode] = useState<Mode>('focus')
   const [starting, setStarting] = useState(false)
+  const [picking, setPicking] = useState(false)
+  const minutesRef = useRef<HTMLInputElement>(null)
+  const short = useShortWindow()
   const tabs = useTabs(MODE_IDS, mode, setMode)
   const current = MODES.find((m) => m.id === mode)!
   const minutes = view.settings[current.setting]
@@ -58,34 +53,99 @@ function SessionSetup({
     : { min: BALANCE.minFocusMinutes, max: BALANCE.maxFocusMinutes }
 
   const partner = partnerOf(view)
+  const fragile = !!partner && giveUpIsFatal(partner.hp)
   const maxStake = Math.floor((minutes * 60) / BALANCE.secondsPerNugget)
   const maxBonus = Math.round(maxStake * BALANCE.perfectFocusBonus)
+  const note = partnerChangeNote(view, partner)
 
   const blockers: string[] = []
   if (!isBreak && view.allowlist.length === 0) blockers.push('Pick at least one productive app.')
   if (!isBreak && !partner) blockers.push('Choose a partner Nuggetmon.')
+  const canStart = blockers.length === 0 && !starting
+
+  const clampMinutes = (value: number): number =>
+    Math.round(Math.min(limits.max, Math.max(limits.min, value)))
 
   const setMinutes = (value: number): void => {
-    const next = Math.round(Math.min(limits.max, Math.max(limits.min, value)))
+    const next = clampMinutes(value)
     if (Number.isFinite(next) && next !== minutes) {
       void act(window.nuggetmon.updateSettings({ [current.setting]: next }))
     }
   }
 
-  const start = async (): Promise<void> => {
+  /** `typed` is a not-yet-committed value from the minutes box (Ctrl+Enter while typing). */
+  const start = async (typed?: number): Promise<void> => {
+    if (!canStart) return
     setStarting(true)
     try {
+      let length = minutes
+      if (typed !== undefined && Number.isFinite(typed)) {
+        length = clampMinutes(typed)
+        if (length !== minutes) {
+          const saved = await act(window.nuggetmon.updateSettings({ [current.setting]: length }))
+          if (!saved.ok) return
+        }
+      }
       if (isBreak) await act(window.nuggetmon.startBreak(mode))
-      else await act(window.nuggetmon.startSession(minutes))
+      else await act(window.nuggetmon.startSession(length))
     } finally {
       setStarting(false)
     }
   }
 
+  // Ctrl+Enter starts from anywhere on the page, including mid-edit in the minutes box.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.repeat) return
+      if (document.querySelector('[role="dialog"]')) return
+      e.preventDefault()
+      const input = minutesRef.current
+      const editing = input !== null && document.activeElement === input && input.value !== ''
+      void start(editing ? Number(input.value) : undefined)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
   return (
     <div className={styles.setup}>
       <section className={cx('card', styles.timerCard)}>
-        <h2>Set timer</h2>
+        <div className={styles.hero}>
+          {partner ? (
+            <>
+              <MonPortrait
+                speciesId={partner.speciesId}
+                size={short ? 104 : 136}
+                mood={isBreak ? 'sleeping' : fragile ? 'worried' : 'happy'}
+              />
+              <div className={styles.heroInfo}>
+                <p className={styles.heroSpeech}>
+                  {partnerLine({ isBreak, fragile, minutes, hasApps: view.allowlist.length > 0 })}
+                </p>
+                <div className={styles.heroName}>
+                  <h2 data-testid="partner-name">{monName(partner)}</h2>
+                  <button
+                    className="btn btn-small"
+                    onClick={() => setPicking(true)}
+                    data-testid="change-partner"
+                  >
+                    Change
+                  </button>
+                </div>
+                <HpBar hp={partner.hp} maxHp={partner.maxHp} size="sm" />
+              </div>
+            </>
+          ) : (
+            <p className="muted">No partner yet.</p>
+          )}
+        </div>
+
+        {note && (
+          <p className={styles.partnerNote} data-testid="partner-note">
+            {note}
+          </p>
+        )}
+        {!isBreak && partner && fragile && <FragileNote mon={partner} />}
 
         <div className={styles.modes} {...tabs.listProps} aria-label="Timer type">
           {MODES.map((m) => (
@@ -109,7 +169,12 @@ function SessionSetup({
             >
               −
             </button>
-            <MinutesInput key={`${mode}-${minutes}`} value={minutes} onCommit={setMinutes} />
+            <MinutesInput
+              key={`${mode}-${minutes}`}
+              value={minutes}
+              onCommit={setMinutes}
+              inputRef={minutesRef}
+            />
             <button
               className="btn"
               onClick={() => setMinutes(minutes + (minutes >= 10 ? 5 : 1))}
@@ -118,6 +183,19 @@ function SessionSetup({
             >
               +
             </button>
+          </div>
+
+          <div className={styles.presets} role="group" aria-label="Quick lengths">
+            {PRESETS[mode].map((preset) => (
+              <button
+                key={preset}
+                className={cx(styles.preset, preset === minutes && styles.presetActive)}
+                aria-pressed={preset === minutes}
+                onClick={() => setMinutes(preset)}
+              >
+                {preset} min
+              </button>
+            ))}
           </div>
 
           {isBreak ? (
@@ -131,42 +209,26 @@ function SessionSetup({
             </p>
           )}
 
-          {!isBreak && (
-            <div className={styles.partner}>
-              {partner ? (
-                <>
-                  <MonPortrait speciesId={partner.speciesId} size={76} mood="happy" />
-                  <div className={styles.partnerInfo}>
-                    <span className="faint small">Your partner</span>
-                    <strong className={styles.partnerName}>{monName(partner)}</strong>
-                    <HpBar hp={partner.hp} maxHp={partner.maxHp} size="sm" />
-                  </div>
-                </>
-              ) : (
-                <p className="muted">No partner yet.</p>
-              )}
-              <button className="btn btn-small" onClick={() => onNavigate('collection')}>
-                Change
-              </button>
-            </div>
-          )}
-
-          {!isBreak && partner && giveUpIsFatal(partner.hp) && <FragileNote mon={partner} />}
-
           <div className={styles.startRow}>
             <button
               className="btn btn-primary btn-big"
               onClick={() => void start()}
-              disabled={blockers.length > 0 || starting}
+              disabled={!canStart}
               data-testid="start-button"
             >
-              {isBreak ? 'Start break' : 'START'} <span aria-hidden="true">→</span>
+              {isBreak ? 'Start break' : 'Start focus'} <span aria-hidden="true">→</span>
             </button>
-            {blockers.map((b) => (
-              <p key={b} className="muted small">
-                {b}
+            {blockers.length > 0 ? (
+              blockers.map((b) => (
+                <p key={b} className="muted small">
+                  {b}
+                </p>
+              ))
+            ) : (
+              <p className="muted small">
+                or press <kbd>Ctrl</kbd> + <kbd>Enter</kbd>
               </p>
-            ))}
+            )}
           </div>
 
           {!isBreak && <RulesStrip name={partner ? monName(partner) : 'Your partner'} />}
@@ -182,21 +244,61 @@ function SessionSetup({
         <AppPicker allowlist={view.allowlist} />
       </section>
 
-      <section className={styles.today}>
-        <Stat label="Focused today" value={formatDuration(view.today.focusSeconds)} />
-        <Stat label="Sessions today" value={String(view.today.completed)} />
-        <Stat label="Nuggetdex" value={`${view.discovered.length}/64`} />
-      </section>
+      <p className={styles.today}>
+        Today: <strong>{formatDuration(view.today.focusSeconds)}</strong> focused ·{' '}
+        <strong>{view.today.completed}</strong> session{view.today.completed === 1 ? '' : 's'}{' '}
+        completed · Nuggetdex{' '}
+        <strong>
+          {view.discovered.length}/{ROSTER.length}
+        </strong>
+      </p>
+
+      {picking && <PartnerPicker view={view} onClose={() => setPicking(false)} />}
     </div>
   )
 }
 
+/** What the partner says on the setup screen. */
+function partnerLine({
+  isBreak,
+  fragile,
+  minutes,
+  hasApps
+}: {
+  isBreak: boolean
+  fragile: boolean
+  minutes: number
+  hasApps: boolean
+}): string {
+  if (isBreak) return 'Break time? I could use a nap.'
+  if (!hasApps) return "Tick the apps you work in, and I'll keep watch."
+  if (fragile) return "I'm not feeling great… please don't wander off."
+  return `Ready when you are! ${minutes} minutes?`
+}
+
+/**
+ * After a death the healthiest survivor (or a fresh Nugget) takes over automatically.
+ * Say so here, where the next session starts, rather than in the death screen.
+ */
+function partnerChangeNote(view: GameView, partner: OwnedMon | undefined): string | null {
+  const last = view.recent[0]
+  if (!last || !partner || last.partnerUid === partner.uid) return null
+  const fallen = view.mons.find((m) => m.uid === last.partnerUid)
+  if (!fallen || fallen.diedAt === null) return null
+  const wanderedIn = partner.speciesId === STARTER_SPECIES_ID && partner.obtainedAt === last.endedAt
+  return wanderedIn
+    ? `${monName(fallen)} fell last session. A fresh Nugget wandered in to keep watch.`
+    : `${monName(fallen)} fell last session. ${monName(partner)} stepped up as your partner.`
+}
+
 function MinutesInput({
   value,
-  onCommit
+  onCommit,
+  inputRef
 }: {
   value: number
   onCommit: (minutes: number) => void
+  inputRef: React.Ref<HTMLInputElement>
 }): React.JSX.Element {
   const [text, setText] = useState(String(value))
   const commit = (): void => {
@@ -207,13 +309,15 @@ function MinutesInput({
   return (
     <label className={styles.minutesField}>
       <input
+        ref={inputRef}
         className={styles.minutesInput}
         inputMode="numeric"
         value={text}
         onChange={(e) => setText(e.target.value.replace(/[^\d]/g, ''))}
         onBlur={commit}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur()
+          // Plain Enter commits; Ctrl+Enter is left for the page's start shortcut.
+          if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) e.currentTarget.blur()
         }}
         aria-label="Minutes"
         data-testid="minutes-input"
@@ -261,15 +365,6 @@ function FragileNote({ mon }: { mon: OwnedMon }): React.JSX.Element {
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }): React.JSX.Element {
-  return (
-    <div className={styles.stat}>
-      <span className={styles.statValue}>{value}</span>
-      <span className="muted small">{label}</span>
-    </div>
-  )
-}
-
 // ---------------------------------------------------------------------------------------
 // During a session
 // ---------------------------------------------------------------------------------------
@@ -309,6 +404,7 @@ function RunningSession({
   session: LiveSession
 }): React.JSX.Element {
   const [confirming, setConfirming] = useState(false)
+  const short = useShortWindow()
   const partner = findMon(view, session.partnerUid)
   const name = partner ? monName(partner) : 'Your partner'
   const status = statusOf(session)
@@ -384,7 +480,7 @@ function RunningSession({
   return (
     <div className={styles.running}>
       <section className={cx('card', styles.ringCard)}>
-        <CountdownRing progress={progress} color={STATUS_COLOR[status]}>
+        <CountdownRing progress={progress} color={STATUS_COLOR[status]} size={short ? 200 : 260}>
           <span className={styles.clock} data-testid="session-clock">
             {formatClock(session.remainingSeconds)}
           </span>
@@ -422,7 +518,11 @@ function RunningSession({
       </section>
 
       <section className={cx('card', styles.partnerCard)}>
-        <MonPortrait speciesId={partner?.speciesId ?? 'nugget'} size={180} mood={mood} />
+        <MonPortrait
+          speciesId={partner?.speciesId ?? 'nugget'}
+          size={short ? 128 : 180}
+          mood={mood}
+        />
         <h2 className={styles.bigName}>{name}</h2>
         <div className={styles.meters}>
           <HpBar hp={session.partnerHp} maxHp={partner?.maxHp ?? BALANCE.maxHp} size="lg" />
@@ -520,18 +620,28 @@ function RunningSession({
 // During a break
 // ---------------------------------------------------------------------------------------
 
-function RunningBreak({ brk }: { brk: LiveBreak }): React.JSX.Element {
+function RunningBreak({ view, brk }: { view: GameView; brk: LiveBreak }): React.JSX.Element {
+  const short = useShortWindow()
+  const partner = partnerOf(view)
   return (
     <div className={styles.breakWrap}>
       <section className={cx('card', styles.breakCard)}>
         <h2>{brk.kind === 'long' ? 'Long break' : 'Short break'}</h2>
-        <CountdownRing progress={brk.elapsedSeconds / brk.plannedSeconds} color="var(--break)">
+        <CountdownRing
+          progress={brk.elapsedSeconds / brk.plannedSeconds}
+          color="var(--break)"
+          size={short ? 200 : 240}
+        >
           <span className={styles.clock}>{formatClock(brk.remainingSeconds)}</span>
           <span className="muted small">break</span>
         </CountdownRing>
-        <p className="muted">
-          Nothing is tracked right now. Stand up, stretch and look at something far away.
-        </p>
+        <div className={styles.napping}>
+          {partner && <MonPortrait speciesId={partner.speciesId} size={84} mood="sleeping" />}
+          <p className="muted">
+            {partner ? `${monName(partner)} is napping too. ` : ''}Nothing is tracked right now.
+            Stand up, stretch and look at something far away.
+          </p>
+        </div>
         <button className="btn" onClick={() => void act(window.nuggetmon.skipBreak())}>
           Skip break
         </button>

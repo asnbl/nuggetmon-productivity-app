@@ -143,16 +143,6 @@ function Fallen({ result, dismiss, go }: Props): React.JSX.Element {
       <p className={styles.gone}>Gone for good. {name} now rests in the Memorial.</p>
       <p className="muted">{cause}</p>
       <Losses result={result} />
-      {result.newPartner && (
-        <div className={styles.newPartner}>
-          <MonPortrait speciesId={result.newPartner.speciesId} size={56} mood="happy" />
-          <span>
-            {result.newPartner.wanderedIn
-              ? 'A new Nugget wandered in to keep you company.'
-              : `${result.newPartner.name} is your new partner.`}
-          </span>
-        </div>
-      )}
       <div className={styles.actions}>
         <button className="btn" onClick={() => go('memorial')} data-testid="result-memorial">
           Visit the Memorial

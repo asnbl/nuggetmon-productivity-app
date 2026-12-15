@@ -10,7 +10,7 @@ export type Page = 'focus' | 'gacha' | 'collection'
 const TABS: { id: Page; label: string }[] = [
   { id: 'focus', label: 'Focus' },
   { id: 'gacha', label: 'Capsules' },
-  { id: 'collection', label: 'Nuggetmon' }
+  { id: 'collection', label: 'Collection' }
 ]
 
 export function Header({
@@ -22,7 +22,7 @@ export function Header({
   onNavigate: (page: Page) => void
   view: GameView
 }): React.JSX.Element {
-  const session = view.session
+  const { session, break: brk } = view
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
@@ -51,6 +51,11 @@ export function Header({
                 title="Session in progress"
               >
                 {formatClock(session.remainingSeconds)}
+              </span>
+            )}
+            {tab.id === 'focus' && brk && page !== 'focus' && (
+              <span className={cx(styles.live, styles.liveBreak)} title="Break in progress">
+                {formatClock(brk.remainingSeconds)}
               </span>
             )}
           </button>

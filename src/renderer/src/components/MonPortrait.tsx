@@ -2,7 +2,7 @@ import { monImage } from '../lib/assets'
 import { cx, rarityOf, speciesName } from '../lib/game'
 import styles from './MonPortrait.module.css'
 
-export type PortraitMood = 'idle' | 'happy' | 'worried' | 'hurt' | 'gone' | 'unknown'
+export type PortraitMood = 'idle' | 'happy' | 'worried' | 'hurt' | 'sleeping' | 'gone' | 'unknown'
 
 /** A Nuggetmon picture on a rarity-tinted backdrop, with an optional mood animation. */
 export function MonPortrait({

@@ -342,6 +342,10 @@ export function updateSettings(save: SaveData, patch: Partial<Settings>): void {
   save.settings = next
 }
 
+/**
+ * Today's completed sessions and their focused time. Like the payout, only finished
+ * sessions count: time from abandoned or failed sessions stays out of the daily total.
+ */
 export function todaySummary(
   history: readonly SessionRecord[],
   now: number
@@ -349,9 +353,9 @@ export function todaySummary(
   let focusSeconds = 0
   let completed = 0
   for (const record of history) {
-    if (!isSameLocalDay(record.endedAt, now)) continue
+    if (record.outcome !== 'completed' || !isSameLocalDay(record.endedAt, now)) continue
     focusSeconds += record.focusedSeconds
-    if (record.outcome === 'completed') completed += 1
+    completed += 1
   }
   return { focusSeconds, completed }
 }

@@ -93,17 +93,6 @@
   background: linear-gradient(180deg, var(--card-2), var(--card));
 }
 
-.newPartner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 16px;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--card-2);
-  text-align: left;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
