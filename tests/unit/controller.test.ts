@@ -156,7 +156,9 @@ describe('SessionController', () => {
     expect(result?.outcome).toBe('failed')
     expect(result?.died).toBe(true)
     expect(result?.newPartner?.wanderedIn).toBe(true)
-    expect(store.get().mons.find((m) => m.uid === original)?.diedAt).not.toBeNull()
+    const fallen = store.get().mons.find((m) => m.uid === original)
+    expect(fallen?.diedAt).not.toBeNull()
+    expect(fallen?.fate).toEqual({ outcome: 'failed', app: 'Game' })
     expect(lastOverlay()?.kind).toBe('died')
 
     await vi.advanceTimersByTimeAsync(6000)

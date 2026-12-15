@@ -19,6 +19,14 @@ export interface OwnedMon {
   sessionsCompleted: number
   /** Set when the Nuggetmon dies. Death is permanent. */
   diedAt: number | null
+  /** How it died, for the Memorial. Null while alive, and for deaths from older saves. */
+  fate: MonFate | null
+}
+
+export interface MonFate {
+  outcome: SessionOutcome
+  /** The off-list app that was open when its HP ran out, if that is what killed it. */
+  app: string | null
 }
 
 /** An app the player counts as productive. */

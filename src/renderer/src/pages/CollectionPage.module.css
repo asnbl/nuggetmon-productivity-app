@@ -140,10 +140,6 @@
   color: var(--rarity-on);
 }
 
-.fallen {
-  opacity: 0.85;
-}
-
 .dexGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
@@ -187,4 +183,75 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+/* The Memorial is a quiet place: stone-toned plaques instead of the bright collection cards. */
+.memorial {
+  --stone: color-mix(in srgb, var(--card) 72%, var(--bg));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.memorialIntro {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--ink-soft);
+}
+
+.plaques {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 20px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plaque {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 22px 16px 18px;
+  /* Arched like a headstone. */
+  border-radius: 100px 100px var(--radius-sm) var(--radius-sm);
+  background: var(--stone);
+  box-shadow: 0 3px 8px rgba(56, 6, 6, 0.1);
+  text-align: center;
+}
+
+.plaque > :first-child {
+  margin-bottom: 6px;
+}
+
+.plaqueName {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.plaqueSpecies {
+  margin-top: -4px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.epitaph {
+  margin: 6px 0 0;
+  padding-top: 8px;
+  align-self: stretch;
+  border-top: 1px solid rgba(56, 6, 6, 0.14);
+  font-family: var(--font-display);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.plaqueMeta {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-soft);
 }

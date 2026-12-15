@@ -103,6 +103,34 @@ describe('normalizeSave', () => {
     expect(save.settings.focusMinutes).toBe(180)
   })
 
+  it('keeps how a Nuggetmon died, and drops a fate that is broken or belongs to the living', () => {
+    const save = normalizeSave(
+      {
+        version: 1,
+        mons: [
+          {
+            uid: 'a',
+            speciesId: 'kirby',
+            hp: 0,
+            diedAt: NOW,
+            fate: { outcome: 'failed', app: 'Steam' }
+          },
+          { uid: 'b', speciesId: 'elmo', hp: 0, diedAt: NOW, fate: { outcome: 'exploded' } },
+          { uid: 'c', speciesId: 'elmo', hp: 0, diedAt: NOW },
+          { uid: 'd', speciesId: 'nugget', hp: 80, fate: { outcome: 'gave-up', app: null } }
+        ]
+      },
+      NOW,
+      uidFactory()
+    )
+    expect(save.mons.map((m) => m.fate)).toEqual([
+      { outcome: 'failed', app: 'Steam' },
+      null,
+      null,
+      null
+    ])
+  })
+
   it('rejects data from a newer, unknown save version', () => {
     expect(() => normalizeSave({ version: 2 }, NOW, uidFactory())).toThrow(/version/)
   })

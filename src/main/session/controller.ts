@@ -292,7 +292,7 @@ export class SessionController {
     this.session = null
     const now = this.deps.now()
     const result = this.deps.store.update((d) =>
-      finishSession(d, session, outcome, now, this.deps.makeUid)
+      finishSession(d, session, outcome, now, this.deps.makeUid, this.foreground.app)
     )
     this.lastResult = outcome === 'cancelled' ? null : result
     this.deps.hooks.progress(0, 'none')

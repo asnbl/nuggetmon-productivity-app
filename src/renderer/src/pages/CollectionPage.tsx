@@ -207,24 +207,54 @@ function Memorial({ fallen }: { fallen: OwnedMon[] }): React.JSX.Element {
   }
   const sorted = [...fallen].sort((a, b) => (b.diedAt ?? 0) - (a.diedAt ?? 0))
   return (
-    <div className={styles.grid}>
-      {sorted.map((mon) => (
-        <article key={mon.uid} className={cx(styles.card, styles.fallen)}>
-          <MonPortrait speciesId={mon.speciesId} size={100} mood="gone" />
-          <strong className={styles.name}>{monName(mon)}</strong>
-          <span className="muted small">
-            Fell on{' '}
-            {new Date(mon.diedAt ?? 0).toLocaleDateString(undefined, {
-              month: 'short',
-              day: 'numeric',
-              year: 'numeric'
-            })}
-          </span>
-          <span className="faint small">
-            {mon.sessionsCompleted} session{mon.sessionsCompleted === 1 ? '' : 's'} together
-          </span>
-        </article>
-      ))}
-    </div>
+    <section className={styles.memorial}>
+      <p className={styles.memorialIntro}>
+        Every Nuggetmon that ran out of HP rests here. Death is permanent, so they stay.
+      </p>
+      <ol className={styles.plaques}>
+        {sorted.map((mon) => (
+          <li key={mon.uid} className={styles.plaque} data-testid="memorial-plaque">
+            <MonPortrait speciesId={mon.speciesId} size={96} mood="gone" />
+            <strong className={styles.plaqueName}>{monName(mon)}</strong>
+            {mon.nickname && (
+              <span className={styles.plaqueSpecies}>{speciesName(mon.speciesId)}</span>
+            )}
+            <p className={styles.epitaph} data-testid="epitaph">
+              {epitaph(mon)}
+            </p>
+            <p className={styles.plaqueMeta}>
+              <time dateTime={new Date(mon.diedAt ?? 0).toISOString()}>
+                {formatDay(mon.diedAt ?? 0)}
+              </time>
+              <span>
+                {mon.sessionsCompleted} session{mon.sessionsCompleted === 1 ? '' : 's'} together
+              </span>
+            </p>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
+}
+
+/** One line on how it died. Deaths saved before fates were recorded get a plain line. */
+function epitaph(mon: OwnedMon): string {
+  switch (mon.fate?.outcome) {
+    case 'failed':
+      return mon.fate.app ? `Lost to ${mon.fate.app}` : 'Lost while you were off task'
+    case 'gave-up':
+      return 'Lost when you gave up'
+    case 'interrupted':
+      return 'Lost when the app closed mid-session'
+    default:
+      return 'Ran out of HP'
+  }
+}
+
+function formatDay(time: number): string {
+  return new Date(time).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  })
 }

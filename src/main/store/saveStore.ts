@@ -6,6 +6,7 @@ import type {
   Activity,
   AllowedApp,
   Alert,
+  MonFate,
   OwnedMon,
   SaveData,
   SessionOutcome,
@@ -216,8 +217,17 @@ function normalizeMon(raw: unknown, now: number): OwnedMon | null {
     maxHp,
     obtainedAt: num(raw.obtainedAt, now),
     sessionsCompleted: int(raw.sessionsCompleted, 0),
-    diedAt
+    diedAt,
+    fate: diedAt === null ? null : normalizeFate(raw.fate)
   }
+}
+
+function normalizeFate(raw: unknown): MonFate | null {
+  if (!isObj(raw)) return null
+  const outcome = raw.outcome as SessionOutcome
+  if (!OUTCOMES.includes(outcome)) return null
+  const app = str(raw.app)?.trim() || null
+  return { outcome, app }
 }
 
 function normalizeAllowedApp(raw: unknown): AllowedApp | null {

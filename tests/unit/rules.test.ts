@@ -138,9 +138,10 @@ describe('finishSession', () => {
     strong.hp = 80
     save.mons.push(weak, strong)
     const session = sessionWith({ partnerHp: 0, hpLost: 100, elapsedSeconds: 400 }, save)
-    const result = finishSession(save, session, 'failed', NOW + 1, uidFactory())
+    const result = finishSession(save, session, 'failed', NOW + 1, uidFactory(), 'Steam')
     expect(result.died).toBe(true)
     expect(save.mons[0].diedAt).toBe(NOW + 1)
+    expect(save.mons[0].fate).toEqual({ outcome: 'failed', app: 'Steam' })
     expect(save.partnerUid).toBe('elmo-1')
     expect(result.newPartner).toMatchObject({ uid: 'elmo-1', wanderedIn: false })
     expect(save.stats.sessionsFailed).toBe(1)
@@ -163,6 +164,8 @@ describe('finishSession', () => {
     expect(result.hpAfter).toBe(0)
     // The penalty can only take what was left.
     expect(result.giveUpPenalty).toBe(10)
+    // Giving up is what killed it, whatever was on screen.
+    expect(save.mons[0].fate).toEqual({ outcome: 'gave-up', app: null })
   })
 })
 

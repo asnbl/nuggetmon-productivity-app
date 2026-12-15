@@ -36,7 +36,8 @@ export function newMon(speciesId: string, now: number, uid: string): OwnedMon {
     maxHp: BALANCE.maxHp,
     obtainedAt: now,
     sessionsCompleted: 0,
-    diedAt: null
+    diedAt: null,
+    fate: null
   }
 }
 
@@ -163,13 +164,17 @@ export function giveUpOutcome(session: SessionState): 'cancelled' | 'gave-up' {
   return session.elapsedSeconds < BALANCE.freeCancelSeconds ? 'cancelled' : 'gave-up'
 }
 
-/** Applies the end of a session to the save: payout, healing, penalties, death, history. */
+/**
+ * Applies the end of a session to the save: payout, healing, penalties, death, history.
+ * `culpritApp` is the app on screen when the session ended, remembered if the partner died to it.
+ */
 export function finishSession(
   save: SaveData,
   session: SessionState,
   outcome: SessionOutcome,
   now: number,
-  makeUid: UidFactory
+  makeUid: UidFactory,
+  culpritApp: string | null = null
 ): SessionResult {
   const mon = findMon(save, session.partnerUid)
   const completed = outcome === 'completed'
@@ -203,6 +208,7 @@ export function finishSession(
     hpAfter = hp
     if (hp <= 0 && isAlive(mon)) {
       mon.diedAt = now
+      mon.fate = { outcome, app: outcome === 'failed' ? culpritApp : null }
       died = true
     }
   }

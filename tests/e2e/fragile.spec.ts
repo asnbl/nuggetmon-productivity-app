@@ -49,7 +49,9 @@ test('a fragile partner gets a fatal give-up warning', async () => {
       'aria-selected',
       'true'
     )
-    await expect(win.getByRole('tabpanel')).toContainText('Nugget')
+    await expect(win.getByTestId('memorial-plaque')).toContainText('Nugget')
+    await expect(win.getByTestId('epitaph')).toHaveText('Lost when you gave up')
+    await shot(win, 'memorial')
 
     // Back on the Focus page, the hand-over is explained where the next session starts.
     await win.getByTestId('nav-focus').click()
