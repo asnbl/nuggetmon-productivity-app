@@ -7,24 +7,28 @@
 }
 
 .stats {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 12px;
+  display: flex;
+  padding: 8px 0;
+  border-radius: var(--radius-sm);
+  background: rgba(248, 236, 225, 0.4);
 }
 
 .stat {
+  flex: 1 1 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 12px;
-  border-radius: var(--radius);
-  background: rgba(248, 236, 225, 0.6);
+  padding: 0 10px;
   text-align: center;
+}
+
+.stat + .stat {
+  border-left: 1px solid rgba(56, 6, 6, 0.1);
 }
 
 .statValue {
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: 18px;
   font-weight: 600;
 }
 
@@ -128,11 +132,45 @@
   opacity: 0.75;
 }
 
+.nameEdit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  width: 100%;
+}
+
 .nameInput {
   width: 100%;
   text-align: center;
   font-family: var(--font-display);
   font-size: 16px;
+}
+
+.nameCount {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.nameCountFull {
+  color: var(--loss);
+  font-weight: 600;
+}
+
+/* Quiet so a row of cards isn't a row of identical heavy buttons; still a clear target. */
+.makePartner {
+  margin-top: 2px;
+  padding: 4px 12px;
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: rgba(56, 6, 6, 0.3);
+  text-underline-offset: 3px;
+}
+
+.makePartner:hover:not(:disabled) {
+  color: var(--ink);
+  text-decoration-color: currentColor;
 }
 
 .rarity {
@@ -167,6 +205,27 @@
   font-family: var(--font-display);
   font-size: 11px;
   color: var(--ink-soft);
+}
+
+.dexCapsule {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+}
+
+.dexCapsule > * {
+  width: 62px;
+  height: 62px;
+  box-shadow: 0 4px 8px rgba(56, 6, 6, 0.12);
+}
+
+.dexQuestion {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  color: rgba(56, 6, 6, 0.4);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
 .dexName {

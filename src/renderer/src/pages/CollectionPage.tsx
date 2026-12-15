@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useId, useState, type CSSProperties } from 'react'
 import { RARITY_LABEL, RARITY_ORDER, ROSTER } from '@shared/roster'
 import type { GameView, OwnedMon } from '@shared/types'
 import { MAX_NICKNAME_LENGTH, formatDuration } from '@shared/util'
+import { CapsuleArt } from '../components/CapsuleArt'
 import { HpBar } from '../components/HpBar'
 import { MonPortrait } from '../components/MonPortrait'
 import { cx, monName, rarityOf, speciesName } from '../lib/game'
@@ -106,6 +107,7 @@ function MonCard({
 }): React.JSX.Element {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
+  const counterId = useId()
   const rarity = rarityOf(mon.speciesId)
 
   const startEditing = (): void => {
@@ -123,19 +125,33 @@ function MonCard({
       {isPartner && <span className={styles.partnerBadge}>★ Partner</span>}
       <MonPortrait speciesId={mon.speciesId} size={112} mood={isPartner ? 'happy' : 'idle'} />
       {editing ? (
-        <input
-          className={cx('input', styles.nameInput)}
-          value={draft}
-          maxLength={MAX_NICKNAME_LENGTH}
-          placeholder={speciesName(mon.speciesId)}
-          autoFocus
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={saveName}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur()
-            if (e.key === 'Escape') setEditing(false)
-          }}
-        />
+        <span className={styles.nameEdit}>
+          <input
+            className={cx('input', styles.nameInput)}
+            value={draft}
+            maxLength={MAX_NICKNAME_LENGTH}
+            placeholder={speciesName(mon.speciesId)}
+            aria-label={`Nickname for ${monName(mon)}`}
+            aria-describedby={counterId}
+            autoFocus
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={saveName}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur()
+              if (e.key === 'Escape') setEditing(false)
+            }}
+          />
+          <span
+            id={counterId}
+            className={cx(
+              styles.nameCount,
+              draft.length >= MAX_NICKNAME_LENGTH && styles.nameCountFull
+            )}
+            data-testid="nickname-count"
+          >
+            {draft.length}/{MAX_NICKNAME_LENGTH}
+          </span>
+        </span>
       ) : (
         <button
           className={styles.name}
@@ -152,12 +168,14 @@ function MonCard({
       <span className="faint small">{mon.nickname ? speciesName(mon.speciesId) : ' '}</span>
       <span className={cx('chip', styles.rarity, `rarity-${rarity}`)}>{RARITY_LABEL[rarity]}</span>
       <HpBar hp={mon.hp} maxHp={mon.maxHp} size="sm" />
+      {/* The join date tells duplicates of the same species apart. */}
       <span className="muted small">
-        {mon.sessionsCompleted} session{mon.sessionsCompleted === 1 ? '' : 's'} together
+        Joined {formatShortDay(mon.obtainedAt)} · {mon.sessionsCompleted} session
+        {mon.sessionsCompleted === 1 ? '' : 's'}
       </span>
       {!isPartner && (
         <button
-          className="btn btn-small"
+          className={cx('btn btn-quiet', styles.makePartner)}
           onClick={() => void act(window.nuggetmon.setPartner(mon.uid))}
           disabled={locked}
           title={locked ? "You can't switch partners during a session" : undefined}
@@ -181,19 +199,37 @@ function Dex({ view }: { view: GameView }): React.JSX.Element {
             className={cx(styles.dexCell, found && styles.dexFound, `rarity-${species.rarity}`)}
           >
             <span className={styles.dexNumber}>#{String(i + 1).padStart(3, '0')}</span>
-            <MonPortrait
-              speciesId={species.id}
-              size={84}
-              mood={found ? 'idle' : 'unknown'}
-              lazy
-              backdrop={found}
-            />
+            {found ? (
+              <MonPortrait speciesId={species.id} size={84} mood="idle" lazy />
+            ) : (
+              // Still in a capsule: no silhouette, so the art stays a surprise.
+              <span
+                className={styles.dexCapsule}
+                style={{ '--capsule': capsuleColour(species.id) } as CSSProperties}
+              >
+                <CapsuleArt>
+                  <span className={styles.dexQuestion} aria-hidden="true">
+                    ?
+                  </span>
+                </CapsuleArt>
+              </span>
+            )}
             <span className={styles.dexName}>{found ? species.name : '???'}</span>
           </div>
         )
       })}
     </div>
   )
+}
+
+/** The capsule colours in the machine art, softened so found entries still stand out. */
+const ART_CAPSULES = ['#9d9dc8', '#e9b3bc', '#98c4a9', '#a2cfcf', '#e9cf8f', '#e2b597']
+
+/** Each unfound slot keeps the same capsule colour; it says nothing about what's inside. */
+function capsuleColour(speciesId: string): string {
+  let hash = 0
+  for (const ch of speciesId) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
+  return ART_CAPSULES[hash % ART_CAPSULES.length]
 }
 
 function Memorial({ fallen }: { fallen: OwnedMon[] }): React.JSX.Element {
@@ -249,6 +285,10 @@ function epitaph(mon: OwnedMon): string {
     default:
       return 'Ran out of HP'
   }
+}
+
+function formatShortDay(time: number): string {
+  return new Date(time).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
 function formatDay(time: number): string {

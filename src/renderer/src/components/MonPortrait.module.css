@@ -58,12 +58,6 @@
   filter: grayscale(1) opacity(0.6);
 }
 
-/* Some art has an opaque background; rounding keeps those silhouettes from being boxes. */
-.unknown img {
-  filter: brightness(0) opacity(0.22);
-  border-radius: 50%;
-}
-
 @keyframes breathe {
   0%,
   100% {

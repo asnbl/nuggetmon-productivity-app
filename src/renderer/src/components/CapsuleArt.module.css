@@ -1,0 +1,56 @@
+.capsule {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+/* The two halves, split on a slant like the capsules resting in the machine. */
+.shell {
+  position: absolute;
+  inset: -15%;
+  transform: rotate(-35deg);
+}
+
+.top,
+.bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+}
+
+.top {
+  top: 0;
+  background: var(--capsule, #c9c6d6);
+}
+
+.bottom {
+  bottom: 0;
+  background: #e6e6ec;
+  /* The soft seam where the halves meet. */
+  box-shadow: inset 0 2px 0 rgba(70, 50, 80, 0.14);
+}
+
+/* Round, soft lighting over both halves: a highlight up top, shade toward the edge. */
+.shade {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 28%,
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.14) 26%,
+    transparent 52%,
+    rgba(60, 40, 70, 0.28) 100%
+  );
+}
+
+.content {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}

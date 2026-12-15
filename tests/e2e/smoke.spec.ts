@@ -35,6 +35,12 @@ test('a new player can pull a capsule, focus, and get paid', async () => {
 
     // --- Collection -------------------------------------------------------------------
     await win.getByTestId('nav-collection').click()
+    await win.getByRole('button', { name: 'Rename Totoro' }).click()
+    await win.keyboard.type('Toto')
+    await expect(win.getByTestId('nickname-count')).toHaveText('4/24')
+    await win.keyboard.press('Enter')
+    await expect(win.getByRole('button', { name: 'Rename Toto' })).toBeVisible()
+    await win.mouse.move(0, 0)
     await shot(win, '4-collection')
     await win.getByTestId('dex-tab').click()
     await expect(win.getByTestId('dex-count')).toHaveText(/^[12]\/64$/)

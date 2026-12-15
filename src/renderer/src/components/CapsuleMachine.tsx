@@ -3,6 +3,7 @@ import type { Rarity } from '@shared/types'
 import { UI } from '../lib/assets'
 import { STAGING } from '../lib/capsuleStaging'
 import { cx } from '../lib/game'
+import { CapsuleArt } from './CapsuleArt'
 import { Coins } from './Coins'
 import styles from './CapsuleMachine.module.css'
 
@@ -98,11 +99,7 @@ export function CapsuleMachine({
             aria-label="Open the capsule"
             data-testid="capsule"
           >
-            <span className={styles.shell}>
-              <span className={styles.top} />
-              <span className={styles.bottom} />
-            </span>
-            <span className={styles.shade} />
+            <CapsuleArt />
           </button>
         )}
         {phase === 'opening' && <span className={styles.flash} aria-hidden="true" />}
