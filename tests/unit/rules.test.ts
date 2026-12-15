@@ -102,6 +102,17 @@ describe('finishSession', () => {
     expect(save.stats.sessionsAbandoned).toBe(1)
   })
 
+  it('itemizes off-task damage separately from the give-up penalty', () => {
+    const save = freshSave()
+    const session = sessionWith({ elapsedSeconds: 600, partnerHp: 85, hpLost: 15 }, save)
+    const result = finishSession(save, session, 'gave-up', NOW, uidFactory())
+    expect(result.hpLostOffTask).toBe(15)
+    expect(result.giveUpPenalty).toBe(BALANCE.giveUpDamage)
+    expect(result.hpLost).toBe(15 + BALANCE.giveUpDamage)
+    expect(result.hpAfter).toBe(85 - BALANCE.giveUpDamage)
+    expect(result.maxHp).toBe(BALANCE.maxHp)
+  })
+
   it('lets you cancel for free right after starting', () => {
     const save = freshSave()
     const session = sessionWith({ elapsedSeconds: 5 }, save)
@@ -150,6 +161,8 @@ describe('finishSession', () => {
     const result = finishSession(save, session, 'gave-up', NOW, uidFactory())
     expect(result.died).toBe(true)
     expect(result.hpAfter).toBe(0)
+    // The penalty can only take what was left.
+    expect(result.giveUpPenalty).toBe(10)
   })
 })
 

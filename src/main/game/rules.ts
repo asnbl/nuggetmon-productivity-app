@@ -182,6 +182,7 @@ export function finishSession(
   const nuggetsEarned = completed ? stake + bonus : 0
 
   let hpLost = session.hpLost
+  let giveUpPenalty = 0
   let healed = 0
   let hpAfter = 0
   let died = false
@@ -189,9 +190,9 @@ export function finishSession(
   if (mon) {
     let hp = Math.min(mon.hp, session.partnerHp)
     if (penalized) {
-      const penalty = Math.min(BALANCE.giveUpDamage, hp)
-      hp -= penalty
-      hpLost += penalty
+      giveUpPenalty = Math.min(BALANCE.giveUpDamage, hp)
+      hp -= giveUpPenalty
+      hpLost += giveUpPenalty
     }
     if (completed && hp > 0) {
       healed = Math.min(BALANCE.healOnComplete, mon.maxHp - hp)
@@ -260,8 +261,11 @@ export function finishSession(
     nuggetsEarned,
     partner: partnerRef,
     hpLost,
+    hpLostOffTask: session.hpLost,
+    giveUpPenalty,
     healed,
     hpAfter,
+    maxHp: mon?.maxHp ?? BALANCE.maxHp,
     died,
     newPartner,
     suggestedBreak: completed ? suggestedBreak(save) : null

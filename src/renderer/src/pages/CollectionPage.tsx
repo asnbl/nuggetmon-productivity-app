@@ -9,12 +9,20 @@ import { act } from '../lib/toast'
 import { useTabs } from '../lib/useTabs'
 import styles from './CollectionPage.module.css'
 
-type Tab = 'team' | 'dex' | 'memorial'
-const TABS: readonly Tab[] = ['team', 'dex', 'memorial']
+export type CollectionTab = 'team' | 'dex' | 'memorial'
+const TABS: readonly CollectionTab[] = ['team', 'dex', 'memorial']
 
-export function CollectionPage({ view }: { view: GameView }): React.JSX.Element {
-  const [tab, setTab] = useState<Tab>('team')
-  const tabs = useTabs(TABS, tab, setTab)
+export function CollectionPage({
+  view,
+  tab,
+  onTab
+}: {
+  view: GameView
+  /** Owned by App so other screens (a session result) can open a specific tab. */
+  tab: CollectionTab
+  onTab: (tab: CollectionTab) => void
+}): React.JSX.Element {
+  const tabs = useTabs(TABS, tab, onTab)
   const living = view.mons.filter((m) => m.diedAt === null)
   const fallen = view.mons.filter((m) => m.diedAt !== null)
   const { stats } = view

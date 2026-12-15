@@ -36,6 +36,20 @@ test('a fragile partner gets a fatal give-up warning', async () => {
     await expect(dialog).toBeHidden()
     await expect(giveUp).toBeFocused()
     await expect(win.getByTestId('session-status')).toContainText('On task')
+
+    // Going through with it: the death gets its own screen and a way to the Memorial.
+    await giveUp.click()
+    await dialog.getByRole('button', { name: 'Give up and lose Nugget' }).click()
+    const result = win.getByTestId('result-modal')
+    await expect(result).toContainText('Gone for good')
+    await expect(result).toContainText('−20 HP for giving up')
+    await shot(win, 'fallen')
+    await win.getByTestId('result-memorial').click()
+    await expect(win.getByRole('tab', { name: /Memorial/ })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    )
+    await expect(win.getByRole('tabpanel')).toContainText('Nugget')
   } finally {
     await run.close()
   }

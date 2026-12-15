@@ -133,9 +133,15 @@ export interface SessionResult {
   /** stake + bonus when completed, otherwise 0. */
   nuggetsEarned: number
   partner: MonRef
+  /** Total HP lost: off-task damage plus any give-up penalty. */
   hpLost: number
+  /** HP lost to off-task damage during the session. */
+  hpLostOffTask: number
+  /** HP taken for giving up (or quitting the app) after the free-cancel window. */
+  giveUpPenalty: number
   healed: number
   hpAfter: number
+  maxHp: number
   died: boolean
   /** Who took over after the partner died (or a Nugget that wandered in). */
   newPartner: (MonRef & { wanderedIn: boolean }) | null

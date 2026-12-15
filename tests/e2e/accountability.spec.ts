@@ -61,6 +61,10 @@ test('your partner warns you, gets hurt, and calms down when you return', async 
     await win.getByTestId('give-up').click()
     await win.getByRole('button', { name: 'Give up', exact: true }).click()
     await expect(win.getByTestId('result-modal')).toContainText('Session abandoned')
+    // Each source of HP loss is listed on its own.
+    const losses = win.getByTestId('result-losses')
+    await expect(losses).toContainText('HP while off task')
+    await expect(losses).toContainText('−25 HP for giving up')
     await shot(win, '11-gave-up')
 
     type Save = {
