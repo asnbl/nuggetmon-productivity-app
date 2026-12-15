@@ -22,6 +22,7 @@ export const IPC = {
   startBreak: 'break:start',
   skipBreak: 'break:skip',
   pull: 'gacha:pull',
+  pullMany: 'gacha:pull-many',
   setPartner: 'mon:set-partner',
   rename: 'mon:rename',
   dismissResult: 'result:dismiss'
@@ -40,6 +41,7 @@ export interface NuggetmonApi {
   startBreak(kind: BreakKind): Promise<CommandResult>
   skipBreak(): Promise<CommandResult>
   pull(): Promise<CommandResult<PullResult>>
+  pullMany(count: number): Promise<CommandResult<PullResult[]>>
   setPartner(uid: string): Promise<CommandResult>
   rename(uid: string, nickname: string): Promise<CommandResult>
   dismissResult(): Promise<CommandResult>

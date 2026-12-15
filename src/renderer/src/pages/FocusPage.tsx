@@ -13,7 +13,7 @@ import { MonPortrait, type PortraitMood } from '../components/MonPortrait'
 import { PartnerPicker } from '../components/PartnerPicker'
 import { cx, findMon, giveUpIsFatal, monName, partnerOf, secondsOffTaskToFaint } from '../lib/game'
 import { act } from '../lib/toast'
-import { useShortWindow } from '../lib/useShortWindow'
+import { useShortWindow } from '../lib/useMediaQuery'
 import { useTabs } from '../lib/useTabs'
 import styles from './FocusPage.module.css'
 

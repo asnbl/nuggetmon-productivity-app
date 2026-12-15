@@ -197,16 +197,6 @@
   margin-top: auto;
 }
 
-.startRow kbd {
-  padding: 0 6px;
-  border: 1px solid var(--card-line);
-  border-bottom-width: 2px;
-  border-radius: 6px;
-  background: var(--white);
-  font-family: inherit;
-  font-size: 12px;
-}
-
 .today {
   grid-area: today;
   text-align: center;

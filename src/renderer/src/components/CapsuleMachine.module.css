@@ -2,6 +2,25 @@
   position: relative;
   width: min(540px, 100%);
   margin: 0 auto;
+  /* How strongly the machine glows while it shakes. Commons don't glow at all. */
+  --glow: 0px;
+  /* Capsule colours come from the soft palette of the capsules in the machine art. */
+  --capsule: #9da4bc;
+}
+
+.stage[data-rarity='rare'] {
+  --glow: 12px;
+  --capsule: #78a2d0;
+}
+
+.stage[data-rarity='epic'] {
+  --glow: 22px;
+  --capsule: #9282c6;
+}
+
+.stage[data-rarity='legendary'] {
+  --glow: 30px;
+  --capsule: #e4c06c;
 }
 
 .machine {
@@ -16,8 +35,29 @@
 }
 
 .shaking {
-  animation: shake 0.18s linear 5;
+  animation: shake 0.18s linear var(--shakes, 5);
   transform-origin: 50% 90%;
+}
+
+.shaking > img {
+  filter: drop-shadow(0 10px 14px rgba(56, 6, 6, 0.2)) drop-shadow(0 0 var(--glow) var(--capsule));
+}
+
+/* A legendary capsule makes the whole machine throb gold while it builds up. */
+.stage[data-rarity='legendary'] .shaking > img {
+  animation: throb 0.45s ease-in-out infinite alternate;
+}
+
+/* Covers the machine while it shakes so a click anywhere skips ahead. */
+.skipLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  cursor: pointer;
 }
 
 /* Sits on the red base of the machine art, left of the chute. */
@@ -62,9 +102,14 @@
   box-shadow: 0 1px 0 var(--ink);
 }
 
+/* Can't pull: the button sits flat and grey, pressed in, instead of looking ready to press. */
 .pullButton:disabled {
   cursor: not-allowed;
-  filter: grayscale(0.6) brightness(0.9);
+  background: radial-gradient(circle at 35% 30%, #d9d0d4, #b4a8ad 60%, #93868c);
+  color: rgba(255, 250, 246, 0.85);
+  text-shadow: none;
+  box-shadow: 0 2px 0 var(--ink);
+  transform: translateY(4px);
 }
 
 .price {
@@ -81,6 +126,11 @@
   color: var(--ink-soft);
 }
 
+.priceShort > span:last-child {
+  color: var(--loss);
+  font-weight: 600;
+}
+
 /* The tray sits under the chute (right-hand side of the machine art). */
 .tray {
   position: relative;
@@ -89,13 +139,13 @@
 
 .capsule {
   position: absolute;
-  top: 14px;
+  top: 10px;
   left: 74.5%;
-  width: 84px;
-  height: 84px;
-  margin-left: -42px;
+  width: 92px;
+  height: 92px;
+  margin-left: -46px;
   padding: 0;
-  border: 3px solid var(--ink);
+  border: none;
   border-radius: 50%;
   overflow: hidden;
   cursor: pointer;
@@ -103,11 +153,18 @@
   animation:
     drop 0.75s cubic-bezier(0.3, 0, 0.4, 1) both,
     wiggle 1.4s ease-in-out 0.9s infinite;
-  box-shadow: 0 6px 10px rgba(56, 6, 6, 0.25);
+  box-shadow: 0 8px 12px rgba(56, 6, 6, 0.18);
 }
 
 .capsule:disabled {
   cursor: default;
+}
+
+/* The two halves, split on a slant like the capsules resting in the machine. */
+.shell {
+  position: absolute;
+  inset: -15%;
+  transform: rotate(-35deg);
 }
 
 .top,
@@ -120,28 +177,79 @@
 
 .top {
   top: 0;
-  background: var(--rarity);
+  background: var(--capsule);
 }
 
 .bottom {
   bottom: 0;
-  background: #f1eef3;
-  border-top: 3px solid var(--ink);
+  background: #e6e6ec;
+  /* The soft seam where the halves meet. */
+  box-shadow: inset 0 2px 0 rgba(70, 50, 80, 0.14);
 }
 
-.shine {
+/* Round, soft lighting over both halves: a highlight up top, shade toward the edge. */
+.shade {
   position: absolute;
-  top: 12%;
-  left: 18%;
-  width: 26%;
-  height: 18%;
+  inset: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.7);
-  transform: rotate(-30deg);
+  background: radial-gradient(
+    circle at 32% 28%,
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.14) 26%,
+    transparent 52%,
+    rgba(60, 40, 70, 0.28) 100%
+  );
 }
 
 .opening {
-  animation: burst 0.45s ease-in forwards;
+  animation: burst var(--open-ms, 450ms) ease-in forwards;
+}
+
+/* The light that bursts out as the capsule opens; it grows with the rarity. */
+.flash {
+  position: absolute;
+  top: 56px;
+  left: 74.5%;
+  width: 48px;
+  height: 48px;
+  margin: -24px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--white) 0%, var(--capsule) 40%, transparent 70%);
+  pointer-events: none;
+  opacity: 0;
+  animation: flash var(--open-ms, 450ms) ease-out forwards;
+  --flash-scale: 3;
+}
+
+.stage[data-rarity='common'] .flash {
+  display: none;
+}
+
+.stage[data-rarity='epic'] .flash {
+  --flash-scale: 5;
+}
+
+.stage[data-rarity='legendary'] .flash {
+  --flash-scale: 8;
+  background: radial-gradient(
+    circle,
+    var(--white) 0%,
+    #f3dc9c 30%,
+    var(--capsule) 50%,
+    transparent 72%
+  );
+}
+
+/* Sits under the PULL button while the machine is idle. */
+.trayNote {
+  position: absolute;
+  top: 10px;
+  left: 6%;
+  width: 58%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .hint {
@@ -161,10 +269,33 @@
     transform: rotate(0deg);
   }
   25% {
-    transform: rotate(-2.2deg) translateX(-4px);
+    transform: rotate(calc(var(--shake-deg, 2.2deg) * -1)) translateX(-4px);
   }
   75% {
-    transform: rotate(2.2deg) translateX(4px);
+    transform: rotate(var(--shake-deg, 2.2deg)) translateX(4px);
+  }
+}
+
+@keyframes throb {
+  from {
+    filter: drop-shadow(0 10px 14px rgba(56, 6, 6, 0.2)) drop-shadow(0 0 12px var(--capsule));
+  }
+  to {
+    filter: drop-shadow(0 10px 14px rgba(56, 6, 6, 0.2)) drop-shadow(0 0 40px var(--capsule));
+  }
+}
+
+@keyframes flash {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(var(--flash-scale));
+    opacity: 0;
   }
 }
 

@@ -5,8 +5,8 @@ import { BALANCE } from '@shared/balance'
 import { RARITY_ORDER, ROSTER, speciesOfRarity } from '@shared/roster'
 import type { Rarity } from '@shared/types'
 import { GameError } from '../../src/main/game/errors'
-import { mulberry32, pull, rollRarity, rollSpecies } from '../../src/main/game/gacha'
-import { NOW, freshSave } from './helpers'
+import { mulberry32, pull, pullMany, rollRarity, rollSpecies } from '../../src/main/game/gacha'
+import { NOW, freshSave, uidFactory } from './helpers'
 
 describe('roster', () => {
   it('has 64 unique Nuggetmon split 30/20/10/4 by rarity', () => {
@@ -50,6 +50,40 @@ describe('pull', () => {
       seen.add(mon.speciesId)
     }
     expect(save.mons).toHaveLength(101)
+  })
+})
+
+describe('pullMany', () => {
+  it('opens several capsules and charges for all of them', () => {
+    const save = freshSave({ nuggets: BALANCE.pullCost * 4 + 30 })
+    const results = pullMany(save, 4, mulberry32(3), NOW, uidFactory('multi'))
+    expect(results.map((r) => r.mon.uid)).toEqual(['multi-1', 'multi-2', 'multi-3', 'multi-4'])
+    expect(save.nuggets).toBe(30)
+    expect(save.stats.pulls).toBe(4)
+    expect(save.mons).toHaveLength(5)
+  })
+
+  it('only calls the first copy of a species new', () => {
+    const save = freshSave({ nuggets: BALANCE.pullCost * 10 })
+    // A fixed roll lands on the same species every time.
+    const results = pullMany(save, 3, () => 0.5, NOW, uidFactory())
+    expect(new Set(results.map((r) => r.mon.speciesId)).size).toBe(1)
+    expect(results.map((r) => r.isNew)).toEqual([true, false, false])
+  })
+
+  it('pulls nothing unless it can pay for every capsule', () => {
+    const save = freshSave({ nuggets: BALANCE.pullCost * 3 - 1 })
+    expect(() => pullMany(save, 3, Math.random, NOW, uidFactory())).toThrow(/1 more nuggets/)
+    expect(save.nuggets).toBe(BALANCE.pullCost * 3 - 1)
+    expect(save.mons).toHaveLength(1)
+  })
+
+  it('rejects counts outside 1 to the multi-pull limit', () => {
+    const save = freshSave({ nuggets: 100_000 })
+    for (const count of [0, -1, 2.5, BALANCE.maxMultiPull + 1, Number.NaN]) {
+      expect(() => pullMany(save, count, Math.random, NOW, uidFactory())).toThrow(GameError)
+    }
+    expect(save.stats.pulls).toBe(0)
   })
 })
 

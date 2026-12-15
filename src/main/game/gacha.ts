@@ -50,3 +50,21 @@ export function pull(save: SaveData, rng: Rng, now: number, uid: string): PullRe
   save.stats.pulls += 1
   return { mon, isNew }
 }
+
+/** Opens several capsules in one go. All or nothing: it checks the price before pulling any. */
+export function pullMany(
+  save: SaveData,
+  count: number,
+  rng: Rng,
+  now: number,
+  makeUid: () => string
+): PullResult[] {
+  if (!Number.isInteger(count) || count < 1 || count > BALANCE.maxMultiPull) {
+    throw new GameError(`You can open 1 to ${BALANCE.maxMultiPull} capsules at a time.`)
+  }
+  const price = count * BALANCE.pullCost
+  if (save.nuggets < price) {
+    throw new GameError(`You need ${price - save.nuggets} more nuggets for ${count} capsules.`)
+  }
+  return Array.from({ length: count }, () => pull(save, rng, now, makeUid()))
+}

@@ -10,7 +10,7 @@ import type {
 } from '@shared/types'
 import { MAX_NICKNAME_LENGTH, parseKeywords } from '@shared/util'
 import { GameError } from './game/errors'
-import { pull, type Rng } from './game/gacha'
+import { pull, pullMany, type Rng } from './game/gacha'
 import { renameMon, setAllowlist, setPartner, updateSettings } from './game/rules'
 import type { SessionController } from './session/controller'
 import type { SaveStore } from './store/saveStore'
@@ -107,6 +107,13 @@ export function registerIpc(deps: IpcDeps): void {
 
   ipcMain.handle(IPC.pull, () =>
     run(() => store.update((d) => pull(d, deps.rng, deps.now(), deps.makeUid())))
+  )
+
+  ipcMain.handle(IPC.pullMany, (_e, count: unknown) =>
+    run(() => {
+      if (typeof count !== 'number') throw new GameError('Invalid number of capsules.')
+      return store.update((d) => pullMany(d, count, deps.rng, deps.now(), deps.makeUid))
+    })
   )
 
   ipcMain.handle(IPC.setPartner, (_e, uid: unknown) =>

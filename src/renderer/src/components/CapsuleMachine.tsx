@@ -1,5 +1,7 @@
+import { useEffect, useRef, type CSSProperties, type Ref } from 'react'
 import type { Rarity } from '@shared/types'
 import { UI } from '../lib/assets'
+import { STAGING } from '../lib/capsuleStaging'
 import { cx } from '../lib/game'
 import { Coins } from './Coins'
 import styles from './CapsuleMachine.module.css'
@@ -12,23 +14,54 @@ export function CapsuleMachine({
   rarity,
   cost,
   canPull,
+  shortBy,
   onPull,
-  onOpen
+  onSkip,
+  onOpen,
+  pullRef,
+  children
 }: {
   phase: MachinePhase
+  /** The rarest capsule in this pull, which sets how big the show is. */
   rarity: Rarity | null
   cost: number
   canPull: boolean
+  /** Nuggets still missing for one pull; 0 when the player can afford it. */
+  shortBy: number
   onPull: () => void
+  onSkip: () => void
   onOpen: () => void
+  pullRef?: Ref<HTMLButtonElement>
+  /** Shown in the tray under the PULL button while the machine is idle. */
+  children?: React.ReactNode
 }): React.JSX.Element {
+  const capsuleRef = useRef<HTMLButtonElement>(null)
   const showCapsule = (phase === 'dropped' || phase === 'opening') && rarity
+
+  // The capsule is the only thing to do next, so it takes focus: Space or Enter opens it.
+  useEffect(() => {
+    if (phase === 'dropped') capsuleRef.current?.focus({ preventScroll: true })
+  }, [phase])
+
+  const staging = rarity
+    ? ({
+        '--shakes': STAGING[rarity].shakes,
+        '--shake-deg': `${STAGING[rarity].degrees}deg`,
+        '--open-ms': `${STAGING[rarity].openMs}ms`
+      } as CSSProperties)
+    : undefined
+
   return (
-    <div className={styles.stage}>
+    <div
+      className={cx(styles.stage, rarity && `rarity-${rarity}`)}
+      data-rarity={rarity ?? undefined}
+      style={staging}
+    >
       <div className={cx(styles.machine, phase === 'shaking' && styles.shaking)}>
         <img src={UI.machine} alt="Capsule machine" draggable={false} />
         <div className={styles.controls}>
           <button
+            ref={pullRef}
             className={styles.pullButton}
             onClick={onPull}
             disabled={!canPull}
@@ -36,31 +69,45 @@ export function CapsuleMachine({
           >
             PULL
           </button>
-          <span className={styles.price}>
+          <span className={cx(styles.price, shortBy > 0 && styles.priceShort)}>
             <Coins amount={cost} size="md" />
-            <span>per capsule</span>
+            <span data-testid="pull-price-note">
+              {shortBy > 0 ? `Need ${shortBy} more` : 'per capsule'}
+            </span>
           </span>
         </div>
       </div>
+
+      {phase === 'shaking' && (
+        // Impatient? Clicking anywhere on the machine skips straight to the capsule.
+        <button
+          className={styles.skipLayer}
+          onClick={onSkip}
+          aria-label="Skip to the capsule"
+          data-testid="skip"
+        />
+      )}
+
       <div className={styles.tray}>
         {showCapsule && (
           <button
-            className={cx(
-              styles.capsule,
-              `rarity-${rarity}`,
-              phase === 'opening' && styles.opening
-            )}
+            ref={capsuleRef}
+            className={cx(styles.capsule, phase === 'opening' && styles.opening)}
             onClick={onOpen}
             disabled={phase !== 'dropped'}
             aria-label="Open the capsule"
             data-testid="capsule"
           >
-            <span className={styles.top} />
-            <span className={styles.bottom} />
-            <span className={styles.shine} />
+            <span className={styles.shell}>
+              <span className={styles.top} />
+              <span className={styles.bottom} />
+            </span>
+            <span className={styles.shade} />
           </button>
         )}
-        {phase === 'dropped' && <span className={styles.hint}>Tap the capsule to open it!</span>}
+        {phase === 'opening' && <span className={styles.flash} aria-hidden="true" />}
+        {phase === 'dropped' && <span className={styles.hint}>Click the capsule to open it!</span>}
+        {phase === 'idle' && children && <div className={styles.trayNote}>{children}</div>}
       </div>
     </div>
   )

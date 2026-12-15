@@ -22,6 +22,7 @@ const api: NuggetmonApi = {
   startBreak: (kind) => ipcRenderer.invoke(IPC.startBreak, kind),
   skipBreak: () => ipcRenderer.invoke(IPC.skipBreak),
   pull: () => ipcRenderer.invoke(IPC.pull),
+  pullMany: (count) => ipcRenderer.invoke(IPC.pullMany, count),
   setPartner: (uid) => ipcRenderer.invoke(IPC.setPartner, uid),
   rename: (uid, nickname) => ipcRenderer.invoke(IPC.rename, uid, nickname),
   dismissResult: () => ipcRenderer.invoke(IPC.dismissResult)

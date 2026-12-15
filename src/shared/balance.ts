@@ -9,6 +9,8 @@ export const BALANCE = {
   startingNuggets: 100,
   /** Cost of one capsule pull. */
   pullCost: 100,
+  /** Most capsules one multi-pull can open at once. */
+  maxMultiPull: 10,
 
   /** HP every Nuggetmon is born with. */
   maxHp: 100,

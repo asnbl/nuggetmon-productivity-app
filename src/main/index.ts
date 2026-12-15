@@ -5,6 +5,7 @@ import { BALANCE } from '@shared/balance'
 import { IPC } from '@shared/ipc'
 import { clamp } from '@shared/util'
 import type { WindowSnapshot } from './game/classify'
+import { mulberry32 } from './game/gacha'
 import { createInitialSave, displayName, findMon } from './game/rules'
 import { registerIpc } from './ipc'
 import { buildAppMenu } from './menu'
@@ -49,9 +50,12 @@ function start(): void {
     const store = new SaveStore(join(app.getPath('userData'), 'save.json'), { now, makeUid })
     const loadOutcome = store.load()
 
-    // Dev-only knobs: speed sessions up, or pretend a fixed app is always in front.
+    // Dev-only knobs: speed sessions up, pretend a fixed app is always in front, or make
+    // capsule pulls repeatable.
     const timeScale = isDev ? clamp(Number(process.env['NUGGETMON_TIME_SCALE']) || 1, 1, 600) : 1
     const fakeApp = isDev ? process.env['NUGGETMON_FAKE_ACTIVE_APP'] : undefined
+    const rngSeed = isDev ? process.env['NUGGETMON_RNG_SEED'] : undefined
+    const rng = rngSeed && Number.isInteger(+rngSeed) ? mulberry32(+rngSeed) : Math.random
     const windows = fakeApp ? createFakeWindowSource(fakeApp) : createSystemWindowSource()
 
     const selfExe = process.execPath.toLowerCase()
@@ -115,7 +119,7 @@ function start(): void {
       listApps: () => listAppCandidates(windows, store.get().allowlist, isSelf),
       now,
       makeUid,
-      rng: Math.random
+      rng
     })
 
     Menu.setApplicationMenu(

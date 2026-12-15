@@ -3,12 +3,14 @@ import { allowFakeFocusApp, launch } from './launch'
 
 /**
  * A new player's first few minutes: pull a capsule, browse the collection, then run a
- * one-minute focus session (time-scaled) with a fake app always in front.
+ * one-minute focus session (time-scaled) with a fake app always in front. Seed 43 makes the
+ * first capsule a legendary, so the screenshots show the full build-up.
  */
 test('a new player can pull a capsule, focus, and get paid', async () => {
   const run = await launch({
     NUGGETMON_FAKE_ACTIVE_APP: 'fake:focus-app',
-    NUGGETMON_TIME_SCALE: '10'
+    NUGGETMON_TIME_SCALE: '10',
+    NUGGETMON_RNG_SEED: '43'
   })
   const { win, shot } = run
 
@@ -20,11 +22,13 @@ test('a new player can pull a capsule, focus, and get paid', async () => {
     await win.getByTestId('nav-gacha').click()
     await shot(win, '2-gacha')
     await win.getByTestId('pull-button').click()
+    await win.waitForTimeout(1200) // mid build-up: a legendary shakes the longest
+    await shot(win, '2a-shaking')
     await expect(win.getByTestId('capsule')).toBeEnabled()
     await win.waitForTimeout(900) // let the drop-and-bounce animation finish
     await shot(win, '2b-capsule-dropped')
     await win.getByTestId('capsule').click()
-    await expect(win.getByTestId('reveal')).toBeVisible()
+    await expect(win.getByTestId('reveal-name')).toHaveText('Totoro')
     await expect(win.getByTestId('balance')).toHaveText('0')
     await shot(win, '3-reveal')
     await win.getByTestId('reveal-close').click()
