@@ -110,10 +110,17 @@ describe('SessionController', () => {
     await vi.advanceTimersByTimeAsync(BALANCE.suspicionWarnAt * 1000)
     expect(lastOverlay()?.kind).toBe('warning')
     expect(lastOverlay()?.appName).toBe('Game')
+    expect(lastOverlay()?.secondsToHurt).toBe(BALANCE.suspicionHurtAt - BALANCE.suspicionWarnAt)
 
     await vi.advanceTimersByTimeAsync((BALANCE.suspicionHurtAt - BALANCE.suspicionWarnAt) * 1000)
     expect(lastOverlay()?.kind).toBe('hurting')
     expect(escalated).toHaveBeenCalledTimes(1)
+    expect(notify).toHaveBeenCalledWith(
+      'Nugget is losing HP!',
+      "Game isn't on your list. Get back to work!"
+    )
+    expect(lastOverlay()?.secondsToHurt).toBeNull()
+    expect(lastOverlay()?.secondsToNextHit).toBe(BALANCE.secondsPerHit)
     // Damage is written to the save straight away, so a crash can't undo it.
     expect(partner().hp).toBe(BALANCE.maxHp - BALANCE.damagePerHit)
 

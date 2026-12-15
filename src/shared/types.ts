@@ -198,6 +198,10 @@ export interface OverlayView {
   hp: number
   maxHp: number
   appName: string | null
+  /** Warning only: off-task seconds left before HP loss starts. */
+  secondsToHurt: number | null
+  /** Hurting only: seconds until the next hit. */
+  secondsToNextHit: number | null
 }
 
 export type CommandResult<T = void> = { ok: true; value: T } | { ok: false; error: string }

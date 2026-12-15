@@ -218,6 +218,10 @@
   background: var(--ok);
 }
 
+.status_starting .statusDot {
+  animation: blink 1.2s ease-in-out infinite;
+}
+
 .status_off,
 .status_warning {
   background: var(--warn-soft);
@@ -397,4 +401,53 @@
 
 .fatalLine {
   color: var(--loss);
+}
+
+/* ---------- Danger countdown ---------- */
+
+.statusBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.countdown {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdownTrack {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(56, 6, 6, 0.12);
+  overflow: hidden;
+}
+
+.countdownFill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--anger);
+  transition: width 1s linear;
+}
+
+.suspicionScale {
+  position: relative;
+  height: 14px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+
+.suspicionScale span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.suspicionScale span:last-child {
+  transform: translateX(-100%);
 }

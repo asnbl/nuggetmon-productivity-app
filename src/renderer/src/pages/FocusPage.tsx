@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { BALANCE } from '@shared/balance'
+import { secondsUntilHurt, secondsUntilNextHit } from '@shared/danger'
 import type { BreakKind, GameView, LiveBreak, LiveSession, OwnedMon, Settings } from '@shared/types'
 import { formatClock, formatDuration } from '@shared/util'
 import { AppPicker } from '../components/AppPicker'
@@ -273,9 +274,16 @@ function Stat({ label, value }: { label: string; value: string }): React.JSX.Ele
 // During a session
 // ---------------------------------------------------------------------------------------
 
-type Status = 'on' | 'neutral' | 'off' | 'warning' | 'hurting'
+type Status = 'starting' | 'on' | 'neutral' | 'off' | 'warning' | 'hurting'
+
+/** Where the warning threshold sits on the suspicion meter (0–1). */
+const WARN_AT = BALANCE.suspicionWarnAt / BALANCE.suspicionHurtAt
+
+/** How long (session seconds) the "calmed down" line stays after you get back to work. */
+const RELIEF_SECONDS = 5
 
 const STATUS_COLOR: Record<Status, string> = {
+  starting: 'var(--header)',
   on: 'var(--ok)',
   neutral: 'var(--header)',
   off: 'var(--warn)',
@@ -284,6 +292,8 @@ const STATUS_COLOR: Record<Status, string> = {
 }
 
 function statusOf(session: LiveSession): Status {
+  // Before the first check of the foreground window, don't flash "Not counted".
+  if (session.elapsedSeconds === 0 && session.activity === 'neutral') return 'starting'
   if (session.activity === 'on') return 'on'
   if (session.activity === 'neutral') return 'neutral'
   if (session.alert === 'hurting') return 'hurting'
@@ -302,6 +312,17 @@ function RunningSession({
   const partner = findMon(view, session.partnerUid)
   const name = partner ? monName(partner) : 'Your partner'
   const status = statusOf(session)
+
+  // Coming back from a warning earns a short "phew" (adjusting state during render).
+  const [prevStatus, setPrevStatus] = useState(status)
+  const [reliefUntil, setReliefUntil] = useState(-1)
+  if (status !== prevStatus) {
+    setPrevStatus(status)
+    if (status === 'on' && (prevStatus === 'warning' || prevStatus === 'hurting')) {
+      setReliefUntil(session.elapsedSeconds + RELIEF_SECONDS)
+    }
+  }
+  const relieved = status === 'on' && session.elapsedSeconds < reliefUntil
   const free = session.freeCancelRemaining > 0
   const fatal = !free && giveUpIsFatal(session.partnerHp)
   const hpNow = Math.ceil(session.partnerHp)
@@ -311,29 +332,49 @@ function RunningSession({
     status === 'hurting' ? 'hurt' : status === 'warning' || status === 'off' ? 'worried' : 'happy'
 
   const headline: Record<Status, string> = {
+    starting: 'Getting started…',
     on: 'On task',
     neutral: 'Not counted',
     off: 'Off task',
     warning: `${name} is watching you!!`,
     hurting: `${name} is losing HP!`
   }
+  const app = session.currentApp ?? 'This app'
   const detail: Record<Status, string> = {
-    on: session.currentApp ?? '',
+    starting: `Checking which app is in front. ${name} is on watch.`,
+    on: relieved ? `Phew, ${name} calmed down.` : (session.currentApp ?? ''),
     neutral: 'Nuggetmon itself, or you are away. Time here neither earns nor hurts.',
-    off: `${session.currentApp ?? 'This app'} isn't on your list. ${name} noticed…`,
-    warning: `Get back to work before ${name} gets hurt.`,
-    hurting: `Every few seconds away costs ${BALANCE.damagePerHit} HP. Hurry back!`
+    off: `${app} isn't on your list. ${name} noticed…`,
+    warning: `${app} isn't on your list. Get back to work before ${name} gets hurt.`,
+    hurting: `${app} is costing ${name} HP. Hurry back!`
   }
+
+  // Time left before things get worse, shown as a draining bar.
+  const toHurt = secondsUntilHurt(session)
+  const toHit = secondsUntilNextHit(session)
+  const countdown =
+    status === 'hurting' && toHit !== null
+      ? {
+          label: `Next −${BALANCE.damagePerHit} HP in`,
+          seconds: toHit,
+          ratio: toHit / BALANCE.secondsPerHit
+        }
+      : (status === 'off' || status === 'warning') && toHurt !== null
+        ? { label: 'HP loss in', seconds: toHurt, ratio: toHurt / BALANCE.suspicionHurtAt }
+        : null
 
   const suspicionRatio = Math.min(1, session.suspicion / BALANCE.suspicionHurtAt)
   const suspicionLabel =
-    session.suspicion >= BALANCE.suspicionHurtAt
-      ? 'Furious'
-      : session.suspicion >= BALANCE.suspicionWarnAt
-        ? 'Suspicious'
-        : session.suspicion > 0
-          ? 'Uneasy'
-          : 'Calm'
+    session.suspicion <= 0
+      ? 'Calm'
+      : session.activity === 'on'
+        ? 'Calming down'
+        : session.suspicion >= BALANCE.suspicionHurtAt
+          ? 'Furious'
+          : session.suspicion >= BALANCE.suspicionWarnAt
+            ? 'Suspicious'
+            : 'Uneasy'
+  const announcement = relieved ? `${headline.on}. ${detail.on}` : headline[status]
 
   const giveUp = (): void => {
     setConfirming(false)
@@ -352,7 +393,7 @@ function RunningSession({
 
         {/* Announce status changes (never the ticking clock); losing HP interrupts. */}
         <p className="sr-only" role="status">
-          {status === 'hurting' ? '' : headline[status]}
+          {status === 'hurting' ? '' : announcement}
         </p>
         <p className="sr-only" aria-live="assertive">
           {status === 'hurting' ? `${headline.hurting} ${detail.hurting}` : ''}
@@ -360,9 +401,22 @@ function RunningSession({
 
         <div className={cx(styles.status, styles[`status_${status}`])} data-testid="session-status">
           <span className={styles.statusDot} />
-          <div>
+          <div className={styles.statusBody}>
             <strong>{headline[status]}</strong>
             {detail[status] && <p className={styles.statusDetail}>{detail[status]}</p>}
+            {countdown && (
+              <div className={styles.countdown} data-testid="danger-countdown">
+                <span>
+                  {countdown.label} <strong>{formatClock(countdown.seconds)}</strong>
+                </span>
+                <div className={styles.countdownTrack} aria-hidden="true">
+                  <div
+                    className={styles.countdownFill}
+                    style={{ width: `${Math.min(1, countdown.ratio) * 100}%` }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -376,12 +430,21 @@ function RunningSession({
             <span className={styles.meterLabel}>
               Mood: <strong>{suspicionLabel}</strong>
             </span>
-            <div className={styles.suspicionTrack}>
+            <div
+              className={styles.suspicionTrack}
+              role="meter"
+              aria-label="Suspicion"
+              aria-valuemin={0}
+              aria-valuemax={BALANCE.suspicionHurtAt}
+              aria-valuenow={Math.min(BALANCE.suspicionHurtAt, Math.round(session.suspicion))}
+              aria-valuetext={suspicionLabel}
+            >
               <div className={styles.suspicionFill} style={{ width: `${suspicionRatio * 100}%` }} />
-              <span
-                className={styles.suspicionMark}
-                style={{ left: `${(BALANCE.suspicionWarnAt / BALANCE.suspicionHurtAt) * 100}%` }}
-              />
+              <span className={styles.suspicionMark} style={{ left: `${WARN_AT * 100}%` }} />
+            </div>
+            <div className={styles.suspicionScale} aria-hidden="true">
+              <span style={{ left: `${WARN_AT * 100}%` }}>Warning</span>
+              <span style={{ left: '100%' }}>HP loss</span>
             </div>
           </div>
         </div>

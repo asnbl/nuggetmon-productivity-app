@@ -9,6 +9,7 @@ import type {
   SessionResult,
   SessionState
 } from '@shared/types'
+import { secondsUntilHurt, secondsUntilNextHit } from '@shared/danger'
 import { clamp } from '@shared/util'
 import { classify, type WindowSnapshot } from '../game/classify'
 import { GameError } from '../game/errors'
@@ -243,7 +244,7 @@ export class SessionController {
     let hpChanged = false
     for (const event of events) {
       if (event.type === 'damaged') hpChanged = true
-      else if (event.type === 'alert' && event.to === 'hurting') this.deps.hooks.escalated()
+      else if (event.type === 'alert' && event.to === 'hurting') this.announceHurt(state)
       else if (event.type === 'partner-died') ended = 'failed'
       else if (event.type === 'completed') ended = 'completed'
     }
@@ -303,7 +304,9 @@ export class SessionController {
         speciesId: result.partner.speciesId,
         hp: 0,
         maxHp: BALANCE.maxHp,
-        appName: null
+        appName: null,
+        secondsToHurt: null,
+        secondsToNextHit: null
       })
       this.clearOverlayTimer()
       this.overlayTimer = setTimeout(() => this.deps.hooks.overlay(null), DIED_OVERLAY_MS)
@@ -337,8 +340,24 @@ export class SessionController {
       speciesId: mon?.speciesId ?? 'nugget',
       hp: s.partnerHp,
       maxHp: mon?.maxHp ?? BALANCE.maxHp,
-      appName: this.foreground.app
+      appName: this.foreground.app,
+      secondsToHurt: secondsUntilHurt(s),
+      secondsToNextHit: secondsUntilNextHit(s)
     }
+  }
+
+  /**
+   * The partner just started losing HP. The popup is easy to miss in a fullscreen app or
+   * with a screen reader, so also raise a system notification (which never takes focus).
+   */
+  private announceHurt(state: SessionState): void {
+    this.deps.hooks.escalated()
+    const mon = findMon(this.deps.store.get(), state.partnerUid)
+    const name = mon ? displayName(mon) : 'Your partner'
+    this.deps.hooks.notify(
+      `${name} is losing HP!`,
+      `${this.foreground.app ?? 'That app'} isn't on your list. Get back to work!`
+    )
   }
 
   private clearOverlayTimer(): void {
