@@ -1,0 +1,203 @@
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary'
+
+export interface Species {
+  id: string
+  name: string
+  rarity: Rarity
+  /** Path relative to the renderer root, e.g. `nuggetmon/kirby.png`. */
+  image: string
+}
+
+/** One Nuggetmon the player owns. Duplicates of a species are separate instances. */
+export interface OwnedMon {
+  uid: string
+  speciesId: string
+  nickname: string | null
+  hp: number
+  maxHp: number
+  obtainedAt: number
+  sessionsCompleted: number
+  /** Set when the Nuggetmon dies. Death is permanent. */
+  diedAt: number | null
+}
+
+/** An app the player counts as productive. */
+export interface AllowedApp {
+  /** Stable identity: lower-cased executable path, falling back to the app name. */
+  key: string
+  name: string
+  path: string | null
+  /** Optional: only windows whose title contains one of these count (e.g. a browser on "docs"). */
+  keywords: string[]
+}
+
+export interface Settings {
+  focusMinutes: number
+  shortBreakMinutes: number
+  longBreakMinutes: number
+}
+
+export interface Stats {
+  totalFocusSeconds: number
+  sessionsCompleted: number
+  sessionsFailed: number
+  sessionsAbandoned: number
+  pulls: number
+  nuggetsEarned: number
+  completedSinceLongBreak: number
+}
+
+/** What the foreground window means for the session right now. */
+export type Activity = 'on' | 'off' | 'neutral'
+/** How the partner is reacting. */
+export type Alert = 'none' | 'warning' | 'hurting'
+
+/** Live state of a focus session. Persisted so a crash can't erase it. */
+export interface SessionState {
+  id: string
+  startedAt: number
+  plannedSeconds: number
+  /** Tracked session time (not wall clock): sleep/suspend doesn't count. */
+  elapsedSeconds: number
+  focusedSeconds: number
+  offTaskSeconds: number
+  suspicion: number
+  /** Seconds spent in the hurt zone that haven't turned into a hit yet. */
+  hurtSeconds: number
+  partnerUid: string
+  partnerHp: number
+  hpLost: number
+  /** True once the partner had to warn you; voids the perfect-focus bonus. */
+  warned: boolean
+  activity: Activity
+  alert: Alert
+}
+
+export type SessionOutcome = 'completed' | 'failed' | 'gave-up' | 'cancelled' | 'interrupted'
+
+export interface SessionRecord {
+  id: string
+  startedAt: number
+  endedAt: number
+  plannedSeconds: number
+  elapsedSeconds: number
+  focusedSeconds: number
+  outcome: SessionOutcome
+  nuggetsEarned: number
+  partnerUid: string
+  speciesId: string
+  hpLost: number
+}
+
+export interface SaveData {
+  version: 1
+  createdAt: number
+  nuggets: number
+  mons: OwnedMon[]
+  partnerUid: string | null
+  /** Species ids ever obtained (the Nuggetdex). */
+  discovered: string[]
+  allowlist: AllowedApp[]
+  settings: Settings
+  stats: Stats
+  /** Newest first. */
+  history: SessionRecord[]
+  activeSession: SessionState | null
+}
+
+export type BreakKind = 'short' | 'long'
+
+export interface BreakState {
+  kind: BreakKind
+  startedAt: number
+  plannedSeconds: number
+  elapsedSeconds: number
+}
+
+export interface MonRef {
+  uid: string
+  name: string
+  speciesId: string
+}
+
+/** Summary shown to the player after a session ends. */
+export interface SessionResult {
+  sessionId: string
+  outcome: SessionOutcome
+  plannedSeconds: number
+  elapsedSeconds: number
+  focusedSeconds: number
+  /** Nuggets that had accumulated from on-task time. */
+  stake: number
+  bonus: number
+  /** stake + bonus when completed, otherwise 0. */
+  nuggetsEarned: number
+  partner: MonRef
+  hpLost: number
+  healed: number
+  hpAfter: number
+  died: boolean
+  /** Who took over after the partner died (or a Nugget that wandered in). */
+  newPartner: (MonRef & { wanderedIn: boolean }) | null
+  suggestedBreak: BreakKind | null
+}
+
+export interface LiveSession extends SessionState {
+  remainingSeconds: number
+  stake: number
+  bonusIntact: boolean
+  freeCancelRemaining: number
+  currentApp: string | null
+  currentTitle: string | null
+}
+
+export interface LiveBreak extends BreakState {
+  remainingSeconds: number
+}
+
+/** Everything the renderer needs, pushed on every change. */
+export interface GameView {
+  nuggets: number
+  mons: OwnedMon[]
+  partnerUid: string | null
+  discovered: string[]
+  allowlist: AllowedApp[]
+  settings: Settings
+  stats: Stats
+  recent: SessionRecord[]
+  today: { focusSeconds: number; completed: number }
+  session: LiveSession | null
+  break: LiveBreak | null
+  lastResult: SessionResult | null
+  isDev: boolean
+  timeScale: number
+}
+
+/** A running (or remembered) app the player can mark as productive. */
+export interface AppCandidate {
+  key: string
+  name: string
+  path: string | null
+  titles: string[]
+  /** data: URL of the app icon, when the OS gives us one. */
+  icon: string | null
+  running: boolean
+}
+
+export interface PullResult {
+  mon: OwnedMon
+  isNew: boolean
+}
+
+export type OverlayKind = 'warning' | 'hurting' | 'died'
+
+export interface OverlayView {
+  kind: OverlayKind
+  name: string
+  speciesId: string
+  hp: number
+  maxHp: number
+  appName: string | null
+}
+
+export type CommandResult<T = void> = { ok: true; value: T } | { ok: false; error: string }
