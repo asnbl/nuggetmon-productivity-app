@@ -28,7 +28,7 @@ The stakes are real, and they belong to something you care about. Off-task time 
 ## Operating Context
 
 - **Where it runs:** on the user's own Windows PC, alongside the apps they work in. During a session the Nuggetmon window is usually in the background and is only glanced at.
-- **What appears during a session:** a warning popup in the bottom-right corner over other apps, a progress bar on the taskbar icon, and system notifications when HP loss starts and when a session completes or fails.
+- **What appears during a session:** a warning popup in the bottom-right corner over other apps, a progress bar on the taskbar icon, a quiet system notification at the first warning, and louder ones when HP loss starts and when a session completes or fails.
 - **When the main window is used:** between sessions, to set up a session (duration, allowed apps, partner), pull capsules, browse the collection and take breaks.
 - **Rhythm:** Pomodoro-like. Sessions default to 25 minutes (1–180 allowed), with a 5-minute break after each and a 15-minute break every 4th session.
 - **How people evaluate it:** through the GitHub repo. That means the README with its screenshots in `docs/screenshots/`, the source, and the tests.
@@ -40,6 +40,7 @@ The stakes are real, and they belong to something you care about. Off-task time 
 - Session setup:
   - Lists currently open apps, with their icons, to build the allow-list.
   - Per-app title keywords narrow a browser to particular tabs.
+  - Flags a fragile partner (one a give-up would kill) and offers the healthiest spare instead.
 - Classification, checked once per second:
   - **On task:** the foreground app is on the allow-list.
   - **Neutral:** Nuggetmon itself, being idle for 5+ minutes, or a locked screen. Neutral time neither earns nor hurts.
@@ -49,6 +50,7 @@ The stakes are real, and they belong to something you care about. Off-task time 
   - At about 10 it shows the "<Name> is watching you!!" popup.
   - At about 20 the partner loses 5 HP, then another 5 HP every 5 s.
   - Returning to work hides the popup and stops the damage immediately.
+  - While suspicion lingers, the session screen says what the next slip would cost and counts down until the partner is calm again.
 - Rewards:
   - 1 nugget goes _at stake_ per 15 s on task. It is paid only if the session completes.
   - A +25% perfect-focus bonus applies if the partner never had to warn you.
@@ -120,7 +122,7 @@ The stakes are real, and they belong to something you care about. Off-task time 
 
 - `README.md` covers how the game plays, the accountability rules, setup, scripts and architecture.
 - `docs/screenshots/` holds focus setup, a running session, a session taking damage, the warning popup, a capsule reveal, a multi-pull and the Nuggetdex. All were captured with fake apps and seeded pulls.
-- The test suite: unit and integration tests for the game rules, the session reducer, the gacha, the save store and the session controller, plus Playwright end-to-end tests for the first-player flow and the warn → hurt → recover loop.
+- The test suite: unit and integration tests for the game rules, the session reducer, the danger countdowns, the gacha, the save store and the session controller, plus Playwright end-to-end tests for the first-player flow, the warn → hurt → recover loop, fatal give-ups and off-task deaths, the partner picker at the minimum window size, multi-pull with keyboard control, reduced motion and portrait framing.
 - Credits: the January 2025 hackathon team (Tyler Yih, Angela Li, Eric Zhang, Ethan, baglasaga).
 - None of the following exist, and none should be invented: users, downloads, testimonials, reviews, usage metrics, press or awards.
 

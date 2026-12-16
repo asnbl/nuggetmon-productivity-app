@@ -7,7 +7,7 @@
 ## How it plays
 
 1. **Pick your productive apps.** Nuggetmon lists the apps you have open. Tick the ones that count as work. Browsers can be narrowed to tabs whose title contains certain words (for example `docs, github`).
-2. **Start a focus session** with your partner Nuggetmon: 25 minutes by default, or pick a 15 or 50 minute preset. The setup screen spells out the rules, and warns you when your partner is too weak to survive giving up.
+2. **Start a focus session** with your partner Nuggetmon: 25 minutes by default, or pick 15 or 50, or type your own length. The setup screen spells out the rules, and warns you when your partner is too weak to survive giving up.
 3. **Stay on task.** Every 15 seconds in an allowed app puts 1 nugget _at stake_. A fully focused 25 minutes is about 100 nuggets, which is exactly one capsule.
 4. **Finish the session to get paid.** The stake is paid out only if you complete the session, plus a **+25% perfect-focus bonus** if your partner never had to warn you. Your partner also heals 20 HP.
 5. **Spend nuggets at the capsule machine.** Each pull is 100 nuggets and gives you one of 64 Nuggetmon, rated Common, Rare, Epic or Legendary. The rarer the capsule, the bigger the build-up. With nuggets saved up, **Pull ×N** opens up to 10 at once. Duplicates are separate friends with their own HP, so they double as spare lives.
@@ -21,12 +21,12 @@
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | Use an allowed app                                                | Nuggets accrue and suspicion fades, one second per second                                                                |
 | Use Nuggetmon itself, step away (idle 5+ min), or lock the screen | Nothing. The time neither earns nor hurts                                                                                |
-| Use anything else for ~10 s                                       | A **"&lt;Name&gt; is watching you!!"** popup appears in the corner of your screen                                        |
+| Use anything else for ~10 s                                       | A **"&lt;Name&gt; is watching you!!"** popup appears in the corner of your screen, with a quiet system notification      |
 | ...for ~20 s                                                      | Your partner **loses 5 HP**, then 5 more every 5 s, until you return. A system notification tells you it started         |
 | Partner hits 0 HP                                                 | It **dies permanently** and moves to the Memorial, which remembers what did it. The session fails and the stake is lost  |
 | Give up                                                           | Free in the first 30 s. After that it costs **25 HP** and the stake. Closing or crashing mid-session counts as giving up |
 
-The popup and the session screen both count down to the next HP loss. Switching back to work hides the popup and stops the damage immediately. Suspicion fades only as fast as it built up, though, so flicking back to work for a second doesn't reset it: slip again soon after a long lapse and the warning, or the HP loss, comes sooner. While it lingers, the session screen says what a slip would cost and counts down until your partner is calm again. If you're about to give up with a partner too weak to take the hit, Nuggetmon says so before you confirm. When a partner dies, your healthiest Nuggetmon steps up. If none are left, a fresh Nugget wanders in so you can keep playing.
+The popup and the session screen both count down to the next HP loss. Switching back to work hides the popup and stops the damage immediately. Suspicion fades only as fast as it built up, though, so flicking back to work for a second doesn't reset it: slip again soon after a long lapse and the warning, or the HP loss, comes sooner. While it lingers, the session screen says what a slip would cost and counts down until your partner is calm again. A partner too weak to survive giving up is flagged as fragile on the setup screen, which offers your healthiest spare instead, and Nuggetmon says so again before you confirm a give-up. When a partner dies, your healthiest Nuggetmon steps up. If none are left, a fresh Nugget wanders in so you can keep playing.
 
 <p>
   <img src="docs/screenshots/overlay.png" alt="The warning popup" width="300" />
@@ -111,9 +111,11 @@ src/
 └─ renderer/          React UI (index.html = app, overlay.html = warning popup)
    └─ public/         Nuggetmon art and UI images
 tests/
-├─ unit/              Game rules, session reducer, gacha, save store, session controller
+├─ unit/              Game rules, session reducer, danger countdowns, gacha, save store,
+│                     session controller
 └─ e2e/               Playwright: first-time player flow, the warn → hurt → recover loop,
-                      a fatal give-up, and multi-pull with keyboard control
+                      fatal give-ups and off-task deaths, the partner picker at the
+                      smallest window, and multi-pull with keyboard control
 ```
 
 - **Save file:** `save.json` in the app's user-data folder (`%APPDATA%\Nuggetmon` on Windows). An unreadable save is backed up next to it and a fresh one is started.
