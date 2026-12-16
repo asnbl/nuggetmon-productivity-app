@@ -9,31 +9,22 @@ export function MonPortrait({
   speciesId,
   size = 120,
   mood = 'idle',
-  backdrop = true,
-  lazy = false,
-  alt
+  lazy = false
 }: {
   speciesId: string
   size?: number
   mood?: PortraitMood
-  backdrop?: boolean
   /** Only for long grids (the Nuggetdex); eager everywhere else so portraits never pop in. */
   lazy?: boolean
-  alt?: string
 }): React.JSX.Element {
   return (
     <div
-      className={cx(
-        styles.portrait,
-        `rarity-${rarityOf(speciesId)}`,
-        backdrop && styles.backdrop,
-        styles[mood]
-      )}
+      className={cx(styles.portrait, `rarity-${rarityOf(speciesId)}`, styles[mood])}
       style={{ width: size, height: size }}
     >
       <img
         src={monImage(speciesId)}
-        alt={alt ?? speciesName(speciesId)}
+        alt={speciesName(speciesId)}
         draggable={false}
         loading={lazy ? 'lazy' : 'eager'}
       />

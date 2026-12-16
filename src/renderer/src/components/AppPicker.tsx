@@ -10,13 +10,7 @@ const fingerprint = (list: AllowedApp[]): string =>
   JSON.stringify(list.map((a) => [a.key, a.keywords]))
 
 /** Lets the player tick which apps count as "working". Saved immediately. */
-export function AppPicker({
-  allowlist: saved,
-  disabled
-}: {
-  allowlist: AllowedApp[]
-  disabled?: boolean
-}): React.JSX.Element {
+export function AppPicker({ allowlist: saved }: { allowlist: AllowedApp[] }): React.JSX.Element {
   const [candidates, setCandidates] = useState<AppCandidate[] | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const loading = refreshing || candidates === null
@@ -108,12 +102,7 @@ export function AppPicker({
           return (
             <li key={app.key} className={cx(styles.row, allowed && styles.selected)}>
               <label className={styles.main} data-testid="app-option">
-                <input
-                  type="checkbox"
-                  checked={!!allowed}
-                  disabled={disabled}
-                  onChange={() => toggle(app)}
-                />
+                <input type="checkbox" checked={!!allowed} onChange={() => toggle(app)} />
                 <AppIcon app={app} />
                 <span className={styles.text}>
                   <span className={styles.name}>{app.name}</span>
@@ -126,7 +115,6 @@ export function AppPicker({
                 <KeywordField
                   appName={app.name}
                   value={allowed.keywords}
-                  disabled={disabled}
                   onCommit={(words) => setKeywords(app.key, words)}
                 />
               )}
@@ -134,9 +122,6 @@ export function AppPicker({
           )
         })}
       </ul>
-      {disabled && (
-        <p className="faint small">Productive apps are locked while a session is running.</p>
-      )}
     </div>
   )
 }
@@ -155,12 +140,10 @@ function AppIcon({ app }: { app: AppCandidate }): React.JSX.Element {
 function KeywordField({
   appName,
   value,
-  disabled,
   onCommit
 }: {
   appName: string
   value: string[]
-  disabled?: boolean
   onCommit: (keywords: string[]) => void
 }): React.JSX.Element {
   const joined = value.join(', ')
@@ -184,7 +167,6 @@ function KeywordField({
       placeholder="Only when the title contains… (optional, comma-separated)"
       aria-label={`Title keywords for ${appName}`}
       value={text}
-      disabled={disabled}
       onChange={(e) => setText(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {

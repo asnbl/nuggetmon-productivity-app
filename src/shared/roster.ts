@@ -83,12 +83,6 @@ export function getSpecies(id: string): Species | undefined {
   return byId.get(id)
 }
 
-export function speciesOrThrow(id: string): Species {
-  const found = byId.get(id)
-  if (!found) throw new Error(`Unknown species "${id}"`)
-  return found
-}
-
 export const RARITY_ORDER: readonly Rarity[] = ['common', 'rare', 'epic', 'legendary']
 
 export const RARITY_LABEL: Record<Rarity, string> = {

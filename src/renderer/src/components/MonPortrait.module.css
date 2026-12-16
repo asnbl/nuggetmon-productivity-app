@@ -6,9 +6,6 @@
   place-items: center;
   flex-shrink: 0;
   border-radius: 50%;
-}
-
-.backdrop {
   background: radial-gradient(
     circle at 50% 60%,
     color-mix(in srgb, var(--rarity) 30%, var(--white)) 0%,

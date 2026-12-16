@@ -17,11 +17,6 @@ export class OverlayWindow {
   private ready = false
   private view: OverlayView | null = null
 
-  /** Create the (hidden) window ahead of time so the first warning appears instantly. */
-  prepare(): void {
-    this.ensure()
-  }
-
   show(view: OverlayView | null): void {
     if (!view) {
       this.hide()
