@@ -1,6 +1,8 @@
 .portrait {
   position: relative;
   display: grid;
+  /* A definite track, so tall art is sized against the circle rather than stretching it. */
+  grid-template: 100% / 100%;
   place-items: center;
   flex-shrink: 0;
   border-radius: 50%;

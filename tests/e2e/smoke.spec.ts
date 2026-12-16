@@ -87,3 +87,45 @@ test('a new player can pull a capsule, focus, and get paid', async () => {
     await run.close()
   }
 })
+
+test('tall art stays inside its portrait frame', async () => {
+  const run = await launch(
+    {},
+    {
+      save: {
+        mons: [
+          { uid: 'ted', speciesId: 'ted', hp: 100, obtainedAt: 1 },
+          { uid: 'goku', speciesId: 'goku', hp: 100, obtainedAt: 2 }
+        ],
+        partnerUid: 'ted',
+        discovered: ['ted', 'goku']
+      }
+    }
+  )
+  const { win } = run
+  // How far each portrait picture pokes out of its round frame, in pixels.
+  const overflow = async (): Promise<number[]> => {
+    await win.waitForFunction(() => [...document.images].every((img) => img.complete))
+    return win.evaluate(() =>
+      [...document.querySelectorAll('img')]
+        .filter((img) => img.parentElement?.style.width)
+        .map((img) => {
+          const r = img.getBoundingClientRect()
+          const p = img.parentElement!.getBoundingClientRect()
+          return Math.round(Math.max(r.bottom - p.bottom, p.top - r.top))
+        })
+    )
+  }
+
+  try {
+    await expect(win.getByTestId('partner-name')).toHaveText('Ted')
+    expect(Math.max(...(await overflow()))).toBeLessThanOrEqual(0)
+    await win.getByTestId('nav-collection').click()
+    await expect(win.getByRole('button', { name: 'Rename Goku' })).toBeVisible()
+    const team = await overflow()
+    expect(team.length).toBeGreaterThanOrEqual(2)
+    expect(Math.max(...team)).toBeLessThanOrEqual(0)
+  } finally {
+    await run.close()
+  }
+})
