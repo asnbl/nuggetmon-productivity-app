@@ -93,8 +93,11 @@ src/
 ├─ shared/            Shared by main and renderer
 │  ├─ balance.ts      Every tuning number
 │  ├─ roster.ts       The 64 Nuggetmon and their rarities
+│  ├─ mons.ts         Names, partner order and other rules for owned Nuggetmon
+│  ├─ danger.ts       Countdowns to the next HP loss and to calm again
 │  ├─ types.ts        Save file, session and view types
-│  └─ ipc.ts          IPC channel names and the window.nuggetmon API
+│  ├─ ipc.ts          IPC channel names and the window.nuggetmon API
+│  └─ util.ts         Clamping, keyword parsing and time formatting
 ├─ main/              Electron main process
 │  ├─ game/           Pure game logic (no Electron imports; unit tested)
 │  │  ├─ classify.ts    Is the active window on-task, off-task or neutral?
@@ -105,6 +108,8 @@ src/
 │  ├─ store/          JSON save file: validation, corrupt-file backup, atomic writes
 │  ├─ tracking/       Active-window source (get-windows) and the app picker list
 │  ├─ windows/        Main window and the always-on-top warning popup
+│  ├─ view.ts         Builds the snapshot the UI draws from
+│  ├─ menu.ts         The Developer menu (dev builds only)
 │  ├─ ipc.ts          Command handlers
 │  └─ index.ts        App lifecycle
 ├─ preload/           The window.nuggetmon bridge
@@ -115,7 +120,8 @@ tests/
 │                     session controller
 └─ e2e/               Playwright: first-time player flow, the warn → hurt → recover loop,
                       fatal give-ups and off-task deaths, the partner picker at the
-                      smallest window, and multi-pull with keyboard control
+                      smallest window, multi-pull with keyboard control, reduced motion
+                      and portrait framing
 ```
 
 - **Save file:** `save.json` in the app's user-data folder (`%APPDATA%\Nuggetmon` on Windows). An unreadable save is backed up next to it and a fresh one is started.
