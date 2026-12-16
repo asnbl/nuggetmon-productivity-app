@@ -277,7 +277,12 @@ function Reveal({
   }
 
   return (
-    <Modal label="New Nuggetmon" onClose={onClose} className={styles.reveal} testId="reveal">
+    <Modal
+      label={`${speciesName(mon.speciesId)}, ${RARITY_LABEL[rarity]}${isNew ? ', new to your Nuggetdex' : ''}`}
+      onClose={onClose}
+      className={styles.reveal}
+      testId="reveal"
+    >
       <div
         className={cx(styles.rays, `rarity-${rarity}`)}
         data-rarity={rarity}
@@ -340,7 +345,9 @@ function MultiReveal({
 
   return (
     <Modal
-      label={`${results.length} capsules opened`}
+      label={`${results.length} capsules opened${
+        best === null ? '' : `, best: ${speciesName(results[best].mon.speciesId)}`
+      }`}
       onClose={onClose}
       className={styles.multiReveal}
       testId="reveal"

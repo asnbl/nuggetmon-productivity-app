@@ -30,7 +30,7 @@ let store: SaveStore
 let foreground: WindowSnapshot | undefined
 let locked: boolean
 let overlays: (OverlayView | null)[]
-let notify: Mock<(title: string, body: string) => void>
+let notify: Mock<(title: string, body: string, options?: { silent?: boolean }) => void>
 let escalated: Mock<() => void>
 let hooks: ControllerHooks
 
@@ -67,7 +67,7 @@ beforeEach(() => {
   foreground = CODE
   locked = false
   overlays = []
-  notify = vi.fn<(title: string, body: string) => void>()
+  notify = vi.fn<(title: string, body: string, options?: { silent?: boolean }) => void>()
   escalated = vi.fn<() => void>()
   hooks = {
     changed: () => {},
@@ -111,6 +111,12 @@ describe('SessionController', () => {
     expect(lastOverlay()?.kind).toBe('warning')
     expect(lastOverlay()?.appName).toBe('Game')
     expect(lastOverlay()?.secondsToHurt).toBe(BALANCE.suspicionHurtAt - BALANCE.suspicionWarnAt)
+    // The popup can't take focus, so a quiet notification says the same thing.
+    expect(notify).toHaveBeenCalledWith(
+      'Nugget is watching you!!',
+      "Game isn't on your list. HP loss in 0:10.",
+      { silent: true }
+    )
 
     await vi.advanceTimersByTimeAsync((BALANCE.suspicionHurtAt - BALANCE.suspicionWarnAt) * 1000)
     expect(lastOverlay()?.kind).toBe('hurting')
@@ -128,6 +134,22 @@ describe('SessionController', () => {
     await vi.advanceTimersByTimeAsync(1000)
     expect(lastOverlay()).toBeNull()
     expect(controller.view().session?.bonusIntact).toBe(false)
+  })
+
+  it('sends at most one warning notification while you flick in and out', async () => {
+    const controller = makeController()
+    controller.startSession(25)
+    foreground = GAME
+    await vi.advanceTimersByTimeAsync(BALANCE.suspicionWarnAt * 1000)
+    for (let i = 0; i < 5; i++) {
+      foreground = CODE
+      await vi.advanceTimersByTimeAsync(1000)
+      foreground = GAME
+      await vi.advanceTimersByTimeAsync(1000)
+    }
+    const warnings = notify.mock.calls.filter(([title]) => title.includes('is watching you'))
+    expect(warnings).toHaveLength(1)
+    expect(controller.view().session?.alert).toBe('warning')
   })
 
   it('treats a locked screen as neutral (no damage while you are away)', async () => {

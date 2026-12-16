@@ -257,6 +257,12 @@ kbd {
   border-color: var(--header);
 }
 
+/* Chromium's default placeholder grey is just under 4.5:1 on the cream fields. */
+.input::placeholder {
+  color: var(--ink-faint);
+  opacity: 1;
+}
+
 .scroll {
   overflow-y: auto;
   scrollbar-width: thin;

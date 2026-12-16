@@ -58,6 +58,33 @@ export async function launch(
   }
 }
 
+export interface ShownNotification {
+  title: string
+  body: string
+  silent: boolean
+}
+
+/**
+ * Records system notifications instead of showing them, so tests can check them without
+ * popping real toasts on the desktop. Returns a reader for what has been "shown" so far.
+ */
+export async function captureNotifications(
+  app: ElectronApplication
+): Promise<() => Promise<ShownNotification[]>> {
+  await app.evaluate(({ Notification }) => {
+    const store = globalThis as unknown as { shownNotifications: ShownNotification[] }
+    store.shownNotifications = []
+    Notification.prototype.show = function (this: Electron.Notification): void {
+      store.shownNotifications.push({ title: this.title, body: this.body, silent: this.silent })
+    }
+  })
+  return () =>
+    app.evaluate(
+      () =>
+        (globalThis as unknown as { shownNotifications: ShownNotification[] }).shownNotifications
+    )
+}
+
 /** Ticks the fake app in the productive-apps picker. */
 export async function allowFakeFocusApp(win: Page): Promise<void> {
   const option = win.getByTestId('app-option').filter({ hasText: 'Fake Focus App' })

@@ -145,7 +145,7 @@ function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
                     Change
                   </button>
                 </div>
-                <HpBar hp={partner.hp} maxHp={partner.maxHp} size="sm" />
+                <HpBar name={monName(partner)} hp={partner.hp} maxHp={partner.maxHp} size="sm" />
               </div>
             </>
           ) : (
@@ -575,7 +575,12 @@ function RunningSession({
         />
         <h2 className={styles.bigName}>{name}</h2>
         <div className={styles.meters}>
-          <HpBar hp={session.partnerHp} maxHp={partner?.maxHp ?? BALANCE.maxHp} size="lg" />
+          <HpBar
+            name={name}
+            hp={session.partnerHp}
+            maxHp={partner?.maxHp ?? BALANCE.maxHp}
+            size="lg"
+          />
           <div className={styles.suspicion}>
             <div className={styles.meterLabel}>
               <span data-testid="suspicion-label">

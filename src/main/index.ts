@@ -97,8 +97,9 @@ function start(): void {
           if (mode === 'none') mainWindow.setProgressBar(-1)
           else mainWindow.setProgressBar(clamp(fraction, 0, 1), { mode })
         },
-        notify: (title, body) => {
-          if (Notification.isSupported()) new Notification({ title, body, icon: APP_ICON }).show()
+        notify: (title, body, options) => {
+          if (!Notification.isSupported()) return
+          new Notification({ title, body, icon: APP_ICON, silent: options?.silent }).show()
         },
         escalated: () => {
           if (mainWindow && !mainWindow.isFocused()) mainWindow.flashFrame(true)

@@ -77,7 +77,14 @@
   height: 92px;
   border-radius: 50%;
   border: 4px solid var(--ink);
-  background: radial-gradient(circle at 35% 30%, #ff8a8a, var(--red) 55%, var(--red-dark));
+  /* A small highlight up in the corner; the label sits on solid red so it stays readable. */
+  background: radial-gradient(
+    circle at 30% 24%,
+    #ff8a8a 0 5%,
+    var(--red) 18%,
+    var(--red) 58%,
+    var(--red-dark)
+  );
   color: var(--white);
   font-family: var(--font-display);
   font-size: 22px;

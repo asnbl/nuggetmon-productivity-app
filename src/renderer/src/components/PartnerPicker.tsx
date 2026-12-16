@@ -61,7 +61,7 @@ export function PartnerPicker({
                   {mon.nickname && (
                     <span className="muted small">{speciesName(mon.speciesId)}</span>
                   )}
-                  <HpBar hp={mon.hp} maxHp={mon.maxHp} size="sm" />
+                  <HpBar name={monName(mon)} hp={mon.hp} maxHp={mon.maxHp} size="sm" />
                   {/* Tells two of the same species apart. */}
                   <span className="muted small">{joinedLine(mon)}</span>
                 </span>

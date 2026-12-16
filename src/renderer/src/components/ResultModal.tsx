@@ -184,7 +184,7 @@ function HpLeft({ result }: { result: SessionResult }): React.JSX.Element {
   return (
     <div className={styles.hpLeft}>
       <span className="muted small">{result.partner.name}&apos;s HP now</span>
-      <HpBar hp={result.hpAfter} maxHp={result.maxHp} size="sm" />
+      <HpBar name={result.partner.name} hp={result.hpAfter} maxHp={result.maxHp} size="sm" />
     </div>
   )
 }

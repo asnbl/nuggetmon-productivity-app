@@ -28,6 +28,7 @@ test('multi-pull, keyboard control and no spoilers', async () => {
 
     const reveal = win.getByTestId('reveal')
     await expect(reveal).toContainText('4 capsules opened')
+    await expect(win.getByRole('dialog', { name: '4 capsules opened, best: LeBron' })).toBeVisible()
     await expect(win.getByTestId('reveal-item')).toHaveCount(4)
     await expect(win.getByTestId('dex-tick')).toHaveText('Nuggetdex 1 → 5/64')
     await expect(reveal.getByText('Best pull')).toBeVisible()
@@ -65,6 +66,10 @@ test('Space pulls, skips and opens', async () => {
     await win.keyboard.press('Space')
     await expect(win.getByTestId('reveal-name')).toHaveText('Totoro')
     await expect(win.getByTestId('dex-tick')).toHaveText('Nuggetdex 1 → 2/64')
+    // Screen readers hear what came out, not just "New Nuggetmon".
+    await expect(
+      win.getByRole('dialog', { name: 'Totoro, Legendary, new to your Nuggetdex' })
+    ).toBeVisible()
   } finally {
     await run.close()
   }

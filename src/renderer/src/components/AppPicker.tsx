@@ -124,6 +124,7 @@ export function AppPicker({
               </label>
               {allowed && (
                 <KeywordField
+                  appName={app.name}
                   value={allowed.keywords}
                   disabled={disabled}
                   onCommit={(words) => setKeywords(app.key, words)}
@@ -147,10 +148,12 @@ function AppIcon({ app }: { app: AppCandidate }): React.JSX.Element {
 
 /** Optional per-app filter, e.g. only count Chrome when the tab title contains "docs". */
 function KeywordField({
+  appName,
   value,
   disabled,
   onCommit
 }: {
+  appName: string
   value: string[]
   disabled?: boolean
   onCommit: (keywords: string[]) => void
@@ -174,6 +177,7 @@ function KeywordField({
     <input
       className={cx('input', styles.keywords)}
       placeholder="Only when the title contains… (optional, comma-separated)"
+      aria-label={`Title keywords for ${appName}`}
       value={text}
       disabled={disabled}
       onChange={(e) => setText(e.target.value)}

@@ -50,6 +50,10 @@ test('a new player can pull a capsule, focus, and get paid', async () => {
     // --- Focus session ----------------------------------------------------------------
     await win.getByTestId('nav-focus').click()
     await allowFakeFocusApp(win)
+    // Each ticked app gets an optional, labelled title filter.
+    await expect(
+      win.getByRole('textbox', { name: 'Title keywords for Fake Focus App' })
+    ).toBeVisible()
 
     // The partner can be swapped right here, without leaving the Focus page.
     await win.getByTestId('change-partner').click()

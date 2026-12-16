@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
-import { allowFakeFocusApp, launch } from './launch'
+import { allowFakeFocusApp, captureNotifications, launch } from './launch'
 
 /**
  * The core loop: wander off → the partner warns you (overlay window) → it starts losing
@@ -30,6 +30,7 @@ test('your partner warns you, gets hurt, and calms down when you return', async 
     )
 
   try {
+    const notifications = await captureNotifications(app)
     await allowFakeFocusApp(win)
     await win.getByTestId('start-button').click()
     await expect(status).toContainText('On task')
@@ -42,11 +43,18 @@ test('your partner warns you, gets hurt, and calms down when you return', async 
     await expect(overlay.getByText('Nugget is watching you!!')).toBeVisible()
     await expect(overlay.getByText("Fake Distraction isn't on your list…")).toBeVisible()
     await shot(overlay, '8-overlay-warning')
+    // The popup can't take focus, so a quiet notification says the same thing.
+    await expect
+      .poll(notifications)
+      .toContainEqual(expect.objectContaining({ title: 'Nugget is watching you!!', silent: true }))
 
     await expect(status).toContainText('is losing HP', { timeout: 10_000 })
     await expect(overlay.getByText('Nugget is losing HP!')).toBeVisible()
-    const hp = win.locator('[role=meter][aria-label=HP]').first()
+    const hp = win.getByRole('meter', { name: "Nugget's HP" })
     await expect.poll(async () => Number(await hp.getAttribute('aria-valuenow'))).toBeLessThan(100)
+    await expect
+      .poll(notifications)
+      .toContainEqual(expect.objectContaining({ title: 'Nugget is losing HP!', silent: false }))
     await shot(overlay, '9-overlay-hurting')
     await shot(win, '10-session-hurting')
 

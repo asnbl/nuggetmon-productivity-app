@@ -167,7 +167,7 @@ function MonCard({
       )}
       <span className="faint small">{mon.nickname ? speciesName(mon.speciesId) : ' '}</span>
       <span className={cx('chip', styles.rarity, `rarity-${rarity}`)}>{RARITY_LABEL[rarity]}</span>
-      <HpBar hp={mon.hp} maxHp={mon.maxHp} size="sm" />
+      <HpBar name={monName(mon)} hp={mon.hp} maxHp={mon.maxHp} size="sm" />
       {/* The join date tells duplicates of the same species apart. */}
       <span className="muted small">{joinedLine(mon)}</span>
       {!isPartner && (
@@ -211,7 +211,16 @@ function Dex({ view }: { view: GameView }): React.JSX.Element {
                 </CapsuleArt>
               </span>
             )}
-            <span className={styles.dexName}>{found ? species.name : '???'}</span>
+            <span className={styles.dexName}>
+              {found ? (
+                species.name
+              ) : (
+                <>
+                  <span aria-hidden="true">???</span>
+                  <span className="sr-only">Not found yet</span>
+                </>
+              )}
+            </span>
           </div>
         )
       })}

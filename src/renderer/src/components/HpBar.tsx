@@ -2,11 +2,14 @@ import { cx } from '../lib/game'
 import styles from './HpBar.module.css'
 
 export function HpBar({
+  name,
   hp,
   maxHp,
   size = 'md',
   showLabel = true
 }: {
+  /** Whose HP this is; screen readers hear "Kirby's HP" rather than a list of "HP" meters. */
+  name: string
   hp: number
   maxHp: number
   size?: 'sm' | 'md' | 'lg'
@@ -24,7 +27,7 @@ export function HpBar({
       <div
         className={styles.track}
         role="meter"
-        aria-label="HP"
+        aria-label={`${name}'s HP`}
         aria-valuemin={0}
         aria-valuemax={maxHp}
         aria-valuenow={Math.ceil(hp)}

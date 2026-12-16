@@ -50,7 +50,7 @@ export function Overlay(): React.JSX.Element | null {
       </div>
       {view.kind !== 'warning' && (
         <div className={styles.hp}>
-          <HpBar hp={view.hp} maxHp={view.maxHp} size="sm" />
+          <HpBar name={view.name} hp={view.hp} maxHp={view.maxHp} size="sm" />
         </div>
       )}
       {countdown && (

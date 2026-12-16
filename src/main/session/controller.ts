@@ -10,7 +10,7 @@ import type {
   SessionState
 } from '@shared/types'
 import { secondsUntilHurt, secondsUntilNextHit } from '@shared/danger'
-import { clamp } from '@shared/util'
+import { clamp, formatClock } from '@shared/util'
 import { classify, type WindowSnapshot } from '../game/classify'
 import { GameError } from '../game/errors'
 import {
@@ -35,7 +35,7 @@ export interface ControllerHooks {
   changed(): void
   overlay(view: OverlayView | null): void
   progress(fraction: number, mode: ProgressMode): void
-  notify(title: string, body: string): void
+  notify(title: string, body: string, options?: { silent?: boolean }): void
   /** The partner just started losing HP: grab the user's attention. */
   escalated(): void
 }
@@ -56,6 +56,8 @@ export interface ControllerDeps {
 /** Persist the running session every N ticks (and immediately whenever HP changes). */
 const PERSIST_EVERY_TICKS = 5
 const DIED_OVERLAY_MS = 5000
+/** At most one warning notification per this many session seconds, so flicking doesn't spam. */
+const WARNING_NOTICE_COOLDOWN = 30
 
 /**
  * Runs focus sessions and breaks: polls the foreground window once a second, feeds it to
@@ -72,6 +74,7 @@ export class SessionController {
   private lastTickAt = 0
   private ticking = false
   private ticksSincePersist = 0
+  private lastWarningNoticeAt = -Infinity
   private loggedWindowError = false
 
   constructor(private readonly deps: ControllerDeps) {}
@@ -104,6 +107,7 @@ export class SessionController {
     this.lastResult = null
     this.foreground = { app: null, title: null }
     this.ticksSincePersist = 0
+    this.lastWarningNoticeAt = -Infinity
     this.clearOverlayTimer()
     this.deps.hooks.overlay(null)
     this.deps.hooks.progress(0, 'normal')
@@ -245,6 +249,7 @@ export class SessionController {
     for (const event of events) {
       if (event.type === 'damaged') hpChanged = true
       else if (event.type === 'alert' && event.to === 'hurting') this.announceHurt(state)
+      else if (event.type === 'alert' && event.to === 'warning') this.announceWarning(state)
       else if (event.type === 'partner-died') ended = 'failed'
       else if (event.type === 'completed') ended = 'completed'
     }
@@ -344,6 +349,23 @@ export class SessionController {
       secondsToHurt: secondsUntilHurt(s),
       secondsToNextHit: secondsUntilNextHit(s)
     }
+  }
+
+  /**
+   * The partner started watching you. The popup can't take focus, so for anyone who can't
+   * see it (a screen reader, a fullscreen app) a quiet notification says the same thing.
+   */
+  private announceWarning(state: SessionState): void {
+    if (state.elapsedSeconds - this.lastWarningNoticeAt < WARNING_NOTICE_COOLDOWN) return
+    this.lastWarningNoticeAt = state.elapsedSeconds
+    const mon = findMon(this.deps.store.get(), state.partnerUid)
+    const name = mon ? displayName(mon) : 'Your partner'
+    const left = formatClock(secondsUntilHurt(state) ?? 0)
+    this.deps.hooks.notify(
+      `${name} is watching you!!`,
+      `${this.foreground.app ?? 'That app'} isn't on your list. HP loss in ${left}.`,
+      { silent: true }
+    )
   }
 
   /**
