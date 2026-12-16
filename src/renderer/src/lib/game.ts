@@ -23,6 +23,16 @@ export function partnerOf(view: GameView): OwnedMon | undefined {
   return mon && mon.diedAt === null ? mon : undefined
 }
 
+/** The capsule colours in the machine art, softened so they sit quietly behind content. */
+const ART_PASTELS = ['#9d9dc8', '#e9b3bc', '#98c4a9', '#a2cfcf', '#e9cf8f', '#e2b597']
+
+/** A stable pastel for any key, so the same thing always gets the same colour. */
+export function artPastel(key: string): string {
+  let hash = 0
+  for (const ch of key) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
+  return ART_PASTELS[hash % ART_PASTELS.length]
+}
+
 export function cx(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(' ')
 }

@@ -138,6 +138,8 @@ export interface SessionResult {
   /** Nuggets that had accumulated from on-task time. */
   stake: number
   bonus: number
+  /** The partner had to warn you at least once, which voids the perfect-focus bonus. */
+  warned: boolean
   /** stake + bonus when completed, otherwise 0. */
   nuggetsEarned: number
   partner: MonRef

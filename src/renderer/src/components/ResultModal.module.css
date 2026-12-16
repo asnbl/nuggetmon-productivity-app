@@ -22,6 +22,10 @@
   margin-top: 2px;
 }
 
+.missed {
+  color: var(--loss);
+}
+
 /* The partner talks first; the system summary follows. */
 .speech {
   position: relative;

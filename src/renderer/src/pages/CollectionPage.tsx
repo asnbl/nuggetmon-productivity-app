@@ -5,7 +5,16 @@ import { MAX_NICKNAME_LENGTH, formatDuration } from '@shared/util'
 import { CapsuleArt } from '../components/CapsuleArt'
 import { HpBar } from '../components/HpBar'
 import { MonPortrait } from '../components/MonPortrait'
-import { cx, epitaph, formatDay, joinedLine, monName, rarityOf, speciesName } from '../lib/game'
+import {
+  artPastel,
+  cx,
+  epitaph,
+  formatDay,
+  joinedLine,
+  monName,
+  rarityOf,
+  speciesName
+} from '../lib/game'
 import { act } from '../lib/toast'
 import { useTabs } from '../lib/useTabs'
 import styles from './CollectionPage.module.css'
@@ -202,7 +211,8 @@ function Dex({ view }: { view: GameView }): React.JSX.Element {
               // Still in a capsule: no silhouette, so the art stays a surprise.
               <span
                 className={styles.dexCapsule}
-                style={{ '--capsule': capsuleColour(species.id) } as CSSProperties}
+                // Each unfound slot keeps its colour; it says nothing about what's inside.
+                style={{ '--capsule': artPastel(species.id) } as CSSProperties}
               >
                 <CapsuleArt>
                   <span className={styles.dexQuestion} aria-hidden="true">
@@ -226,16 +236,6 @@ function Dex({ view }: { view: GameView }): React.JSX.Element {
       })}
     </div>
   )
-}
-
-/** The capsule colours in the machine art, softened so found entries still stand out. */
-const ART_CAPSULES = ['#9d9dc8', '#e9b3bc', '#98c4a9', '#a2cfcf', '#e9cf8f', '#e2b597']
-
-/** Each unfound slot keeps the same capsule colour; it says nothing about what's inside. */
-function capsuleColour(speciesId: string): string {
-  let hash = 0
-  for (const ch of speciesId) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
-  return ART_CAPSULES[hash % ART_CAPSULES.length]
 }
 
 function Memorial({ fallen }: { fallen: OwnedMon[] }): React.JSX.Element {

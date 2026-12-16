@@ -207,7 +207,7 @@ export function GachaPage({ view }: { view: GameView }): React.JSX.Element {
         ) : (
           <MultiReveal
             batch={batch}
-            canAgain={affordable >= batch.results.length}
+            nuggets={view.nuggets}
             onClose={closeAndRefocus}
             onAgain={() => {
               const count = batch.results.length
@@ -307,7 +307,7 @@ function Reveal({
         <div className={styles.revealActions}>
           {!isPartner && (
             <button
-              className="btn btn-primary"
+              className="btn"
               onClick={() => void makePartner()}
               disabled={!!view.session}
               title={view.session ? "You can't switch partners during a session" : undefined}
@@ -322,19 +322,38 @@ function Reveal({
             Close
           </button>
         </div>
+        <ShortNote nuggets={view.nuggets} cost={BALANCE.pullCost} what="pull again" />
       </div>
     </Modal>
   )
 }
 
+/** Why "Pull again" is disabled, in nuggets. */
+function ShortNote({
+  nuggets,
+  cost,
+  what
+}: {
+  nuggets: number
+  cost: number
+  what: string
+}): React.JSX.Element | null {
+  if (nuggets >= cost) return null
+  return (
+    <p className="muted small" data-testid="pull-again-note">
+      You need {cost - nuggets} more nuggets to {what}.
+    </p>
+  )
+}
+
 function MultiReveal({
   batch,
-  canAgain,
+  nuggets,
   onClose,
   onAgain
 }: {
   batch: Batch
-  canAgain: boolean
+  nuggets: number
   onClose: () => void
   onAgain: () => void
 }): React.JSX.Element {
@@ -391,13 +410,22 @@ function MultiReveal({
           })}
         </ul>
         <div className={styles.revealActions}>
-          <button className="btn" onClick={onAgain} disabled={!canAgain}>
+          <button
+            className="btn"
+            onClick={onAgain}
+            disabled={nuggets < results.length * BALANCE.pullCost}
+          >
             Pull ×{results.length} again
           </button>
           <button className="btn btn-quiet" onClick={onClose} data-testid="reveal-close">
             Close
           </button>
         </div>
+        <ShortNote
+          nuggets={nuggets}
+          cost={results.length * BALANCE.pullCost}
+          what={`pull ×${results.length} again`}
+        />
       </div>
     </Modal>
   )

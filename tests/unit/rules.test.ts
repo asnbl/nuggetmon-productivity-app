@@ -64,6 +64,7 @@ describe('finishSession', () => {
     const result = finishSession(save, session, 'completed', NOW, uidFactory())
     expect(result.stake).toBe(100)
     expect(result.bonus).toBe(25)
+    expect(result.warned).toBe(false)
     expect(result.nuggetsEarned).toBe(125)
     expect(save.nuggets).toBe(BALANCE.startingNuggets + 125)
     expect(result.healed).toBe(BALANCE.healOnComplete)
@@ -81,6 +82,8 @@ describe('finishSession', () => {
     const result = finishSession(save, session, 'completed', NOW, uidFactory())
     expect(result.nuggetsEarned).toBe(80)
     expect(result.bonus).toBe(0)
+    // The result says why, so the payout screen can too.
+    expect(result.warned).toBe(true)
   })
 
   it('suggests a long break every few completed sessions', () => {

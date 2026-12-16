@@ -34,6 +34,11 @@ test('multi-pull, keyboard control and no spoilers', async () => {
     await expect(reveal.getByText('Best pull')).toBeVisible()
     await expect(win.getByTestId('reveal-item').first()).toContainText('LeBron')
     await expect(dexCount).toHaveText('5/64')
+    // Another ×4 isn't affordable, and the reveal says why.
+    await expect(reveal.getByRole('button', { name: 'Pull ×4 again' })).toBeDisabled()
+    await expect(win.getByTestId('pull-again-note')).toHaveText(
+      'You need 350 more nuggets to pull ×4 again.'
+    )
     await win.waitForTimeout(700) // let the cards pop in
     await shot(win, 'multi-pull')
     await win.getByTestId('reveal-close').click()
@@ -70,6 +75,9 @@ test('Space pulls, skips and opens', async () => {
     await expect(
       win.getByRole('dialog', { name: 'Totoro, Legendary, new to your Nuggetdex' })
     ).toBeVisible()
+    await expect(win.getByTestId('pull-again-note')).toHaveText(
+      'You need 100 more nuggets to pull again.'
+    )
   } finally {
     await run.close()
   }

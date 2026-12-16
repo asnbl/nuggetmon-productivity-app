@@ -98,6 +98,11 @@
   transition: width 1s linear;
 }
 
+/* Amber while it's a warning, red once HP is going. */
+.warning .timerFill {
+  background: var(--warn);
+}
+
 .mon {
   position: absolute;
   bottom: 22px;

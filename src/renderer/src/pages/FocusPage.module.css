@@ -578,7 +578,12 @@
   transition: width 1s linear;
 }
 
-/* Back on task: the bar counts down to calm, not to damage. */
+/* Amber while it's still a warning, red only once HP is going; green while calming down. */
+.status_off .countdownFill,
+.status_warning .countdownFill {
+  background: var(--warn);
+}
+
 .status_on .countdownFill {
   background: var(--ok);
 }

@@ -264,6 +264,7 @@ export function finishSession(
     focusedSeconds: session.focusedSeconds,
     stake,
     bonus,
+    warned: session.warned,
     nuggetsEarned,
     partner: partnerRef,
     hpLost,

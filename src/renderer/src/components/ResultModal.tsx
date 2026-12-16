@@ -44,6 +44,7 @@ type Props = {
 function Completed({ result, view, dismiss, go }: Props & { view: GameView }): React.JSX.Element {
   const startBreak = (kind: 'short' | 'long'): void => void act(window.nuggetmon.startBreak(kind))
   const pullsReady = Math.floor(view.nuggets / BALANCE.pullCost)
+  const toNextPull = BALANCE.pullCost - (view.nuggets % BALANCE.pullCost)
   const name = result.partner.name
 
   return (
@@ -65,10 +66,19 @@ function Completed({ result, view, dismiss, go }: Props & { view: GameView }): R
           {result.stake} nuggets for {formatClock(result.focusedSeconds)} of focused work
         </li>
         {result.bonus > 0 && <li>+{result.bonus} perfect-focus bonus</li>}
+        {result.warned && (
+          <li className={styles.missed}>Perfect-focus bonus lost: {name} had to warn you</li>
+        )}
+        {result.hpLostOffTask > 0 && (
+          <li className={styles.missed}>−{result.hpLostOffTask} HP while off task</li>
+        )}
         {result.healed > 0 && (
           <li>
             {name} recovered {result.healed} HP
           </li>
+        )}
+        {pullsReady === 0 && (
+          <li data-testid="result-next-capsule">{toNextPull} more nuggets to your next capsule</li>
         )}
       </ul>
       <HpLeft result={result} />

@@ -72,6 +72,9 @@ test('a new player can pull a capsule, focus, and get paid', async () => {
     // 60 focused seconds = 4 nuggets, +1 perfect-focus bonus.
     await expect(win.getByTestId('result-modal')).toBeVisible({ timeout: 20_000 })
     await expect(win.getByTestId('result-earned')).toHaveText('+5')
+    await expect(win.getByTestId('result-next-capsule')).toHaveText(
+      '95 more nuggets to your next capsule'
+    )
     await shot(win, '7-session-complete')
     await win.getByTestId('result-done').click()
     await expect(win.getByTestId('balance')).toHaveText('5')

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { AllowedApp, AppCandidate } from '@shared/types'
 import { parseKeywords } from '@shared/util'
 import { UI } from '../lib/assets'
-import { cx } from '../lib/game'
+import { artPastel, cx } from '../lib/game'
 import { act } from '../lib/toast'
 import styles from './AppPicker.module.css'
 
@@ -143,7 +143,12 @@ export function AppPicker({
 
 function AppIcon({ app }: { app: AppCandidate }): React.JSX.Element {
   if (app.icon) return <img className={styles.icon} src={app.icon} alt="" draggable={false} />
-  return <span className={styles.iconFallback}>{app.name.slice(0, 1).toUpperCase()}</span>
+  // No icon from the OS: a letter tile, coloured per app so a list of them isn't a purple wall.
+  return (
+    <span className={styles.iconFallback} style={{ background: artPastel(app.key) }}>
+      {app.name.slice(0, 1).toUpperCase()}
+    </span>
+  )
 }
 
 /** Optional per-app filter, e.g. only count Chrome when the tab title contains "docs". */
