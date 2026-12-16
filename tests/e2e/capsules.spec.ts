@@ -82,3 +82,26 @@ test('Space pulls, skips and opens', async () => {
     await run.close()
   }
 })
+
+test('with reduced motion, every capsule shows at once', async () => {
+  const run = await launch({ NUGGETMON_RNG_SEED: '104' }, { save: { nuggets: 400 } })
+  const { win } = run
+
+  try {
+    await win.emulateMedia({ reducedMotion: 'reduce' })
+    await win.getByTestId('nav-gacha').click()
+    await win.getByTestId('pull-many').click()
+    await expect(win.getByTestId('capsule')).toBeFocused()
+    await win.keyboard.press('Enter')
+    await expect(win.getByTestId('reveal-item')).toHaveCount(4)
+    // No staggered pop-in: nothing waits on a delay to appear.
+    const hidden = await win.evaluate(() =>
+      [...document.querySelectorAll('[data-testid="reveal-item"], [data-testid="dex-tick"] *')]
+        .filter((el) => getComputedStyle(el).opacity !== '1')
+        .map((el) => el.textContent)
+    )
+    expect(hidden).toEqual([])
+  } finally {
+    await run.close()
+  }
+})
