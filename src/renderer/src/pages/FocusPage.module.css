@@ -493,11 +493,22 @@
 }
 
 .fragile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   padding: 10px 14px;
   border: 1px solid color-mix(in srgb, var(--anger) 40%, transparent);
   border-radius: var(--radius-sm);
   background: var(--danger-soft);
   font-size: 13px;
+}
+
+.fragile > p {
+  flex: 1;
+}
+
+.fragile > button {
+  flex-shrink: 0;
 }
 
 .fatalLine {

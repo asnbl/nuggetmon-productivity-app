@@ -37,3 +37,38 @@ export function secondsOffTaskToFaint(hp: number): number {
   const hits = Math.max(1, Math.ceil(hp / BALANCE.damagePerHit))
   return BALANCE.suspicionHurtAt + (hits - 1) * BALANCE.secondsPerHit
 }
+
+/**
+ * The healthiest living Nuggetmon other than `excludeUid` that could survive a give-up, in
+ * the same order the game uses to pick a new partner after a death.
+ */
+export function healthiestSpare(view: GameView, excludeUid: string | null): OwnedMon | undefined {
+  return view.mons
+    .filter((m) => m.diedAt === null && m.uid !== excludeUid && !giveUpIsFatal(m.hp))
+    .sort((a, b) => b.hp - a.hp || a.obtainedAt - b.obtainedAt)[0]
+}
+
+/** "Nov 8": enough to tell two of the same species apart. */
+export function formatShortDay(time: number): string {
+  return new Date(time).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+
+/** "Joined Nov 8 · 3 sessions" */
+export function joinedLine(mon: OwnedMon): string {
+  const n = mon.sessionsCompleted
+  return `Joined ${formatShortDay(mon.obtainedAt)} · ${n} session${n === 1 ? '' : 's'}`
+}
+
+/** One line on how a Nuggetmon died. Deaths saved before fates were recorded get a plain line. */
+export function epitaph(mon: OwnedMon): string {
+  switch (mon.fate?.outcome) {
+    case 'failed':
+      return mon.fate.app ? `Lost to ${mon.fate.app}` : 'Lost while you were off task'
+    case 'gave-up':
+      return 'Lost when you gave up'
+    case 'interrupted':
+      return 'Lost when the app closed mid-session'
+    default:
+      return 'Ran out of HP'
+  }
+}

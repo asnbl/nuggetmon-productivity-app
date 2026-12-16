@@ -60,3 +60,51 @@ test('a fragile partner gets a fatal give-up warning', async () => {
     await run.close()
   }
 })
+
+/** Choosing a partner is an informed choice, and a fragile one comes with a way out. */
+test('the partner picker flags fragile partners and offers a spare', async () => {
+  const day = (d: number): number => Date.UTC(2026, 10, d, 12)
+  const run = await launch(
+    {},
+    {
+      save: {
+        nuggets: 0,
+        mons: [
+          { uid: 'fragile', speciesId: 'nugget', hp: 20, obtainedAt: day(1), sessionsCompleted: 7 },
+          { uid: 'spare-a', speciesId: 'kirby', hp: 90, obtainedAt: day(8) },
+          { uid: 'spare-b', speciesId: 'kirby', hp: 60, obtainedAt: day(12), sessionsCompleted: 1 }
+        ],
+        partnerUid: 'fragile'
+      }
+    }
+  )
+  const { win, shot } = run
+
+  try {
+    await win.getByTestId('change-partner').click()
+    const options = win.getByTestId('partner-option')
+    await expect(options).toHaveCount(3)
+    // The current partner comes first and is flagged; the two Kirbys can be told apart.
+    await expect(options.first()).toContainText('Fragile')
+    await expect(options.first()).toContainText('7 sessions')
+    await expect(options.nth(1)).toContainText(/Joined Nov\.? 8 · 0 sessions/)
+    await expect(options.nth(2)).toContainText(/Joined Nov\.? 12 · 1 session$/)
+    await expect(options.nth(1)).not.toContainText('Fragile')
+    await win.waitForTimeout(400) // let the dialog finish fading in
+    await shot(win, 'partner-picker')
+
+    await win.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+    await expect(win.getByRole('dialog')).toBeHidden()
+    await expect(win.getByTestId('partner-name')).toHaveText('Nugget')
+
+    // The fragile note offers the healthiest spare instead.
+    const swap = win.getByTestId('switch-partner')
+    await expect(swap).toHaveText('Switch to Kirby')
+    await swap.click()
+    await expect(win.getByTestId('partner-name')).toHaveText('Kirby')
+    await expect(win.getByTestId('fragile-note')).toBeHidden()
+    await expect.poll(() => run.readSave<{ partnerUid: string }>().partnerUid).toBe('spare-a')
+  } finally {
+    await run.close()
+  }
+})

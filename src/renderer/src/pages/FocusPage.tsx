@@ -16,7 +16,15 @@ import { HpBar } from '../components/HpBar'
 import { Modal } from '../components/Modal'
 import { MonPortrait, type PortraitMood } from '../components/MonPortrait'
 import { PartnerPicker } from '../components/PartnerPicker'
-import { cx, findMon, giveUpIsFatal, monName, partnerOf, secondsOffTaskToFaint } from '../lib/game'
+import {
+  cx,
+  findMon,
+  giveUpIsFatal,
+  healthiestSpare,
+  monName,
+  partnerOf,
+  secondsOffTaskToFaint
+} from '../lib/game'
 import { act } from '../lib/toast'
 import { useShortWindow } from '../lib/useMediaQuery'
 import { useTabs } from '../lib/useTabs'
@@ -150,7 +158,9 @@ function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
             {note}
           </p>
         )}
-        {!isBreak && partner && fragile && <FragileNote mon={partner} />}
+        {!isBreak && partner && fragile && (
+          <FragileNote mon={partner} spare={healthiestSpare(view, partner.uid)} />
+        )}
 
         <div className={styles.modes} {...tabs.listProps} aria-label="Timer type">
           {MODES.map((m) => (
@@ -361,14 +371,33 @@ function RulesStrip({ name }: { name: string }): React.JSX.Element {
   )
 }
 
-function FragileNote({ mon }: { mon: OwnedMon }): React.JSX.Element {
+/** A partner one give-up from death is named as such, with a way out when there's a spare. */
+function FragileNote({
+  mon,
+  spare
+}: {
+  mon: OwnedMon
+  spare: OwnedMon | undefined
+}): React.JSX.Element {
   const name = monName(mon)
   return (
-    <p className={styles.fragile} data-testid="fragile-note">
-      <strong>{name} is fragile.</strong> With {Math.ceil(mon.hp)} HP left, giving up after the
-      first {BALANCE.freeCancelSeconds} s or about {secondsOffTaskToFaint(mon.hp)} s off task would
-      be fatal.
-    </p>
+    <div className={styles.fragile} data-testid="fragile-note">
+      <p>
+        <strong>{name} is fragile.</strong> With {Math.ceil(mon.hp)}
+        {'\u00a0'}HP left, giving up after the first {BALANCE.freeCancelSeconds}
+        {'\u00a0'}s or about {secondsOffTaskToFaint(mon.hp)}
+        {'\u00a0'}s off task would be fatal.
+      </p>
+      {spare && (
+        <button
+          className="btn btn-small"
+          onClick={() => void act(window.nuggetmon.setPartner(spare.uid))}
+          data-testid="switch-partner"
+        >
+          Switch to {monName(spare)}
+        </button>
+      )}
+    </div>
   )
 }
 

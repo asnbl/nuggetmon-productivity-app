@@ -32,7 +32,13 @@ export async function launch(
   }
   const app = await electron.launch({
     args: ['.'],
-    env: { ...process.env, NUGGETMON_USER_DATA: userData, ...env }
+    // Fake windows by default, so no test (or screenshot) ever sees the real desktop.
+    env: {
+      ...process.env,
+      NUGGETMON_USER_DATA: userData,
+      NUGGETMON_FAKE_ACTIVE_APP: 'fake:focus-app',
+      ...env
+    }
   })
   const win = await app.firstWindow()
   return {

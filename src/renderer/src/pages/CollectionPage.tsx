@@ -5,7 +5,7 @@ import { MAX_NICKNAME_LENGTH, formatDuration } from '@shared/util'
 import { CapsuleArt } from '../components/CapsuleArt'
 import { HpBar } from '../components/HpBar'
 import { MonPortrait } from '../components/MonPortrait'
-import { cx, monName, rarityOf, speciesName } from '../lib/game'
+import { cx, epitaph, joinedLine, monName, rarityOf, speciesName } from '../lib/game'
 import { act } from '../lib/toast'
 import { useTabs } from '../lib/useTabs'
 import styles from './CollectionPage.module.css'
@@ -169,10 +169,7 @@ function MonCard({
       <span className={cx('chip', styles.rarity, `rarity-${rarity}`)}>{RARITY_LABEL[rarity]}</span>
       <HpBar hp={mon.hp} maxHp={mon.maxHp} size="sm" />
       {/* The join date tells duplicates of the same species apart. */}
-      <span className="muted small">
-        Joined {formatShortDay(mon.obtainedAt)} · {mon.sessionsCompleted} session
-        {mon.sessionsCompleted === 1 ? '' : 's'}
-      </span>
+      <span className="muted small">{joinedLine(mon)}</span>
       {!isPartner && (
         <button
           className={cx('btn btn-quiet', styles.makePartner)}
@@ -271,24 +268,6 @@ function Memorial({ fallen }: { fallen: OwnedMon[] }): React.JSX.Element {
       </ol>
     </section>
   )
-}
-
-/** One line on how it died. Deaths saved before fates were recorded get a plain line. */
-function epitaph(mon: OwnedMon): string {
-  switch (mon.fate?.outcome) {
-    case 'failed':
-      return mon.fate.app ? `Lost to ${mon.fate.app}` : 'Lost while you were off task'
-    case 'gave-up':
-      return 'Lost when you gave up'
-    case 'interrupted':
-      return 'Lost when the app closed mid-session'
-    default:
-      return 'Ran out of HP'
-  }
-}
-
-function formatShortDay(time: number): string {
-  return new Date(time).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
 function formatDay(time: number): string {

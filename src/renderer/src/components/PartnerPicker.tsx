@@ -1,5 +1,5 @@
 import type { GameView } from '@shared/types'
-import { cx, monName, speciesName } from '../lib/game'
+import { cx, giveUpIsFatal, joinedLine, monName, speciesName } from '../lib/game'
 import { act } from '../lib/toast'
 import { HpBar } from './HpBar'
 import { Modal } from './Modal'
@@ -38,6 +38,7 @@ export function PartnerPicker({
       <ul className={cx(styles.list, 'scroll')}>
         {living.map((mon, i) => {
           const current = mon.uid === view.partnerUid
+          const fragile = giveUpIsFatal(mon.hp)
           return (
             <li key={mon.uid}>
               <button
@@ -50,14 +51,19 @@ export function PartnerPicker({
                 <MonPortrait
                   speciesId={mon.speciesId}
                   size={52}
-                  mood={current ? 'happy' : 'idle'}
+                  mood={fragile ? 'worried' : current ? 'happy' : 'idle'}
                 />
                 <span className={styles.info}>
-                  <strong>{monName(mon)}</strong>
+                  <span className={styles.nameRow}>
+                    <strong>{monName(mon)}</strong>
+                    {fragile && <span className={styles.fragile}>Fragile</span>}
+                  </span>
                   {mon.nickname && (
                     <span className="muted small">{speciesName(mon.speciesId)}</span>
                   )}
                   <HpBar hp={mon.hp} maxHp={mon.maxHp} size="sm" />
+                  {/* Tells two of the same species apart. */}
+                  <span className="muted small">{joinedLine(mon)}</span>
                 </span>
                 {current && <span className={styles.badge}>Partner</span>}
               </button>
@@ -65,6 +71,9 @@ export function PartnerPicker({
           )
         })}
       </ul>
+      <button className={cx('btn btn-quiet', styles.cancel)} onClick={onClose}>
+        Cancel
+      </button>
     </Modal>
   )
 }
