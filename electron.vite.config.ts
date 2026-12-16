@@ -12,9 +12,7 @@ export default defineConfig({
     resolve: { alias: shared }
   },
   renderer: {
-    resolve: {
-      alias: { ...shared, '@renderer': resolve('src/renderer/src') }
-    },
+    resolve: { alias: shared },
     plugins: [react()],
     build: {
       minify: true,
