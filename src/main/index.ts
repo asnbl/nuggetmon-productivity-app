@@ -3,10 +3,11 @@ import { join } from 'node:path'
 import { app, BrowserWindow, dialog, Menu, Notification, powerMonitor, shell } from 'electron'
 import { BALANCE } from '@shared/balance'
 import { IPC } from '@shared/ipc'
+import { findMon, isAlive, monName } from '@shared/mons'
 import { clamp } from '@shared/util'
 import type { WindowSnapshot } from './game/classify'
 import { mulberry32 } from './game/gacha'
-import { createInitialSave, displayName, findMon } from './game/rules'
+import { createInitialSave } from './game/rules'
 import { registerIpc } from './ipc'
 import { buildAppMenu } from './menu'
 import { SessionController } from './session/controller'
@@ -128,7 +129,7 @@ function start(): void {
         grantNuggets: () => store.update((d) => void (d.nuggets += 500)),
         healAll: () =>
           store.update((d) => {
-            for (const mon of d.mons) if (mon.diedAt === null) mon.hp = mon.maxHp
+            for (const mon of d.mons) if (isAlive(mon)) mon.hp = mon.maxHp
           }),
         hurtPartner: () => {
           if (controller.isSessionActive) return
@@ -172,7 +173,7 @@ function start(): void {
         const session = controller.view().session
         const save = store.get()
         const partner = session ? findMon(save, session.partnerUid) : undefined
-        const name = partner ? displayName(partner) : 'Your partner'
+        const name = partner ? monName(partner) : 'Your partner'
         const free = (session?.freeCancelRemaining ?? 0) > 0
         void dialog
           .showMessageBox(win, {

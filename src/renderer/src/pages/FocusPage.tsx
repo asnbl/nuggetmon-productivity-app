@@ -7,6 +7,7 @@ import {
   secondsUntilHurt,
   secondsUntilNextHit
 } from '@shared/danger'
+import { findMon, isAlive, monName } from '@shared/mons'
 import type { BreakKind, GameView, LiveBreak, LiveSession, OwnedMon, Settings } from '@shared/types'
 import { formatClock, formatDuration } from '@shared/util'
 import { AppPicker } from '../components/AppPicker'
@@ -16,15 +17,7 @@ import { HpBar } from '../components/HpBar'
 import { Modal } from '../components/Modal'
 import { MonPortrait, type PortraitMood } from '../components/MonPortrait'
 import { PartnerPicker } from '../components/PartnerPicker'
-import {
-  cx,
-  findMon,
-  giveUpIsFatal,
-  healthiestSpare,
-  monName,
-  partnerOf,
-  secondsOffTaskToFaint
-} from '../lib/game'
+import { cx, giveUpIsFatal, healthiestSpare, partnerOf, secondsOffTaskToFaint } from '../lib/game'
 import { act } from '../lib/toast'
 import { useShortWindow } from '../lib/useMediaQuery'
 import { useTabs } from '../lib/useTabs'
@@ -285,8 +278,8 @@ function partnerLine({
 function partnerChangeNote(view: GameView, partner: OwnedMon | undefined): string | null {
   const last = view.recent[0]
   if (!last || !partner || last.partnerUid === partner.uid) return null
-  const fallen = view.mons.find((m) => m.uid === last.partnerUid)
-  if (!fallen || fallen.diedAt === null) return null
+  const fallen = findMon(view, last.partnerUid)
+  if (!fallen || isAlive(fallen)) return null
   const wanderedIn = partner.speciesId === STARTER_SPECIES_ID && partner.obtainedAt === last.endedAt
   return wanderedIn
     ? `${monName(fallen)} fell last session… I'm new here, but I'll keep watch.`

@@ -1,20 +1,12 @@
 import { useId, useState, type CSSProperties } from 'react'
+import { isAlive, monName } from '@shared/mons'
 import { RARITY_LABEL, RARITY_ORDER, ROSTER } from '@shared/roster'
 import type { GameView, OwnedMon } from '@shared/types'
 import { MAX_NICKNAME_LENGTH, formatDuration } from '@shared/util'
 import { CapsuleArt } from '../components/CapsuleArt'
 import { HpBar } from '../components/HpBar'
 import { MonPortrait } from '../components/MonPortrait'
-import {
-  artPastel,
-  cx,
-  epitaph,
-  formatDay,
-  joinedLine,
-  monName,
-  rarityOf,
-  speciesName
-} from '../lib/game'
+import { artPastel, cx, epitaph, formatDay, joinedLine, rarityOf, speciesName } from '../lib/game'
 import { act } from '../lib/toast'
 import { useTabs } from '../lib/useTabs'
 import styles from './CollectionPage.module.css'
@@ -33,8 +25,8 @@ export function CollectionPage({
   onTab: (tab: CollectionTab) => void
 }): React.JSX.Element {
   const tabs = useTabs(TABS, tab, onTab)
-  const living = view.mons.filter((m) => m.diedAt === null)
-  const fallen = view.mons.filter((m) => m.diedAt !== null)
+  const living = view.mons.filter(isAlive)
+  const fallen = view.mons.filter((m) => !isAlive(m))
   const { stats } = view
 
   return (

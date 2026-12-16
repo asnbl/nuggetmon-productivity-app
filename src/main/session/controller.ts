@@ -10,14 +10,13 @@ import type {
   SessionState
 } from '@shared/types'
 import { secondsUntilHurt, secondsUntilNextHit } from '@shared/danger'
+import { findMon, monName } from '@shared/mons'
 import { clamp, formatClock } from '@shared/util'
 import { classify, type WindowSnapshot } from '../game/classify'
 import { GameError } from '../game/errors'
 import {
   beginBreak,
   beginSession,
-  displayName,
-  findMon,
   finishSession,
   giveUpOutcome,
   stakeFor,
@@ -343,7 +342,7 @@ export class SessionController {
     const mon = findMon(this.deps.store.get(), s.partnerUid)
     return {
       kind: s.alert === 'hurting' ? 'hurting' : 'warning',
-      name: mon ? displayName(mon) : 'Your partner',
+      name: mon ? monName(mon) : 'Your partner',
       speciesId: mon?.speciesId ?? 'nugget',
       hp: s.partnerHp,
       maxHp: mon?.maxHp ?? BALANCE.maxHp,
@@ -361,7 +360,7 @@ export class SessionController {
     if (state.elapsedSeconds - this.lastWarningNoticeAt < WARNING_NOTICE_COOLDOWN) return
     this.lastWarningNoticeAt = state.elapsedSeconds
     const mon = findMon(this.deps.store.get(), state.partnerUid)
-    const name = mon ? displayName(mon) : 'Your partner'
+    const name = mon ? monName(mon) : 'Your partner'
     const left = formatClock(secondsUntilHurt(state) ?? 0)
     this.deps.hooks.notify(
       `${name} is watching you!!`,
@@ -377,7 +376,7 @@ export class SessionController {
   private announceHurt(state: SessionState): void {
     this.deps.hooks.escalated()
     const mon = findMon(this.deps.store.get(), state.partnerUid)
-    const name = mon ? displayName(mon) : 'Your partner'
+    const name = mon ? monName(mon) : 'Your partner'
     this.deps.hooks.notify(
       `${name} is losing HP!`,
       `${this.foreground.app ?? 'That app'} isn't on your list. Get back to work!`

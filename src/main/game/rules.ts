@@ -1,4 +1,5 @@
 import { BALANCE, DEFAULT_SETTINGS } from '@shared/balance'
+import { findMon, healthiestFirst, isAlive, monName } from '@shared/mons'
 import { STARTER_SPECIES_ID, getSpecies } from '@shared/roster'
 import type {
   AllowedApp,
@@ -70,20 +71,8 @@ export function createInitialSave(now: number, makeUid: UidFactory): SaveData {
   }
 }
 
-export function isAlive(mon: OwnedMon): boolean {
-  return mon.diedAt === null
-}
-
-export function findMon(save: SaveData, uid: string | null): OwnedMon | undefined {
-  return uid ? save.mons.find((m) => m.uid === uid) : undefined
-}
-
-export function displayName(mon: OwnedMon): string {
-  return mon.nickname ?? getSpecies(mon.speciesId)?.name ?? 'Nuggetmon'
-}
-
 export function monRef(mon: OwnedMon): MonRef {
-  return { uid: mon.uid, name: displayName(mon), speciesId: mon.speciesId }
+  return { uid: mon.uid, name: monName(mon), speciesId: mon.speciesId }
 }
 
 /** Records a species in the Nuggetdex. Returns true if it was new. */
@@ -105,9 +94,7 @@ export function ensurePartner(
   const current = findMon(save, save.partnerUid)
   if (current && isAlive(current)) return { partner: current, changed: false, wanderedIn: false }
 
-  const living = save.mons
-    .filter(isAlive)
-    .sort((a, b) => b.hp - a.hp || a.obtainedAt - b.obtainedAt)
+  const living = save.mons.filter(isAlive).sort(healthiestFirst)
   if (living.length > 0) {
     save.partnerUid = living[0].uid
     return { partner: living[0], changed: true, wanderedIn: false }
@@ -296,8 +283,7 @@ export function setPartner(save: SaveData, uid: string): void {
     throw new GameError("You can't switch partners in the middle of a session.")
   const mon = findMon(save, uid)
   if (!mon) throw new GameError('That Nuggetmon could not be found.')
-  if (!isAlive(mon))
-    throw new GameError(`${displayName(mon)} has passed on and can't be your partner.`)
+  if (!isAlive(mon)) throw new GameError(`${monName(mon)} has passed on and can't be your partner.`)
   save.partnerUid = uid
 }
 

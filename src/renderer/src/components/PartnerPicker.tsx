@@ -1,5 +1,6 @@
+import { healthiestFirst, isAlive, monName } from '@shared/mons'
 import type { GameView } from '@shared/types'
-import { cx, giveUpIsFatal, joinedLine, monName, speciesName } from '../lib/game'
+import { cx, giveUpIsFatal, joinedLine, speciesName } from '../lib/game'
 import { act } from '../lib/toast'
 import { HpBar } from './HpBar'
 import { Modal } from './Modal'
@@ -15,12 +16,11 @@ export function PartnerPicker({
   onClose: () => void
 }): React.JSX.Element {
   const living = view.mons
-    .filter((m) => m.diedAt === null)
+    .filter(isAlive)
     .sort(
       (a, b) =>
         Number(b.uid === view.partnerUid) - Number(a.uid === view.partnerUid) ||
-        b.hp - a.hp ||
-        a.obtainedAt - b.obtainedAt
+        healthiestFirst(a, b)
     )
 
   const choose = async (uid: string): Promise<void> => {
