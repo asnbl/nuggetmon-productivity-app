@@ -8,6 +8,14 @@
   flex: 1;
   min-height: 0;
   padding: 28px 32px 36px;
+  /* Keep the scrollbar's space either way, so pages don't shift sideways when it appears. */
+  scrollbar-gutter: stable;
+}
+
+@media (max-height: 760px) {
+  .main {
+    padding: 20px 28px;
+  }
 }
 
 .loading {

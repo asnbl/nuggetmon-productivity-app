@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { allowFakeFocusApp, launch } from './launch'
+import { allowFakeFocusApp, launch, resizeMainWindow } from './launch'
 
 /** A partner low on HP is called out before a session, and a fatal give-up says so plainly. */
 test('a fragile partner gets a fatal give-up warning', async () => {
@@ -60,7 +60,9 @@ test('a fragile partner gets a fatal give-up warning', async () => {
 
     // Back on the Focus page, the hand-over is explained where the next session starts.
     await win.getByTestId('nav-focus').click()
-    await expect(win.getByTestId('partner-note')).toContainText('A fresh Nugget wandered in')
+    await expect(win.getByTestId('partner-note')).toContainText(
+      "Nugget fell last session… I'm new here"
+    )
   } finally {
     await run.close()
   }
@@ -96,8 +98,9 @@ test('an off-task death names the app that did it', async () => {
 
     await win.getByTestId('result-done').click()
     await expect(win.getByTestId('partner-note')).toContainText(
-      'Kirby fell last session. Chao stepped up'
+      "Kirby fell last session… I'll keep watch from now on."
     )
+    await expect(win.getByTestId('partner-name')).toHaveText('Chao')
     await win.getByTestId('nav-collection').click()
     await win.getByRole('tab', { name: /Memorial/ }).click()
     await expect(win.getByTestId('epitaph')).toHaveText('Lost to Fake Distraction')
@@ -123,9 +126,16 @@ test('the partner picker flags fragile partners and offers a spare', async () =>
       }
     }
   )
-  const { win, shot } = run
+  const { app, win, shot } = run
 
   try {
+    // Even at the smallest window, with the fragile note showing, Start and the rules fit.
+    await resizeMainWindow(app, 980, 700)
+    await allowFakeFocusApp(win)
+    await expect(win.getByTestId('fragile-note')).toBeVisible()
+    await expect(win.getByTestId('start-button')).toBeInViewport({ ratio: 1 })
+    await expect(win.getByTestId('rules')).toBeInViewport({ ratio: 1 })
+
     await win.getByTestId('change-partner').click()
     const options = win.getByTestId('partner-option')
     await expect(options).toHaveCount(3)

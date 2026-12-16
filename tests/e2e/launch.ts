@@ -85,6 +85,23 @@ export async function captureNotifications(
     )
 }
 
+/** Resizes the main window (outer size, like a user dragging it), e.g. to its minimum. */
+export async function resizeMainWindow(
+  app: ElectronApplication,
+  width: number,
+  height: number
+): Promise<void> {
+  await app.evaluate(
+    ({ BrowserWindow }, [w, h]) => {
+      const main = BrowserWindow.getAllWindows().find(
+        (win) => win.getTitle() !== 'Nuggetmon is watching'
+      )
+      main?.setSize(w, h)
+    },
+    [width, height]
+  )
+}
+
 /** Ticks the fake app in the productive-apps picker. */
 export async function allowFakeFocusApp(win: Page): Promise<void> {
   const option = win.getByTestId('app-option').filter({ hasText: 'Fake Focus App' })

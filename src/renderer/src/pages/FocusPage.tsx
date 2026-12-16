@@ -128,12 +128,17 @@ function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
             <>
               <MonPortrait
                 speciesId={partner.speciesId}
-                size={short ? 104 : 136}
+                size={short ? 88 : 136}
                 mood={isBreak ? 'sleeping' : fragile ? 'worried' : 'happy'}
               />
               <div className={styles.heroInfo}>
-                <p className={styles.heroSpeech}>
-                  {partnerLine({ isBreak, fragile, minutes, hasApps: view.allowlist.length > 0 })}
+                {/* After a death, the new partner explains the hand-over in its own voice. */}
+                <p
+                  className={styles.heroSpeech}
+                  data-testid={note && !isBreak ? 'partner-note' : undefined}
+                >
+                  {(!isBreak && note) ||
+                    partnerLine({ isBreak, fragile, minutes, hasApps: view.allowlist.length > 0 })}
                 </p>
                 <div className={styles.heroName}>
                   <h2 data-testid="partner-name">{monName(partner)}</h2>
@@ -153,11 +158,6 @@ function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
           )}
         </div>
 
-        {note && (
-          <p className={styles.partnerNote} data-testid="partner-note">
-            {note}
-          </p>
-        )}
         {!isBreak && partner && fragile && (
           <FragileNote mon={partner} spare={healthiestSpare(view, partner.uid)} />
         )}
@@ -175,54 +175,37 @@ function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
         </div>
 
         <div className={styles.modePanel} {...tabs.panelProps(mode)}>
-          <div className={styles.minutes}>
-            <button
-              className="btn"
-              onClick={() => setMinutes(minutes - (minutes > 10 ? 5 : 1))}
-              disabled={minutes <= limits.min}
-              aria-label="Less time"
-            >
-              −
-            </button>
-            <MinutesInput
-              key={`${mode}-${minutes}`}
-              value={minutes}
-              onCommit={setMinutes}
-              inputRef={minutesRef}
-            />
-            <button
-              className="btn"
-              onClick={() => setMinutes(minutes + (minutes >= 10 ? 5 : 1))}
-              disabled={minutes >= limits.max}
-              aria-label="More time"
-            >
-              +
-            </button>
-          </div>
-
-          <div className={styles.presets} role="group" aria-label="Quick lengths">
+          {/* One control for the length: the usual picks, or type your own. */}
+          <div className={styles.lengths} role="group" aria-label="Length">
             {PRESETS[mode].map((preset) => (
               <button
                 key={preset}
-                className={cx(styles.preset, preset === minutes && styles.presetActive)}
+                className={cx(styles.segment, preset === minutes && styles.segmentActive)}
                 aria-pressed={preset === minutes}
                 onClick={() => setMinutes(preset)}
               >
                 {preset} min
               </button>
             ))}
+            <MinutesInput
+              key={`${mode}-${minutes}`}
+              value={minutes}
+              custom={!PRESETS[mode].includes(minutes)}
+              limits={limits}
+              onCommit={setMinutes}
+              inputRef={minutesRef}
+            />
           </div>
 
           {isBreak ? (
-            <p className="muted">
+            <p className={styles.earn}>
               Breaks aren&apos;t tracked. Stretch, grab some water and rest your eyes.
             </p>
           ) : (
-            <p className="muted">
-              Stay focused the whole time to earn up to <Coins amount={maxStake} size="sm" /> plus a{' '}
-              <strong>+{maxBonus}</strong> perfect-focus bonus, and{' '}
-              {partner ? monName(partner) : 'your partner'} heals {BALANCE.healOnComplete}
-              {' '}HP.
+            <p className={styles.earn}>
+              Earn up to <Coins amount={maxStake} size="sm" /> (+{maxBonus} for perfect focus) ·{' '}
+              {partner ? monName(partner) : 'Your partner'} heals {BALANCE.healOnComplete}
+              {'\u00a0'}HP
             </p>
           )}
 
@@ -233,22 +216,24 @@ function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
               disabled={!canStart}
               data-testid="start-button"
             >
-              {isBreak ? 'Start break' : 'Start focus'} <span aria-hidden="true">→</span>
+              Start {minutes} min {isBreak ? 'break' : 'focus'} <span aria-hidden="true">→</span>
             </button>
             {blockers.length > 0 ? (
-              blockers.map((b) => (
-                <p key={b} className="muted small">
-                  {b}
-                </p>
-              ))
+              <div className={styles.blockers}>
+                {blockers.map((b) => (
+                  <p key={b} className="muted small">
+                    {b}
+                  </p>
+                ))}
+              </div>
             ) : (
               <p className="muted small">
-                or press <kbd>Ctrl</kbd> + <kbd>Enter</kbd>
+                or <kbd>Ctrl</kbd>+<kbd>Enter</kbd>
               </p>
             )}
           </div>
 
-          {!isBreak && <RulesStrip name={partner ? monName(partner) : 'Your partner'} />}
+          {!isBreak && <RulesLine />}
         </div>
       </section>
 
@@ -294,8 +279,8 @@ function partnerLine({
 }
 
 /**
- * After a death the healthiest survivor (or a fresh Nugget) takes over automatically.
- * Say so here, where the next session starts, rather than in the death screen.
+ * After a death the healthiest survivor (or a fresh Nugget) takes over automatically. The new
+ * partner says so here, where the next session starts, rather than in the death screen.
  */
 function partnerChangeNote(view: GameView, partner: OwnedMon | undefined): string | null {
   const last = view.recent[0]
@@ -304,55 +289,71 @@ function partnerChangeNote(view: GameView, partner: OwnedMon | undefined): strin
   if (!fallen || fallen.diedAt === null) return null
   const wanderedIn = partner.speciesId === STARTER_SPECIES_ID && partner.obtainedAt === last.endedAt
   return wanderedIn
-    ? `${monName(fallen)} fell last session. A fresh Nugget wandered in to keep watch.`
-    : `${monName(fallen)} fell last session. ${monName(partner)} stepped up as your partner.`
+    ? `${monName(fallen)} fell last session… I'm new here, but I'll keep watch.`
+    : `${monName(fallen)} fell last session… I'll keep watch from now on.`
 }
 
+/**
+ * The last segment of the length control: empty ("Custom") while a preset is picked, and the
+ * number itself otherwise. Arrow keys step it; Enter or leaving the field saves it.
+ */
 function MinutesInput({
   value,
+  custom,
+  limits,
   onCommit,
   inputRef
 }: {
   value: number
+  custom: boolean
+  limits: { min: number; max: number }
   onCommit: (minutes: number) => void
   inputRef: React.Ref<HTMLInputElement>
 }): React.JSX.Element {
-  const [text, setText] = useState(String(value))
+  const shown = custom ? String(value) : ''
+  const [text, setText] = useState(shown)
   const commit = (): void => {
     const parsed = Number(text)
-    if (text.trim() === '' || !Number.isFinite(parsed)) setText(String(value))
+    if (text.trim() === '' || !Number.isFinite(parsed) || parsed === value) setText(shown)
     else onCommit(parsed)
   }
   return (
-    <label className={styles.minutesField}>
+    <label className={cx(styles.segment, styles.custom, custom && styles.segmentActive)}>
       <input
         ref={inputRef}
-        className={styles.minutesInput}
-        inputMode="numeric"
+        className={styles.customInput}
+        type="number"
+        min={limits.min}
+        max={limits.max}
+        step={1}
+        placeholder="Custom"
         value={text}
-        onChange={(e) => setText(e.target.value.replace(/[^\d]/g, ''))}
+        onChange={(e) => setText(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
-          // Plain Enter commits; Ctrl+Enter is left for the page's start shortcut.
+          // Plain Enter saves; Ctrl+Enter is left for the page's start shortcut.
           if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) e.currentTarget.blur()
         }}
-        aria-label="Minutes"
+        aria-label="Custom length in minutes"
         data-testid="minutes-input"
       />
-      <span className="muted">min</span>
+      {text !== '' && <span aria-hidden="true">min</span>}
     </label>
   )
 }
 
-/** The accountability rules, built from BALANCE so the copy can never drift from the game. */
-function RulesStrip({ name }: { name: string }): React.JSX.Element {
+/**
+ * The accountability rules on one line, built from BALANCE so the copy can never drift from
+ * the game. Shown before a session and again while it runs.
+ */
+function RulesLine(): React.JSX.Element {
   // Non-breaking spaces keep each number on the same line as its unit.
   const sec = (n: number): string => `${n}\u00a0s`
   return (
-    <div className={styles.rules}>
+    <div className={styles.rules} data-testid="rules">
       <ol className={styles.rulesSteps} aria-label="What happens when you leave your apps">
         <li>
-          <strong>{sec(BALANCE.suspicionWarnAt)}</strong> off task: {name} warns you
+          <strong>{sec(BALANCE.suspicionWarnAt)}</strong> off task: warning
         </li>
         <li>
           <strong>{sec(BALANCE.suspicionHurtAt)}</strong>: −{BALANCE.damagePerHit}
@@ -362,9 +363,9 @@ function RulesStrip({ name }: { name: string }): React.JSX.Element {
           <strong>0{'\u00a0'}HP</strong>: gone for good
         </li>
       </ol>
-      <p className="muted small">
-        Back on task stops the damage at once, but suspicion fades only as fast as it built up, so
-        slips add up. Giving up after {sec(BALANCE.freeCancelSeconds)} costs {BALANCE.giveUpDamage}
+      <p className={styles.rulesNote}>
+        Back on task stops the damage at once, but suspicion fades only as fast as it built up.
+        Giving up after {sec(BALANCE.freeCancelSeconds)} costs {BALANCE.giveUpDamage}
         {'\u00a0'}HP.
       </p>
     </div>
@@ -383,9 +384,7 @@ function FragileNote({
   return (
     <div className={styles.fragile} data-testid="fragile-note">
       <p>
-        <strong>{name} is fragile.</strong> With {Math.ceil(mon.hp)}
-        {'\u00a0'}HP left, giving up after the first {BALANCE.freeCancelSeconds}
-        {'\u00a0'}s or about {secondsOffTaskToFaint(mon.hp)}
+        <strong>{name} is fragile.</strong> Giving up or about {secondsOffTaskToFaint(mon.hp)}
         {'\u00a0'}s off task would be fatal.
       </p>
       {spare && (
@@ -565,6 +564,8 @@ function RunningSession({
             )}
           </div>
         </div>
+
+        <RulesLine />
       </section>
 
       <section className={cx('card', styles.partnerCard)}>
