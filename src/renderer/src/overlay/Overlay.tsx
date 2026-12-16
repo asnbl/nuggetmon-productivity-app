@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BALANCE } from '@shared/balance'
+import { dangerCountdown } from '@shared/danger'
 import type { OverlayView } from '@shared/types'
 import { formatClock } from '@shared/util'
 import { HpBar } from '../components/HpBar'
@@ -34,20 +35,9 @@ export function Overlay(): React.JSX.Element | null {
           : 'Get back to work!'
 
   // How long until it gets worse: the first hit while warning, the next hit while hurting.
-  const countdown =
-    view.kind === 'warning' && view.secondsToHurt !== null
-      ? {
-          label: 'HP loss in',
-          seconds: view.secondsToHurt,
-          ratio: view.secondsToHurt / (BALANCE.suspicionHurtAt - BALANCE.suspicionWarnAt)
-        }
-      : view.kind === 'hurting' && view.secondsToNextHit !== null
-        ? {
-            label: `−${BALANCE.damagePerHit} HP in`,
-            seconds: view.secondsToNextHit,
-            ratio: view.secondsToNextHit / BALANCE.secondsPerHit
-          }
-        : null
+  // Same scale as the bar in the main window.
+  const countdown = view.kind === 'died' ? null : dangerCountdown(view)
+  const countdownLabel = countdown?.kind === 'hit' ? `−${BALANCE.damagePerHit} HP in` : 'HP loss in'
 
   return (
     <div
@@ -66,13 +56,10 @@ export function Overlay(): React.JSX.Element | null {
       {countdown && (
         <div className={styles.timer}>
           <span>
-            {countdown.label} <strong>{formatClock(countdown.seconds)}</strong>
+            {countdownLabel} <strong>{formatClock(countdown.seconds)}</strong>
           </span>
           <div className={styles.timerTrack}>
-            <div
-              className={styles.timerFill}
-              style={{ width: `${Math.min(1, countdown.ratio) * 100}%` }}
-            />
+            <div className={styles.timerFill} style={{ width: `${countdown.ratio * 100}%` }} />
           </div>
         </div>
       )}

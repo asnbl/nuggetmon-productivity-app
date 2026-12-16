@@ -90,17 +90,17 @@ The stakes are real, and they belong to something you care about. Off-task time 
 
 **Terminology**
 
-| Term                   | Meaning                                      |
-| ---------------------- | -------------------------------------------- |
-| nuggets                | the currency                                 |
-| Nuggetmon              | the creatures                                |
-| partner                | the Nuggetmon on watch this session          |
-| at stake               | earned but unpaid nuggets                    |
-| suspicion              | the meter that leads to warnings and HP loss |
-| capsule machine / pull | the gacha                                    |
-| Nuggetdex              | the collection index                         |
-| Memorial               | the Nuggetmon that died                      |
-| perfect focus          | a session with no warnings                   |
+| Term                   | Meaning                                                                 |
+| ---------------------- | ----------------------------------------------------------------------- |
+| nuggets                | the currency                                                            |
+| Nuggetmon              | the creatures                                                           |
+| partner                | the Nuggetmon on watch this session                                     |
+| at stake               | earned but unpaid nuggets                                               |
+| suspicion              | builds off task, fades as fast on task; leads to warnings, then HP loss |
+| capsule machine / pull | the gacha                                                               |
+| Nuggetdex              | the collection index                                                    |
+| Memorial               | the Nuggetmon that died                                                 |
+| perfect focus          | a session with no warnings                                              |
 
 **Undecided**
 
@@ -127,7 +127,7 @@ The stakes are real, and they belong to something you care about. Off-task time 
 ## Product Principles
 
 1. **Stakes stay real.** Finishing pays and quitting costs. Don't add escape hatches that defeat the accountability: killing the app counts as giving up, packaged builds ignore dev knobs, and death is permanent. The rules can be tuned, but never softened into meaninglessness.
-2. **Warn before you hurt, and stop the moment they return.** The partner always warns before it takes damage, and going back to work ends the danger at once. The rules must stay readable at a glance, so a loss always feels earned, never arbitrary.
+2. **Warn before you hurt, and stop the moment they return.** A fresh slip always gets a warning before any damage, and going back to work stops the damage at once. Suspicion fades only as fast as it built up, so slipping again soon after brings the warning, or the HP loss, sooner. The UI says so while it lingers. The rules must stay readable at a glance, so a loss always feels earned, never arbitrary.
 3. **Stay out of the way of the work.** During a session Nuggetmon lives at the edge of attention. The popup never steals focus or clicks, and session time is tracked time, so sleep doesn't eat it. Between sessions is when the app gets to be fun.
 4. **Effort converts visibly into collection.** One focused session is worth about one pull. The amount at stake, the payout and new discoveries should always make that exchange felt.
 5. **Never soft-lock the player.** Losing everything ends a streak, not the game. A fresh Nugget always wanders in.

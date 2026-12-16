@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { BALANCE } from '@shared/balance'
 import { ROSTER, STARTER_SPECIES_ID } from '@shared/roster'
-import { secondsUntilHurt, secondsUntilNextHit } from '@shared/danger'
+import {
+  dangerCountdown,
+  secondsUntilCalm,
+  secondsUntilHurt,
+  secondsUntilNextHit
+} from '@shared/danger'
 import type { BreakKind, GameView, LiveBreak, LiveSession, OwnedMon, Settings } from '@shared/types'
 import { formatClock, formatDuration } from '@shared/util'
 import { AppPicker } from '../components/AppPicker'
@@ -205,7 +210,9 @@ function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
           ) : (
             <p className="muted">
               Stay focused the whole time to earn up to <Coins amount={maxStake} size="sm" /> plus a{' '}
-              <strong>+{maxBonus}</strong> perfect-focus bonus.
+              <strong>+{maxBonus}</strong> perfect-focus bonus, and{' '}
+              {partner ? monName(partner) : 'your partner'} heals {BALANCE.healOnComplete}
+              {' '}HP.
             </p>
           )}
 
@@ -346,8 +353,8 @@ function RulesStrip({ name }: { name: string }): React.JSX.Element {
         </li>
       </ol>
       <p className="muted small">
-        Getting back to work stops it at once. Giving up after {sec(BALANCE.freeCancelSeconds)}{' '}
-        costs {BALANCE.giveUpDamage}
+        Back on task stops the damage at once, but suspicion fades only as fast as it built up, so
+        slips add up. Giving up after {sec(BALANCE.freeCancelSeconds)} costs {BALANCE.giveUpDamage}
         {'\u00a0'}HP.
       </p>
     </div>
@@ -373,9 +380,6 @@ type Status = 'starting' | 'on' | 'neutral' | 'off' | 'warning' | 'hurting'
 
 /** Where the warning threshold sits on the suspicion meter (0–1). */
 const WARN_AT = BALANCE.suspicionWarnAt / BALANCE.suspicionHurtAt
-
-/** How long (session seconds) the "calmed down" line stays after you get back to work. */
-const RELIEF_SECONDS = 5
 
 const STATUS_COLOR: Record<Status, string> = {
   starting: 'var(--header)',
@@ -409,16 +413,16 @@ function RunningSession({
   const name = partner ? monName(partner) : 'Your partner'
   const status = statusOf(session)
 
-  // Coming back from a warning earns a short "phew" (adjusting state during render).
+  // Back on task, suspicion drains only as fast as it built up. Remember how high it was on
+  // the way back in, so the "calm again" bar drains from full (adjusting state during render).
   const [prevStatus, setPrevStatus] = useState(status)
-  const [reliefUntil, setReliefUntil] = useState(-1)
+  const [calmFrom, setCalmFrom] = useState(() => session.suspicion)
   if (status !== prevStatus) {
     setPrevStatus(status)
-    if (status === 'on' && (prevStatus === 'warning' || prevStatus === 'hurting')) {
-      setReliefUntil(session.elapsedSeconds + RELIEF_SECONDS)
-    }
+    if (status === 'on') setCalmFrom(session.suspicion)
   }
-  const relieved = status === 'on' && session.elapsedSeconds < reliefUntil
+  const toCalm = secondsUntilCalm(session)
+  const lingering = status === 'on' && toCalm > 0
   const free = session.freeCancelRemaining > 0
   const fatal = !free && giveUpIsFatal(session.partnerHp)
   const hpNow = Math.ceil(session.partnerHp)
@@ -436,41 +440,58 @@ function RunningSession({
     hurting: `${name} is losing HP!`
   }
   const app = session.currentApp ?? 'This app'
+  // Suspicion left over from a slip changes what the next one costs, so say so plainly.
+  const lingerLine =
+    session.suspicion >= BALANCE.suspicionHurtAt
+      ? `Still furious: slip now and ${name} loses HP straight away.`
+      : session.suspicion >= BALANCE.suspicionWarnAt
+        ? `Still suspicious: slip now and ${name} warns you at once.`
+        : `${name} is calming down.`
   const detail: Record<Status, string> = {
     starting: `Checking which app is in front. ${name} is on watch.`,
-    on: relieved ? `Phew, ${name} calmed down.` : (session.currentApp ?? ''),
+    on: lingering ? lingerLine : (session.currentApp ?? ''),
     neutral: 'Nuggetmon itself, or you are away. Time here neither earns nor hurts.',
     off: `${app} isn't on your list. ${name} noticed…`,
     warning: `${app} isn't on your list. Get back to work before ${name} gets hurt.`,
     hurting: `${app} is costing ${name} HP. Hurry back!`
   }
 
-  // Time left before things get worse, shown as a draining bar.
-  const toHurt = secondsUntilHurt(session)
-  const toHit = secondsUntilNextHit(session)
-  const countdown =
-    status === 'hurting' && toHit !== null
+  // Time left before things change, shown as a draining bar: the next HP loss while off
+  // task, or how long until suspicion has faded once you're back.
+  const danger =
+    status === 'off' || status === 'warning' || status === 'hurting'
+      ? dangerCountdown({
+          secondsToHurt: secondsUntilHurt(session),
+          secondsToNextHit: secondsUntilNextHit(session)
+        })
+      : null
+  const countdown = danger
+    ? {
+        label: danger.kind === 'hit' ? `Next −${BALANCE.damagePerHit} HP in` : 'HP loss in',
+        seconds: danger.seconds,
+        ratio: danger.ratio
+      }
+    : lingering
       ? {
-          label: `Next −${BALANCE.damagePerHit} HP in`,
-          seconds: toHit,
-          ratio: toHit / BALANCE.secondsPerHit
+          label: 'Calm again in',
+          seconds: toCalm,
+          ratio: calmFrom > 0 ? Math.min(1, toCalm / calmFrom) : 0
         }
-      : (status === 'off' || status === 'warning') && toHurt !== null
-        ? { label: 'HP loss in', seconds: toHurt, ratio: toHurt / BALANCE.suspicionHurtAt }
-        : null
+      : null
 
   const suspicionRatio = Math.min(1, session.suspicion / BALANCE.suspicionHurtAt)
-  const suspicionLabel =
+  const suspicionOver = Math.ceil(session.suspicion - BALANCE.suspicionHurtAt)
+  const suspicionLevel =
     session.suspicion <= 0
       ? 'Calm'
-      : session.activity === 'on'
-        ? 'Calming down'
-        : session.suspicion >= BALANCE.suspicionHurtAt
-          ? 'Furious'
-          : session.suspicion >= BALANCE.suspicionWarnAt
-            ? 'Suspicious'
-            : 'Uneasy'
-  const announcement = relieved ? `${headline.on}. ${detail.on}` : headline[status]
+      : session.suspicion >= BALANCE.suspicionHurtAt
+        ? 'Furious'
+        : session.suspicion >= BALANCE.suspicionWarnAt
+          ? 'Watching'
+          : 'Uneasy'
+  const calmNote = lingering ? ` · calm in ${formatClock(toCalm)}` : ''
+  // Never the ticking clock: only the status, and what a slip would cost right now.
+  const announcement = lingering ? `${headline.on}. ${lingerLine}` : headline[status]
 
   const giveUp = (): void => {
     setConfirming(false)
@@ -508,7 +529,7 @@ function RunningSession({
                 <div className={styles.countdownTrack} aria-hidden="true">
                   <div
                     className={styles.countdownFill}
-                    style={{ width: `${Math.min(1, countdown.ratio) * 100}%` }}
+                    style={{ width: `${countdown.ratio * 100}%` }}
                   />
                 </div>
               </div>
@@ -527,17 +548,24 @@ function RunningSession({
         <div className={styles.meters}>
           <HpBar hp={session.partnerHp} maxHp={partner?.maxHp ?? BALANCE.maxHp} size="lg" />
           <div className={styles.suspicion}>
-            <span className={styles.meterLabel}>
-              Mood: <strong>{suspicionLabel}</strong>
-            </span>
+            <div className={styles.meterLabel}>
+              <span data-testid="suspicion-label">
+                Suspicion: <strong>{suspicionLevel}</strong>
+                {calmNote}
+              </span>
+              {suspicionOver > 0 && (
+                // Past the HP-loss line the bar is full; this is how far past it is.
+                <span className={styles.suspicionOver}>+{suspicionOver}&nbsp;s</span>
+              )}
+            </div>
             <div
               className={styles.suspicionTrack}
               role="meter"
               aria-label="Suspicion"
               aria-valuemin={0}
-              aria-valuemax={BALANCE.suspicionHurtAt}
-              aria-valuenow={Math.min(BALANCE.suspicionHurtAt, Math.round(session.suspicion))}
-              aria-valuetext={suspicionLabel}
+              aria-valuemax={Math.max(BALANCE.suspicionHurtAt, Math.ceil(session.suspicion))}
+              aria-valuenow={Math.round(session.suspicion)}
+              aria-valuetext={`${suspicionLevel}${calmNote}`}
             >
               <div className={styles.suspicionFill} style={{ width: `${suspicionRatio * 100}%` }} />
               <span className={styles.suspicionMark} style={{ left: `${WARN_AT * 100}%` }} />

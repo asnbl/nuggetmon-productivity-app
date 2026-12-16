@@ -50,10 +50,20 @@ test('your partner warns you, gets hurt, and calms down when you return', async 
     await shot(overlay, '9-overlay-hurting')
     await shot(win, '10-session-hurting')
 
-    // Come back: the overlay disappears straight away.
+    // Come back: the overlay disappears straight away, but suspicion lingers and the
+    // screen says what a slip would cost until it has faded.
     focusOn('fake:focus-app')
     await expect(status).toContainText('On task')
     await expect.poll(overlayVisible).toBe(false)
+    await expect(status).toContainText(/Still (furious|suspicious)/)
+    await expect(win.getByTestId('danger-countdown')).toContainText('Calm again in')
+    await expect(win.getByTestId('suspicion-label')).toContainText('calm in')
+
+    // Slip again straight away: no fresh 10 s grace. (A fresh slip takes 3 ticks to warn.)
+    focusOn('fake:distraction')
+    await expect(status).toContainText(/is watching you|is losing HP/, { timeout: 2000 })
+    focusOn('fake:focus-app')
+    await expect(status).toContainText('On task')
     const hpAfterReturn = Number(await hp.getAttribute('aria-valuenow'))
 
     // Giving up after the free-cancel window costs HP on top.

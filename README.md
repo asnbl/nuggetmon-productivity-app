@@ -19,14 +19,14 @@
 
 | What you do                                                       | What happens                                                                                                             |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Use an allowed app                                                | Nuggets accrue and your partner calms down                                                                               |
+| Use an allowed app                                                | Nuggets accrue and suspicion fades, one second per second                                                                |
 | Use Nuggetmon itself, step away (idle 5+ min), or lock the screen | Nothing. The time neither earns nor hurts                                                                                |
 | Use anything else for ~10 s                                       | A **"&lt;Name&gt; is watching you!!"** popup appears in the corner of your screen                                        |
 | ...for ~20 s                                                      | Your partner **loses 5 HP**, then 5 more every 5 s, until you return. A system notification tells you it started         |
 | Partner hits 0 HP                                                 | It **dies permanently** and moves to the Memorial, which remembers what did it. The session fails and the stake is lost  |
 | Give up                                                           | Free in the first 30 s. After that it costs **25 HP** and the stake. Closing or crashing mid-session counts as giving up |
 
-The popup and the session screen both count down to the next HP loss. Switching back to work hides the popup and stops the damage immediately. Your partner's suspicion fades only gradually, though, so flicking back to work for a second doesn't reset it. If you're about to give up with a partner too weak to take the hit, Nuggetmon says so before you confirm. When a partner dies, your healthiest Nuggetmon steps up. If none are left, a fresh Nugget wanders in so you can keep playing.
+The popup and the session screen both count down to the next HP loss. Switching back to work hides the popup and stops the damage immediately. Suspicion fades only as fast as it built up, though, so flicking back to work for a second doesn't reset it: slip again soon after a long lapse and the warning, or the HP loss, comes sooner. While it lingers, the session screen says what a slip would cost and counts down until your partner is calm again. If you're about to give up with a partner too weak to take the hit, Nuggetmon says so before you confirm. When a partner dies, your healthiest Nuggetmon steps up. If none are left, a fresh Nugget wanders in so you can keep playing.
 
 <p>
   <img src="docs/screenshots/overlay.png" alt="The warning popup" width="300" />
