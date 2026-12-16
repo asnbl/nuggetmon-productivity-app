@@ -3,16 +3,11 @@ productName: Nuggetmon
 directories:
   buildResources: build
   output: dist
+# Ship only the built app. An allowlist keeps docs, notes, tests and any local folders out of
+# the package; electron-builder adds package.json and production node_modules on its own.
 files:
-  - '!**/.vscode/*'
-  - '!**/.idea/*'
-  - '!src/*'
-  - '!tests/*'
-  - '!{electron.vite.config.ts,vitest.config.mts,playwright.config.ts,eslint.config.mjs}'
-  - '!{.eslintcache,.prettierignore,.prettierrc.yaml,.editorconfig,README.md}'
-  - '!{.env,.env.*,.npmrc}'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
-  - '!{test-results,playwright-report}/*'
+  - out/**
+  - resources/**
 asarUnpack:
   - resources/**
   # get-windows ships a native .node binary (Windows) and a helper executable (macOS);
