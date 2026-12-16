@@ -13,13 +13,16 @@ export function Modal({
   onClose,
   label,
   className,
-  testId
+  testId,
+  tone
 }: {
   children: ReactNode
   onClose?: () => void
   label: string
   className?: string
   testId?: string
+  /** `solemn`: for a death. A slow fade into a dimmer room instead of the playful pop. */
+  tone?: 'solemn'
 }): React.JSX.Element {
   const dialogRef = useRef<HTMLDivElement>(null)
   // Captured during the first render, before autoFocus moves focus into the dialog.
@@ -75,12 +78,12 @@ export function Modal({
 
   return (
     <div
-      className={styles.backdrop}
+      className={cx(styles.backdrop, tone === 'solemn' && styles.solemnBackdrop)}
       onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}
     >
       <div
         ref={dialogRef}
-        className={cx(styles.dialog, className)}
+        className={cx(styles.dialog, tone === 'solemn' && styles.solemn, className)}
         role="dialog"
         aria-modal="true"
         aria-label={label}

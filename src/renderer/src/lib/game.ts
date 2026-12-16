@@ -53,6 +53,15 @@ export function formatShortDay(time: number): string {
   return new Date(time).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
+/** "Nov 8, 2026" */
+export function formatDay(time: number): string {
+  return new Date(time).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  })
+}
+
 /** "Joined Nov 8 · 3 sessions" */
 export function joinedLine(mon: OwnedMon): string {
   const n = mon.sessionsCompleted

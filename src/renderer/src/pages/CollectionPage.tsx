@@ -5,7 +5,7 @@ import { MAX_NICKNAME_LENGTH, formatDuration } from '@shared/util'
 import { CapsuleArt } from '../components/CapsuleArt'
 import { HpBar } from '../components/HpBar'
 import { MonPortrait } from '../components/MonPortrait'
-import { cx, epitaph, joinedLine, monName, rarityOf, speciesName } from '../lib/game'
+import { cx, epitaph, formatDay, joinedLine, monName, rarityOf, speciesName } from '../lib/game'
 import { act } from '../lib/toast'
 import { useTabs } from '../lib/useTabs'
 import styles from './CollectionPage.module.css'
@@ -277,12 +277,4 @@ function Memorial({ fallen }: { fallen: OwnedMon[] }): React.JSX.Element {
       </ol>
     </section>
   )
-}
-
-function formatDay(time: number): string {
-  return new Date(time).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric'
-  })
 }

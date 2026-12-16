@@ -37,12 +37,17 @@ test('a fragile partner gets a fatal give-up warning', async () => {
     await expect(giveUp).toBeFocused()
     await expect(win.getByTestId('session-status')).toContainText('On task')
 
-    // Going through with it: the death gets its own screen and a way to the Memorial.
+    // Going through with it: the death gets its own screen, with the plaque it will have in
+    // the Memorial and a quiet way out.
     await giveUp.click()
     await dialog.getByRole('button', { name: 'Give up and lose Nugget' }).click()
     const result = win.getByTestId('result-modal')
     await expect(result).toContainText('Gone for good')
     await expect(result).toContainText('−20 HP for giving up')
+    await expect(win.getByTestId('result-epitaph')).toHaveText('Lost when you gave up')
+    await expect(result).toContainText('Look after the new Nugget for me.')
+    await expect(win.getByRole('button', { name: 'Say goodbye' })).toBeFocused()
+    await win.waitForTimeout(1000) // let the slow fade finish
     await shot(win, 'fallen')
     await win.getByTestId('result-memorial').click()
     await expect(win.getByRole('tab', { name: /Memorial/ })).toHaveAttribute(
@@ -56,6 +61,46 @@ test('a fragile partner gets a fatal give-up warning', async () => {
     // Back on the Focus page, the hand-over is explained where the next session starts.
     await win.getByTestId('nav-focus').click()
     await expect(win.getByTestId('partner-note')).toContainText('A fresh Nugget wandered in')
+  } finally {
+    await run.close()
+  }
+})
+
+/** Running out of HP off task: the ending names the app that did it, as the Memorial will. */
+test('an off-task death names the app that did it', async () => {
+  const run = await launch(
+    { NUGGETMON_FAKE_ACTIVE_APP: 'fake:distraction', NUGGETMON_TIME_SCALE: '20' },
+    {
+      save: {
+        nuggets: 0,
+        mons: [
+          { uid: 'weak', speciesId: 'kirby', hp: 5, sessionsCompleted: 3 },
+          { uid: 'spare', speciesId: 'chao', hp: 80 }
+        ],
+        partnerUid: 'weak'
+      }
+    }
+  )
+  const { win, shot } = run
+
+  try {
+    await allowFakeFocusApp(win)
+    await win.getByTestId('start-button').click()
+    const result = win.getByRole('dialog', { name: 'Kirby has left you' })
+    await expect(result).toBeVisible({ timeout: 15_000 })
+    await expect(win.getByTestId('result-epitaph')).toHaveText('Lost to Fake Distraction')
+    await expect(result).toContainText('We finished 3 sessions together.')
+    await expect(result).toContainText('Look after the others for me.')
+    await win.waitForTimeout(1000) // let the slow fade finish
+    await shot(win, 'fallen-off-task')
+
+    await win.getByTestId('result-done').click()
+    await expect(win.getByTestId('partner-note')).toContainText(
+      'Kirby fell last session. Chao stepped up'
+    )
+    await win.getByTestId('nav-collection').click()
+    await win.getByRole('tab', { name: /Memorial/ }).click()
+    await expect(win.getByTestId('epitaph')).toHaveText('Lost to Fake Distraction')
   } finally {
     await run.close()
   }

@@ -83,6 +83,7 @@ test('your partner warns you, gets hurt, and calms down when you return', async 
     const losses = win.getByTestId('result-losses')
     await expect(losses).toContainText('HP while off task')
     await expect(losses).toContainText('−25 HP for giving up')
+    await win.waitForTimeout(400) // let the dialog finish popping in
     await shot(win, '11-gave-up')
 
     type Save = {

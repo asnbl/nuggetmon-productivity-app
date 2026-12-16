@@ -301,6 +301,8 @@ export class SessionController {
     )
     this.lastResult = outcome === 'cancelled' ? null : result
     this.deps.hooks.progress(0, 'none')
+    // The app that was open when the partner ran out of HP, as the Memorial will remember it.
+    const culprit = outcome === 'failed' ? this.foreground.app : null
 
     if (result.died) {
       this.deps.hooks.overlay({
@@ -309,7 +311,7 @@ export class SessionController {
         speciesId: result.partner.speciesId,
         hp: 0,
         maxHp: BALANCE.maxHp,
-        appName: null,
+        appName: culprit,
         secondsToHurt: null,
         secondsToNextHit: null
       })
@@ -327,7 +329,7 @@ export class SessionController {
     } else if (outcome === 'failed') {
       this.deps.hooks.notify(
         `${result.partner.name} has left you...`,
-        'Your partner ran out of HP, and the nuggets at stake were lost.'
+        `${culprit ? `Lost to ${culprit}.` : 'Their HP ran out.'} The nuggets at stake were lost too.`
       )
     }
 

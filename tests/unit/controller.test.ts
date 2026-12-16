@@ -182,6 +182,11 @@ describe('SessionController', () => {
     expect(fallen?.diedAt).not.toBeNull()
     expect(fallen?.fate).toEqual({ outcome: 'failed', app: 'Game' })
     expect(lastOverlay()?.kind).toBe('died')
+    expect(lastOverlay()?.appName).toBe('Game')
+    expect(notify).toHaveBeenCalledWith(
+      'Nugget has left you...',
+      'Lost to Game. The nuggets at stake were lost too.'
+    )
 
     await vi.advanceTimersByTimeAsync(6000)
     expect(lastOverlay()).toBeNull()

@@ -26,6 +26,17 @@
   animation: pop 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 
+/* A death: no pop. The room dims slowly and the card settles in, the colour of stone. */
+.solemnBackdrop {
+  background: rgba(40, 22, 36, 0.55);
+  animation-duration: 0.9s;
+}
+
+.solemn {
+  background: color-mix(in srgb, var(--card) 72%, var(--bg));
+  animation: settle 0.9s ease-out;
+}
+
 /* The dialog only takes focus as a fallback target; it isn't a control. */
 .dialog:focus {
   outline: none;
@@ -34,6 +45,13 @@
 @keyframes fade {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
 

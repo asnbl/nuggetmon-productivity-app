@@ -1,6 +1,7 @@
 import { BALANCE } from '@shared/balance'
 import type { GameView, SessionResult } from '@shared/types'
 import { formatClock } from '@shared/util'
+import { epitaph, formatDay } from '../lib/game'
 import { act } from '../lib/toast'
 import { Coins } from './Coins'
 import { HpBar } from './HpBar'
@@ -30,7 +31,7 @@ export function ResultModal({
   if (result.outcome === 'completed') {
     return <Completed result={result} view={view} dismiss={dismiss} go={go} />
   }
-  if (result.died) return <Fallen result={result} dismiss={dismiss} go={go} />
+  if (result.died) return <Fallen result={result} view={view} dismiss={dismiss} go={go} />
   return <Abandoned result={result} dismiss={dismiss} />
 }
 
@@ -103,6 +104,12 @@ function Abandoned({ result, dismiss }: Omit<Props, 'go'>): React.JSX.Element {
   return (
     <Modal label="Session result" onClose={dismiss} testId="result-modal">
       <MonPortrait speciesId={result.partner.speciesId} size={130} mood="worried" />
+      <p className={styles.speech}>
+        <span className={styles.speaker}>{result.partner.name}</span>
+        {interrupted
+          ? "The app closed on us… Let's try that again."
+          : 'Ouch… That one got away from us. Next time?'}
+      </p>
       <h2 className={styles.title}>
         {interrupted ? 'Your last session was interrupted' : 'Session abandoned'}
       </h2>
@@ -122,33 +129,42 @@ function Abandoned({ result, dismiss }: Omit<Props, 'go'>): React.JSX.Element {
   )
 }
 
-function Fallen({ result, dismiss, go }: Props): React.JSX.Element {
+/**
+ * A death is the moment people remember, so it doesn't look like a payout: a slow fade, the
+ * plaque it will have in the Memorial, and a last word from the partner.
+ */
+function Fallen({ result, view, dismiss, go }: Props & { view: GameView }): React.JSX.Element {
   const name = result.partner.name
-  const cause =
-    result.outcome === 'failed'
-      ? `${name} ran out of HP while you were off task.`
-      : result.outcome === 'interrupted'
-        ? `Nuggetmon closed mid-session, which counts as giving up, and ${name} didn't have enough HP left to survive it.`
-        : `You gave up, and ${name} didn't have enough HP left to survive it.`
+  const mon = view.mons.find((m) => m.uid === result.partner.uid)
+  const sessions = mon?.sessionsCompleted ?? 0
+  const together =
+    sessions > 0
+      ? `We finished ${sessions} session${sessions === 1 ? '' : 's'} together.`
+      : 'We never got to finish one together…'
+  const others = result.newPartner?.wanderedIn ? 'the new Nugget' : 'the others'
 
   return (
-    <Modal
-      label={`${name} has left you`}
-      onClose={dismiss}
-      className={styles.fallen}
-      testId="result-modal"
-    >
-      <MonPortrait speciesId={result.partner.speciesId} size={130} mood="gone" />
+    <Modal label={`${name} has left you`} onClose={dismiss} testId="result-modal" tone="solemn">
+      <div className={styles.plaque}>
+        <MonPortrait speciesId={result.partner.speciesId} size={110} mood="gone" />
+        <strong className={styles.plaqueName}>{name}</strong>
+        <p className={styles.epitaph} data-testid="result-epitaph">
+          {mon ? epitaph(mon) : 'Ran out of HP'}
+        </p>
+        {mon?.diedAt != null && <p className={styles.plaqueMeta}>{formatDay(mon.diedAt)}</p>}
+      </div>
       <h2 className={styles.title}>{name} has left you…</h2>
       <p className={styles.gone}>Gone for good. {name} now rests in the Memorial.</p>
-      <p className="muted">{cause}</p>
+      <p className={styles.farewell}>
+        “{together} Look after {others} for me.”
+      </p>
       <Losses result={result} />
       <div className={styles.actions}>
         <button className="btn" onClick={() => go('memorial')} data-testid="result-memorial">
           Visit the Memorial
         </button>
-        <button className="btn btn-primary" onClick={dismiss} autoFocus data-testid="result-done">
-          Okay…
+        <button className="btn" onClick={dismiss} autoFocus data-testid="result-done">
+          Say goodbye
         </button>
       </div>
     </Modal>

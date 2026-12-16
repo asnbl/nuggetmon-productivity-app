@@ -25,7 +25,9 @@ export function Overlay(): React.JSX.Element | null {
 
   const sub =
     view.kind === 'died'
-      ? 'Their HP ran out.'
+      ? view.appName
+        ? `Lost to ${view.appName}.`
+        : 'Their HP ran out.'
       : view.kind === 'hurting'
         ? view.appName
           ? `${view.appName} is costing HP. Back to work!`
