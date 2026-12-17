@@ -142,23 +142,22 @@
   height: 112px;
 }
 
+/* The pixel capsule at 6×. It moves frame by frame in whole art pixels (6px) and never turns. */
 .capsule {
   position: absolute;
-  top: 10px;
+  top: 8px;
   left: 74.5%;
-  width: 92px;
-  height: 92px;
-  margin-left: -46px;
+  width: 96px;
+  height: 96px;
+  margin-left: -48px;
   padding: 0;
   border: none;
-  border-radius: 50%;
-  overflow: hidden;
   cursor: pointer;
   background: none;
   animation:
-    drop 0.75s cubic-bezier(0.3, 0, 0.4, 1) both,
-    wiggle 1.4s ease-in-out 0.9s infinite;
-  box-shadow: 0 8px 12px rgba(56, 6, 6, 0.18);
+    drop 0.75s steps(1, end) both,
+    wiggle 1.4s steps(1, end) 0.9s infinite;
+  filter: drop-shadow(0 6px 0 rgba(56, 6, 6, 0.18));
 }
 
 .capsule:disabled {
@@ -166,7 +165,7 @@
 }
 
 .opening {
-  animation: burst var(--open-ms, 450ms) ease-in forwards;
+  animation: burst var(--open-ms, 450ms) steps(1, end) forwards;
 }
 
 /* The light that bursts out as the capsule opens; it grows with the rarity. */
@@ -263,55 +262,75 @@
   }
 }
 
+/* Falls out of the chute, lands, hops once. */
 @keyframes drop {
   0% {
-    transform: translateY(-140px) scale(0.45);
+    transform: translateY(-144px);
     opacity: 0;
   }
-  15% {
+  10% {
+    transform: translateY(-120px);
     opacity: 1;
   }
-  60% {
-    transform: translateY(0) scale(1, 1);
-  }
-  72% {
-    transform: translateY(0) scale(1.12, 0.86);
-  }
-  84% {
-    transform: translateY(-16px) scale(0.96, 1.04);
-  }
-  100% {
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes wiggle {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
   20% {
-    transform: rotate(-10deg);
+    transform: translateY(-96px);
+  }
+  30% {
+    transform: translateY(-66px);
   }
   40% {
-    transform: rotate(8deg);
+    transform: translateY(-36px);
   }
-  60% {
-    transform: rotate(0deg);
+  50% {
+    transform: translateY(-12px);
+  }
+  58% {
+    transform: none;
+  }
+  68% {
+    transform: translateY(-12px);
+  }
+  78% {
+    transform: translateY(-18px);
+  }
+  88% {
+    transform: translateY(-6px);
+  }
+  100% {
+    transform: none;
   }
 }
 
-@keyframes burst {
-  0% {
-    transform: scale(1);
-    filter: brightness(1);
+/* Rocks a pixel either way, waiting to be opened. */
+@keyframes wiggle {
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
   }
   60% {
-    transform: scale(1.35);
-    filter: brightness(1.8);
+    transform: none;
+  }
+}
+
+/* Swells in whole-pixel sizes (9, 12, 15px per art pixel) as it bursts open. */
+@keyframes burst {
+  30% {
+    transform: scale(1.5);
+    filter: brightness(1.4);
+  }
+  60% {
+    transform: scale(2);
+    filter: brightness(2);
+  }
+  85% {
+    transform: scale(2.5);
+    opacity: 0.6;
+    filter: brightness(2.6);
   }
   100% {
-    transform: scale(2.2);
+    transform: scale(2.5);
     opacity: 0;
     filter: brightness(3);
   }
