@@ -22,15 +22,16 @@
 }
 
 .list {
+  composes: px1 px-flat from global;
+  --px-fill: var(--card-2);
   list-style: none;
   margin: 0;
-  padding: 4px;
+  /* Room inside the scroll box for each row's frame. */
+  padding: 6px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 9px;
   max-height: 330px;
-  border-radius: var(--radius-sm);
-  background: var(--card-2);
 }
 
 .empty {
@@ -41,17 +42,17 @@
 }
 
 .row {
-  border-radius: var(--radius-sm);
-  background: var(--white);
-  border: 2px solid transparent;
+  composes: px1 px-flat from global;
+  --px-fill: var(--white);
   transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
+    --px-edge 0.15s ease,
+    --px-fill 0.15s ease;
 }
 
 .selected {
-  border-color: var(--ok);
-  background: var(--ok-soft);
+  --px-fill: var(--ok-soft);
+  --px-edge: var(--ok);
+  --px-corner: var(--ok);
 }
 
 .main {
@@ -63,11 +64,7 @@
 }
 
 .main input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--ok);
   cursor: pointer;
-  flex-shrink: 0;
 }
 
 .icon,
@@ -78,10 +75,11 @@
 }
 
 .iconFallback {
+  composes: px1 px-flat from global;
+  --px-u: 2px;
+  --px-fill: var(--header);
   display: grid;
   place-items: center;
-  border-radius: 8px;
-  background: var(--header);
   color: var(--ink);
   font-family: var(--font-display);
   font-weight: 700;

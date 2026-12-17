@@ -10,37 +10,41 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
   max-height: min(420px, 60vh);
   margin: 12px 0 0;
-  padding: 2px;
+  /* Room inside the scroll box for each option's frame. */
+  padding: 6px;
   list-style: none;
 }
 
 .option {
+  composes: px1 px-flat from global;
+  --px-fill: var(--card-2);
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
   padding: 8px 12px;
-  border: 2px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--card-2);
+  border: none;
   text-align: left;
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
+    --px-edge 0.15s ease,
+    --px-fill 0.15s ease;
 }
 
 .option:hover {
-  border-color: var(--card-line);
-  background: var(--white);
+  --px-fill: var(--white);
+  --px-edge: var(--card-line);
+  --px-corner: var(--card-line);
 }
 
-.current {
-  border-color: var(--coin);
+.current,
+.current:hover {
+  --px-edge: var(--coin);
+  --px-corner: var(--coin);
 }
 
 .info {
@@ -65,9 +69,10 @@
 
 /* Giving up would kill this one: worth knowing before you pick it. */
 .fragile {
+  composes: px1 px-flat from global;
+  --px-u: 2px;
+  --px-fill: var(--danger-soft);
   padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--danger-soft);
   color: var(--loss);
   font-family: var(--font-display);
   font-weight: 700;
@@ -79,10 +84,10 @@
 }
 
 .badge {
+  composes: px1 from global;
+  --px-u: 2px;
+  --px-fill: var(--coin);
   padding: 2px 10px;
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  background: var(--coin);
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 12px;

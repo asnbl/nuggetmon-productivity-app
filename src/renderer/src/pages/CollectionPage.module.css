@@ -7,10 +7,10 @@
 }
 
 .stats {
+  composes: px1 px-flat from global;
+  --px-fill: rgba(248, 236, 225, 0.4);
   display: flex;
   padding: 8px 0;
-  border-radius: var(--radius-sm);
-  background: rgba(248, 236, 225, 0.4);
 }
 
 .stat {
@@ -33,22 +33,22 @@
 }
 
 .tabs {
+  composes: px1 px-flat from global;
+  --px-fill: rgba(248, 236, 225, 0.6);
   display: flex;
-  gap: 6px;
+  gap: 10px;
   align-self: flex-start;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgba(248, 236, 225, 0.6);
+  padding: 6px;
 }
 
 .tab {
+  composes: px1 px-flat from global;
+  --px-fill: transparent;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
   border: none;
-  border-radius: 999px;
-  background: transparent;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 15px;
@@ -56,51 +56,53 @@
 }
 
 .tabActive {
-  background: var(--card);
-  box-shadow: 0 2px 6px rgba(56, 6, 6, 0.12);
+  --px-fill: var(--card);
+  --px-drop: var(--bg-deep);
+  --px-dy: 2px;
 }
 
 .count {
+  composes: px1 px-flat from global;
+  --px-u: 2px;
+  --px-fill: var(--card-2);
   padding: 0 8px;
-  border-radius: 999px;
-  background: var(--card-2);
   font-size: 12px;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 16px;
+  gap: 22px 20px;
 }
 
 .card {
+  composes: px2 from global;
+  --px-drop: var(--drop);
+  --px-dx: 6px;
+  --px-dy: 6px;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   padding: 18px 16px 16px;
-  border-radius: var(--radius);
-  background: var(--card);
-  box-shadow: var(--shadow);
   text-align: center;
 }
 
 .partnerCard {
-  box-shadow:
-    0 0 0 3px var(--coin),
-    var(--shadow);
+  --px-edge: var(--coin-dark);
+  --px-fill: color-mix(in srgb, var(--coin) 14%, var(--card));
 }
 
 .partnerBadge {
+  composes: px1 from global;
+  --px-u: 2px;
+  --px-fill: var(--coin);
   position: absolute;
-  top: -10px;
+  top: -12px;
   left: 50%;
   transform: translateX(-50%);
   padding: 2px 10px;
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  background: var(--coin);
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 12px;
@@ -175,30 +177,30 @@
 }
 
 .rarity {
-  background: var(--rarity);
+  --px-fill: var(--rarity);
   color: var(--rarity-on);
 }
 
 .dexGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
-  gap: 10px;
+  gap: 14px;
 }
 
 .dexCell {
+  composes: px1 px-flat from global;
+  --px-fill: rgba(248, 236, 225, 0.45);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
   padding: 10px 6px;
-  border-radius: var(--radius-sm);
-  background: rgba(248, 236, 225, 0.45);
-  border: 2px dashed rgba(56, 6, 6, 0.12);
 }
 
 .dexFound {
-  background: var(--card);
-  border: 2px solid color-mix(in srgb, var(--rarity) 55%, transparent);
+  --px-fill: var(--card);
+  --px-edge: color-mix(in srgb, var(--rarity) 55%, var(--card));
+  --px-corner: var(--px-edge);
 }
 
 .dexNumber {
@@ -263,9 +265,10 @@
 .plaques {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 20px 16px;
+  /* Each headstone's stepped top stands 24px above its box. */
+  gap: 44px 16px;
   margin: 0;
-  padding: 0;
+  padding: 24px 0 0;
   list-style: none;
 }
 
@@ -274,11 +277,13 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 22px 16px 18px;
-  /* Arched like a headstone. */
-  border-radius: 100px 100px var(--radius-sm) var(--radius-sm);
+  padding: 8px 16px 18px;
+  /* A headstone with a stepped top. */
   background: var(--stone);
-  box-shadow: 0 3px 8px rgba(56, 6, 6, 0.1);
+  box-shadow:
+    0 -16px 0 -8px var(--stone),
+    0 -40px 0 -24px var(--stone),
+    0 -80px 0 -56px var(--stone);
   text-align: center;
 }
 

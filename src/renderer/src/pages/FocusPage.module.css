@@ -45,29 +45,29 @@
 }
 
 .heroSpeech {
+  composes: px1 from global;
+  --px-fill: var(--white);
   position: relative;
   align-self: flex-start;
+  margin-left: 10px;
   padding: 7px 12px;
-  border: 2px solid var(--ink);
-  border-radius: 14px;
-  background: var(--white);
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 15px;
   line-height: 1.25;
 }
 
+/* The tail points left, at the partner. */
 .heroSpeech::before {
   content: '';
   position: absolute;
-  top: calc(50% - 6px);
-  left: -8px;
-  width: 11px;
-  height: 11px;
-  border-bottom: 2px solid var(--ink);
-  border-left: 2px solid var(--ink);
+  top: calc(50% + 6px);
+  left: -3px;
+  width: 3px;
+  height: 3px;
   background: var(--white);
-  transform: rotate(45deg);
+  box-shadow: var(--tail-cells);
+  transform: rotate(-90deg);
 }
 
 .heroName {
@@ -84,30 +84,31 @@
 }
 
 .modes {
+  composes: px1 px-flat from global;
+  --px-fill: var(--card-2);
   display: flex;
-  padding: 4px;
-  gap: 4px;
-  border-radius: 999px;
-  background: var(--card-2);
+  padding: 6px;
+  gap: 10px;
 }
 
 .mode {
+  composes: px1 px-flat from global;
+  --px-fill: transparent;
   flex: 1;
   padding: 8px 10px;
   border: none;
-  border-radius: 999px;
-  background: transparent;
   font-family: var(--font-display);
   font-weight: 700;
   cursor: pointer;
   color: var(--ink-soft);
-  transition: background-color 0.15s ease;
+  transition: --px-fill 0.15s ease;
 }
 
 .modeActive {
-  background: var(--white);
+  --px-fill: var(--white);
+  --px-drop: var(--card-line);
+  --px-dy: 2px;
   color: var(--ink);
-  box-shadow: 0 2px 6px rgba(56, 6, 6, 0.12);
 }
 
 .modePanel {
@@ -119,10 +120,13 @@
 
 .lengths {
   display: flex;
-  gap: 8px;
+  gap: 12px;
 }
 
 .segment {
+  composes: px1 from global;
+  --px-edge: var(--card-line);
+  --px-fill: var(--white);
   flex: 1;
   display: flex;
   align-items: center;
@@ -131,27 +135,25 @@
   min-width: 0;
   height: 40px;
   padding: 0 10px;
-  border: 2px solid var(--card-line);
-  border-radius: 999px;
-  background: var(--white);
+  border: none;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 15px;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
+    --px-edge 0.15s ease,
+    --px-fill 0.15s ease;
 }
 
 .segment:hover {
-  border-color: var(--ink-soft);
+  --px-edge: color-mix(in srgb, var(--ink) 60%, var(--white));
 }
 
 .segmentActive,
 .segmentActive:hover {
-  border-color: var(--ink);
-  background: var(--coin);
+  --px-edge: var(--ink);
+  --px-fill: var(--coin);
 }
 
 /* The typed length: a segment that's also a text field. */
@@ -161,7 +163,7 @@
 
 .custom:focus-within {
   outline: 3px solid var(--header);
-  outline-offset: 2px;
+  outline-offset: 6px;
 }
 
 .customInput {
@@ -258,14 +260,14 @@
 }
 
 .status {
+  composes: px1 px-flat from global;
+  --px-fill: var(--card-2);
   display: flex;
   align-items: flex-start;
   gap: 12px;
   width: 100%;
   padding: 14px 16px;
-  border-radius: var(--radius-sm);
-  background: var(--card-2);
-  transition: background-color 0.3s ease;
+  transition: --px-fill 0.3s ease;
 }
 
 .status strong {
@@ -284,13 +286,12 @@
   width: 14px;
   height: 14px;
   margin-top: 4px;
-  border-radius: 50%;
   flex-shrink: 0;
   background: var(--header);
 }
 
 .status_on {
-  background: var(--ok-soft);
+  --px-fill: var(--ok-soft);
 }
 .status_on .statusDot {
   background: var(--ok);
@@ -302,7 +303,7 @@
 
 .status_off,
 .status_warning {
-  background: var(--warn-soft);
+  --px-fill: var(--warn-soft);
 }
 .status_off .statusDot,
 .status_warning .statusDot {
@@ -311,7 +312,7 @@
 }
 
 .status_hurting {
-  background: var(--danger-soft);
+  --px-fill: var(--danger-soft);
 }
 .status_hurting .statusDot {
   background: var(--anger);
@@ -380,13 +381,13 @@
 }
 
 .stakeRow {
+  composes: px1 px-flat from global;
+  --px-fill: var(--card-2);
   display: flex;
   align-items: center;
   gap: 16px;
   width: 100%;
   padding: 12px 16px;
-  border-radius: var(--radius-sm);
-  background: var(--card-2);
 }
 
 .stake {
@@ -491,13 +492,13 @@
 /* ---------- Rules and warnings ---------- */
 
 .rules {
+  composes: px1 px-flat from global;
+  --px-fill: var(--card-2);
   display: flex;
   flex-direction: column;
   gap: 4px;
   width: 100%;
   padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--card-2);
   text-align: center;
   font-size: 13px;
   line-height: 1.35;
@@ -530,13 +531,13 @@
 }
 
 .fragile {
+  composes: px1 from global;
+  --px-fill: var(--danger-soft);
+  --px-edge: color-mix(in srgb, var(--anger) 55%, var(--danger-soft));
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, var(--anger) 40%, transparent);
-  border-radius: var(--radius-sm);
-  background: var(--danger-soft);
   font-size: 13px;
 }
 

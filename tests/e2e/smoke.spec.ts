@@ -103,7 +103,7 @@ test('tall art stays inside its portrait frame', async () => {
     }
   )
   const { win } = run
-  // How far each portrait picture pokes out of its round frame, in pixels.
+  // How far each portrait picture pokes out of its frame, in pixels.
   const overflow = async (): Promise<number[]> => {
     await win.waitForFunction(() => [...document.images].every((img) => img.complete))
     return win.evaluate(() =>

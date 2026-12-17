@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import type { AllowedApp, AppCandidate } from '@shared/types'
 import { parseKeywords } from '@shared/util'
 import { UI } from '../lib/assets'
@@ -130,7 +130,10 @@ function AppIcon({ app }: { app: AppCandidate }): React.JSX.Element {
   if (app.icon) return <img className={styles.icon} src={app.icon} alt="" draggable={false} />
   // No icon from the OS: a letter tile, coloured per app so a list of them isn't a purple wall.
   return (
-    <span className={styles.iconFallback} style={{ background: artPastel(app.key) }}>
+    <span
+      className={styles.iconFallback}
+      style={{ '--px-fill': artPastel(app.key) } as CSSProperties}
+    >
       {app.name.slice(0, 1).toUpperCase()}
     </span>
   )
