@@ -6,8 +6,10 @@ import { act } from '../lib/toast'
 import { PixelSprite } from './PixelSprite'
 import styles from './AppPicker.module.css'
 
-/** Two arrows chasing each other round, 8×8 pixels. It looks the same turned half way, so the
- * quarter-turn spin flips it between two poses. */
+/**
+ * Two arrows chasing each other round, 8×8 pixels. It looks the same turned half way, so the
+ * quarter-turn spin flips it between two poses.
+ */
 const REFRESH = [
   '..####.#',
   '.#....##',

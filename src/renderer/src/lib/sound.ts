@@ -14,8 +14,10 @@ const MUSIC_LEVEL = 0.5
 /** The capsule sound starts with a beat of silence; skip it so it lands as the capsule opens. */
 const OPEN_SOUND_START = 0.1
 
-/** How loud the music and the effects play. The volume follows a square law, which sounds
- * closer to even steps than a straight line does. */
+/**
+ * How loud the music and the effects play. The volume follows a square law, which sounds
+ * closer to even steps than a straight line does.
+ */
 export function soundGains({ volume, muted }: SoundSettings): { music: number; effects: number } {
   if (muted) return { music: 0, effects: 0 }
   const gain = (volume / 100) ** 2
