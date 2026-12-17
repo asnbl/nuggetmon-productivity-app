@@ -116,6 +116,21 @@
   padding: 6px 16px 6px 10px;
 }
 
+/* Near the minimum window width everything has to fit on one row, live timer included. */
+@media (max-width: 1080px) {
+  .header {
+    gap: 16px;
+  }
+
+  .title {
+    font-size: 30px;
+  }
+
+  .tab {
+    padding-inline: 18px;
+  }
+}
+
 @keyframes pulse {
   50% {
     opacity: 0.6;

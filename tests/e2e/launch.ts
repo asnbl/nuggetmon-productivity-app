@@ -31,7 +31,8 @@ export async function launch(
     )
   }
   const app = await electron.launch({
-    args: ['.'],
+    // Silent: the app plays music, and tests shouldn't fill the room with it.
+    args: ['.', '--mute-audio'],
     // Fake windows by default, so no test (or screenshot) ever sees the real desktop.
     env: {
       ...process.env,

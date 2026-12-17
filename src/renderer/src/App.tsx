@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Header, type Page } from './components/Header'
 import { ResultModal, type ResultDestination } from './components/ResultModal'
 import { Toasts } from './components/Toasts'
+import { startMusic } from './lib/sound'
 import { useGameState } from './lib/useGameState'
 import { CollectionPage, type CollectionTab } from './pages/CollectionPage'
 import { FocusPage } from './pages/FocusPage'
@@ -12,6 +13,8 @@ export default function App(): React.JSX.Element {
   const view = useGameState()
   const [page, setPage] = useState<Page>('focus')
   const [collectionTab, setCollectionTab] = useState<CollectionTab>('team')
+
+  useEffect(startMusic, [])
 
   const openFromResult = (destination: ResultDestination): void => {
     if (destination === 'memorial') {

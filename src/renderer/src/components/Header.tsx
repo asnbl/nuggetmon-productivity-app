@@ -3,6 +3,7 @@ import { formatClock } from '@shared/util'
 import { UI } from '../lib/assets'
 import { cx } from '../lib/game'
 import { Coins } from './Coins'
+import { SoundControl } from './SoundControl'
 import styles from './Header.module.css'
 
 export type Page = 'focus' | 'gacha' | 'collection'
@@ -61,6 +62,8 @@ export function Header({
           </button>
         ))}
       </nav>
+
+      <SoundControl />
 
       <div className={styles.balance} title="Your nuggets">
         <Coins amount={view.nuggets} size="lg" testId="balance" />

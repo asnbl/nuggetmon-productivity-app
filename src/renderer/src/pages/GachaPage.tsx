@@ -10,6 +10,7 @@ import { MonPortrait } from '../components/MonPortrait'
 import { raysImage } from '../lib/assets'
 import { cx, rarityOf, speciesName } from '../lib/game'
 import { STAGING, shakeMs } from '../lib/capsuleStaging'
+import { playCapsuleOpen } from '../lib/sound'
 import { act } from '../lib/toast'
 import { useReducedMotion } from '../lib/useMediaQuery'
 import styles from './GachaPage.module.css'
@@ -91,6 +92,11 @@ export function GachaPage({ view }: { view: GameView }): React.JSX.Element {
     // The capsule that had focus is gone; put focus back where the next pull starts.
     requestAnimationFrame(() => pullRef.current?.focus({ preventScroll: true }))
   }
+
+  // However the capsule gets opened (click, Space or Enter), it pops open with a sound.
+  useEffect(() => {
+    if (phase === 'opening') playCapsuleOpen()
+  }, [phase])
 
   // Space pulls; during the show, Space or Enter skips ahead or opens the capsule.
   useEffect(() => {
