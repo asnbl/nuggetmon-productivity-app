@@ -44,12 +44,10 @@ export function dangerCountdown(t: {
   secondsToNextHit: number | null
 }): DangerCountdown | null {
   if (t.secondsToNextHit !== null) {
-    const seconds = t.secondsToNextHit
-    return { kind: 'hit', seconds, blocks: BALANCE.secondsPerHit }
+    return { kind: 'hit', seconds: t.secondsToNextHit, blocks: BALANCE.secondsPerHit }
   }
   if (t.secondsToHurt !== null) {
-    const seconds = t.secondsToHurt
-    return { kind: 'hurt', seconds, blocks: BALANCE.suspicionHurtAt }
+    return { kind: 'hurt', seconds: t.secondsToHurt, blocks: BALANCE.suspicionHurtAt }
   }
   return null
 }
