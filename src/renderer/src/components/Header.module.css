@@ -23,8 +23,8 @@
 
 .title {
   font-size: 38px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 900;
+  letter-spacing: 0.02em;
   color: var(--ink);
 }
 
@@ -34,6 +34,7 @@
   background: var(--ink);
   color: var(--coin);
   font-family: var(--font-display);
+  font-weight: 600;
   font-size: 12px;
 }
 
@@ -53,7 +54,7 @@
   background: transparent;
   color: var(--white);
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 17px;
   cursor: pointer;
   transition: background-color 0.15s ease;

@@ -2,7 +2,7 @@
 
 .setup {
   display: grid;
-  grid-template-columns: minmax(380px, 1fr) minmax(380px, 1.1fr);
+  grid-template-columns: minmax(380px, 1.1fr) minmax(380px, 1fr);
   grid-template-areas:
     'timer apps'
     'today today';
@@ -52,6 +52,7 @@
   border-radius: 14px;
   background: var(--white);
   font-family: var(--font-display);
+  font-weight: 600;
   font-size: 15px;
   line-height: 1.25;
 }
@@ -97,7 +98,7 @@
   border-radius: 999px;
   background: transparent;
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   color: var(--ink-soft);
   transition: background-color 0.15s ease;
@@ -134,7 +135,7 @@
   border-radius: 999px;
   background: var(--white);
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 15px;
   white-space: nowrap;
   cursor: pointer;
@@ -221,6 +222,7 @@
 .today strong {
   color: var(--ink);
   font-family: var(--font-display);
+  font-weight: 600;
 }
 
 /* ---------- Running session ---------- */
@@ -250,7 +252,7 @@
 .clock {
   font-family: var(--font-display);
   font-size: 58px;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
@@ -268,6 +270,7 @@
 
 .status strong {
   font-family: var(--font-display);
+  font-weight: 600;
   font-size: 18px;
 }
 
@@ -338,6 +341,7 @@
   justify-content: space-between;
   gap: 8px;
   font-family: var(--font-display);
+  font-weight: 600;
   font-size: 13px;
   color: var(--ink-soft);
 }
@@ -592,6 +596,7 @@
   position: relative;
   height: 14px;
   font-family: var(--font-display);
+  font-weight: 600;
   font-size: 11px;
   color: var(--ink-soft);
 }

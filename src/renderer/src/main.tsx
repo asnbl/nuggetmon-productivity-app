@@ -1,4 +1,4 @@
-import '@fontsource-variable/fredoka'
+import '@fontsource-variable/chivo'
 import './styles/global.css'
 
 import { StrictMode } from 'react'

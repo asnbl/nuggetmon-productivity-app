@@ -23,6 +23,7 @@
   place-items: center;
   height: 100%;
   font-family: var(--font-display);
+  font-weight: 600;
   font-size: 20px;
   color: var(--ink-soft);
 }

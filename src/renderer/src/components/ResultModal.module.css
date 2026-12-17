@@ -36,6 +36,7 @@
   border-radius: 16px;
   background: var(--white);
   font-family: var(--font-display);
+  font-weight: 600;
   font-size: 15px;
 }
 
@@ -89,7 +90,7 @@
   margin-bottom: 6px;
   font-family: var(--font-display);
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* The plaque the partner will have in the Memorial, arched like a headstone. */
@@ -111,6 +112,7 @@
 
 .plaqueName {
   font-family: var(--font-display);
+  font-weight: 600;
   font-size: 18px;
   overflow-wrap: anywhere;
 }
@@ -121,6 +123,7 @@
   padding-top: 8px;
   border-top: 1px solid rgba(56, 6, 6, 0.14);
   font-family: var(--font-display);
+  font-weight: 600;
   font-size: 15px;
   overflow-wrap: anywhere;
 }

@@ -47,7 +47,7 @@
   right: 2%;
   font-family: var(--font-display);
   font-size: 22px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.2em;
   color: var(--ink-soft);
   animation: drift 3.6s ease-in-out infinite;

@@ -84,7 +84,7 @@
   background: var(--header);
   color: var(--ink);
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .text {
@@ -95,7 +95,7 @@
 
 .name {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .sub {

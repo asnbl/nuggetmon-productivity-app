@@ -46,6 +46,7 @@
 
 .bubble strong {
   font-family: var(--font-display);
+  font-weight: 600;
   font-size: 19px;
   line-height: 1.15;
 }

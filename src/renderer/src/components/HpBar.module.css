@@ -7,7 +7,9 @@
 
 .label {
   font-family: var(--font-display);
+  font-weight: 600;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--ink-soft);
 }
 

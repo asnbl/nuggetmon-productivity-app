@@ -44,8 +44,8 @@
   --shadow: 0 4px 10px rgba(56, 6, 6, 0.12);
   --shadow-lg: 0 14px 40px rgba(56, 6, 6, 0.25);
 
-  --font-display: 'Fredoka Variable', 'Segoe UI', system-ui, sans-serif;
-  --font-body: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: 'Chivo Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: var(--font-display);
 }
 
 *,
@@ -76,7 +76,7 @@ h2,
 h3,
 h4 {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   margin: 0;
   line-height: 1.15;
 }
@@ -143,7 +143,7 @@ input {
   border-radius: 999px;
   background: var(--white);
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 15px;
   cursor: pointer;
   box-shadow: 0 3px 0 var(--ink);
@@ -212,7 +212,7 @@ input {
   padding: 3px 10px;
   border-radius: 999px;
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 12px;
   background: var(--card-2);
 }

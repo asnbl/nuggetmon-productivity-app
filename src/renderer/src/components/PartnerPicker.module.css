@@ -53,6 +53,7 @@
 
 .info strong {
   font-family: var(--font-display);
+  font-weight: 600;
   font-size: 16px;
 }
 
@@ -69,7 +70,7 @@
   background: var(--danger-soft);
   color: var(--loss);
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 12px;
 }
 
@@ -83,6 +84,6 @@
   border-radius: 999px;
   background: var(--coin);
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 12px;
 }
