@@ -13,7 +13,9 @@
 5. **Spend nuggets at the capsule machine.** Each pull is 100 nuggets and gives you one of 64 Nuggetmon, rated Common, Rare, Epic or Legendary. The rarer the capsule, the bigger the build-up. With nuggets saved up, **Pull ×N** opens up to 10 at once. Duplicates are separate friends with their own HP, so they double as spare lives.
 6. **Take a break.** After a session, Nuggetmon suggests a short break, or a long one every 4th session.
 
-**Shortcuts:** <kbd>Ctrl</kbd>+<kbd>Enter</kbd> starts a session. At the capsule machine, <kbd>Space</kbd> pulls, skips the shake and opens the capsule.
+**Shortcuts:** <kbd>Ctrl</kbd>+<kbd>Enter</kbd> starts a session. At the capsule machine, <kbd>Space</kbd> pulls, skips the shake and opens the capsule. <kbd>Ctrl</kbd>+<kbd>M</kbd> mutes from anywhere.
+
+**Sound:** background music plays on a loop, and capsules pop open with a sound. The speaker button in the header sets the volume.
 
 ### Accountability
 
@@ -114,14 +116,14 @@ src/
 │  └─ index.ts        App lifecycle
 ├─ preload/           The window.nuggetmon bridge
 └─ renderer/          React UI (index.html = app, overlay.html = warning popup)
-   └─ public/         Nuggetmon art and UI images
+   └─ public/         Nuggetmon art, UI images and audio
 tests/
 ├─ unit/              Game rules, session reducer, danger countdowns, gacha, save store,
-│                     session controller
+│                     session controller, sound settings
 └─ e2e/               Playwright: first-time player flow, the warn → hurt → recover loop,
                       fatal give-ups and off-task deaths, the partner picker at the
-                      smallest window, multi-pull with keyboard control, reduced motion
-                      and portrait framing
+                      smallest window, multi-pull with keyboard control, reduced motion,
+                      portrait framing and the sound controls
 ```
 
 - **Save file:** `save.json` in the app's user-data folder (`%APPDATA%\Nuggetmon` on Windows). An unreadable save is backed up next to it and a fresh one is started.
