@@ -76,6 +76,7 @@ export function useSound(): SoundSettings {
 
 let music: HTMLAudioElement | null = null
 let openSound: HTMLAudioElement | null = null
+let machineSound: HTMLAudioElement | null = null
 let waitingForGesture = false
 
 function applyMusic(): void {
@@ -117,4 +118,19 @@ export function playCapsuleOpen(): void {
   openSound.volume = gain
   openSound.currentTime = OPEN_SOUND_START
   openSound.play().catch(() => {})
+}
+
+/** The machine whirring as a capsule comes out. */
+export function playCapsuleMachine(): void {
+  const gain = soundGains(settings()).effects
+  if (gain === 0) return
+  machineSound ??= new Audio('./audio/capsule-machine.mp3')
+  machineSound.volume = gain
+  machineSound.currentTime = 0
+  machineSound.play().catch(() => {})
+}
+
+/** Cuts the machine off so it doesn't run over the capsule opening. */
+export function stopCapsuleMachine(): void {
+  machineSound?.pause()
 }

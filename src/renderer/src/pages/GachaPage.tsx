@@ -10,7 +10,7 @@ import { MonPortrait } from '../components/MonPortrait'
 import { raysImage } from '../lib/assets'
 import { cx, rarityOf, speciesName } from '../lib/game'
 import { STAGING, shakeMs } from '../lib/capsuleStaging'
-import { playCapsuleOpen } from '../lib/sound'
+import { playCapsuleMachine, playCapsuleOpen, stopCapsuleMachine } from '../lib/sound'
 import { act } from '../lib/toast'
 import { useReducedMotion } from '../lib/useMediaQuery'
 import styles from './GachaPage.module.css'
@@ -93,9 +93,14 @@ export function GachaPage({ view }: { view: GameView }): React.JSX.Element {
     requestAnimationFrame(() => pullRef.current?.focus({ preventScroll: true }))
   }
 
-  // However the capsule gets opened (click, Space or Enter), it pops open with a sound.
+  // The machine whirs as the capsule comes out, then the capsule pops open with a sound
+  // however it gets opened (click, Space or Enter).
   useEffect(() => {
-    if (phase === 'opening') playCapsuleOpen()
+    if (phase === 'shaking') playCapsuleMachine()
+    if (phase === 'opening') {
+      stopCapsuleMachine()
+      playCapsuleOpen()
+    }
   }, [phase])
 
   // Space pulls; during the show, Space or Enter skips ahead or opens the capsule.

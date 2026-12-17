@@ -15,7 +15,7 @@
 
 **Shortcuts:** <kbd>Ctrl</kbd>+<kbd>Enter</kbd> starts a session. At the capsule machine, <kbd>Space</kbd> pulls, skips the shake and opens the capsule. <kbd>Ctrl</kbd>+<kbd>M</kbd> mutes from anywhere.
 
-**Sound:** background music plays on a loop, and capsules pop open with a sound. The speaker button in the header sets the volume.
+**Sound:** background music plays on a loop, and the machine whirs as you pull and capsules pop open with a sound. The speaker button in the header sets the volume.
 
 ### Accountability
 
