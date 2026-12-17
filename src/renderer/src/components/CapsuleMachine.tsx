@@ -5,9 +5,44 @@ import { STAGING } from '../lib/capsuleStaging'
 import { cx } from '../lib/game'
 import { CapsuleArt } from './CapsuleArt'
 import { Coins } from './Coins'
+import { PixelSprite } from './PixelSprite'
 import styles from './CapsuleMachine.module.css'
 
 export type MachinePhase = 'idle' | 'shaking' | 'dropped' | 'opening' | 'revealed'
+
+/** The big round PULL button, 23×23 pixels, lit from the top left like the machine. */
+const BUTTON = [
+  '........ooooooo........',
+  '......oofffffffoo......',
+  '....oofffffffffffoo....',
+  '...offffffffffffffso...',
+  '..offfllffffffffffsso..',
+  '..offllllffffffffffso..',
+  '.offfllllffffffffffsso.',
+  '.offflllffffffffffffso.',
+  'offfffffffffffffffffsso',
+  'offfffffffffffffffffsso',
+  'offfffffffffffffffffsso',
+  'offfffffffffffffffffsso',
+  'offfffffffffffffffffsso',
+  'offfffffffffffffffffsso',
+  'offffffffffffffffffssso',
+  '.offfffffffffffffffsso.',
+  '.offffffffffffffffssso.',
+  '..offfffffffffffffsso..',
+  '..ossfffffffffffsssso..',
+  '...osssfffffffssssso...',
+  '....oosssssssssssoo....',
+  '......oosssssssoo......',
+  '........ooooooo........'
+] as const
+
+const BUTTON_CLASSES = {
+  o: styles.buttonOutline,
+  f: styles.buttonFace,
+  l: styles.buttonLight,
+  s: styles.buttonShade
+}
 
 /** The capsule machine art: PULL button on its base, shake → drop → open animation. */
 export function CapsuleMachine({
@@ -47,7 +82,7 @@ export function CapsuleMachine({
   const staging = rarity
     ? ({
         '--shakes': STAGING[rarity].shakes,
-        '--shake-deg': `${STAGING[rarity].degrees}deg`,
+        '--shake': STAGING[rarity].pixels,
         '--open-ms': `${STAGING[rarity].openMs}ms`
       } as CSSProperties)
     : undefined
@@ -68,7 +103,8 @@ export function CapsuleMachine({
             disabled={!canPull}
             data-testid="pull-button"
           >
-            PULL
+            <PixelSprite rows={BUTTON} classes={BUTTON_CLASSES} className={styles.buttonArt} />
+            <span className={styles.pullLabel}>PULL</span>
           </button>
           <span className={cx(styles.price, shortBy > 0 && styles.priceShort)}>
             <Coins amount={cost} size="md" />

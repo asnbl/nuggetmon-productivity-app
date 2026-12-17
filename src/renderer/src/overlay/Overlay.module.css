@@ -11,8 +11,10 @@
   position: absolute;
   inset: 8px;
   overflow: hidden;
-  background-size: cover;
+  /* The 86×59 pixel backdrop at 4×, standing on the bottom edge. */
+  background-size: 344px 236px;
   background-position: center bottom;
+  image-rendering: pixelated;
   box-shadow:
     0 -8px 0 -4px var(--edge),
     0 8px 0 -4px var(--edge),
@@ -120,6 +122,7 @@
 
 .mon {
   position: absolute;
+  image-rendering: auto;
   bottom: 22px;
   left: 50%;
   height: 112px;

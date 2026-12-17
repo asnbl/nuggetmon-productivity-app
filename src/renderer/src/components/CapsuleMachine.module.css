@@ -1,25 +1,33 @@
+/* How thick the machine's glow is while it shakes, in art pixels. Commons don't glow at all. */
+@property --glow {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* The machine art is 128×100 pixels, shown at 4×. Everything on it is placed in art pixels. */
 .stage {
+  --px: 4px;
   position: relative;
-  width: min(540px, 100%);
+  width: calc(128 * var(--px));
   margin: 0 auto;
-  /* How strongly the machine glows while it shakes. Commons don't glow at all. */
-  --glow: 0px;
+  --glow: 0;
   /* Capsule colours come from the soft palette of the capsules in the machine art. */
   --capsule: #9da4bc;
 }
 
 .stage[data-rarity='rare'] {
-  --glow: 12px;
+  --glow: 1;
   --capsule: #78a2d0;
 }
 
 .stage[data-rarity='epic'] {
-  --glow: 22px;
+  --glow: 2;
   --capsule: #9282c6;
 }
 
 .stage[data-rarity='legendary'] {
-  --glow: 30px;
+  --glow: 3;
   --capsule: #e4c06c;
 }
 
@@ -29,23 +37,29 @@
 
 .machine > img {
   display: block;
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0 10px 14px rgba(56, 6, 6, 0.2));
+  width: calc(128 * var(--px));
+  height: calc(100 * var(--px));
+  image-rendering: pixelated;
+  filter: drop-shadow(0 calc(2 * var(--px)) 0 rgba(56, 6, 6, 0.2));
 }
 
+/* Jolts side to side and hops, a whole art pixel at a time. */
 .shaking {
-  animation: shake 0.18s linear var(--shakes, 5);
-  transform-origin: 50% 90%;
+  animation: shake 0.18s steps(1, end) var(--shakes, 5);
 }
 
+/* The glow is a hard outline in the capsule's colour, traced round the art. */
 .shaking > img {
-  filter: drop-shadow(0 10px 14px rgba(56, 6, 6, 0.2)) drop-shadow(0 0 var(--glow) var(--capsule));
+  --g: calc(var(--glow) * var(--px));
+  filter: drop-shadow(var(--g) 0 0 var(--capsule))
+    drop-shadow(calc(var(--g) * -1) 0 0 var(--capsule)) drop-shadow(0 var(--g) 0 var(--capsule))
+    drop-shadow(0 calc(var(--g) * -1) 0 var(--capsule))
+    drop-shadow(0 calc(2 * var(--px)) 0 rgba(56, 6, 6, 0.2));
 }
 
-/* A legendary capsule makes the whole machine throb gold while it builds up. */
+/* A legendary capsule makes the gold outline throb while it builds up. */
 .stage[data-rarity='legendary'] .shaking > img {
-  animation: throb 0.45s ease-in-out infinite alternate;
+  animation: throb 0.45s steps(1, end) infinite;
 }
 
 /* Covers the machine while it shakes so a click anywhere skips ahead. */
@@ -62,60 +76,91 @@
 /* Sits on the red base of the machine art, left of the chute. */
 .controls {
   position: absolute;
-  left: 10%;
-  top: 83%;
+  left: calc(13 * var(--px));
+  top: calc(73 * var(--px));
   display: flex;
   align-items: center;
   gap: 14px;
-  transform: translateY(-50%);
 }
 
-/* The big red button from the original design. */
+/* The big red button from the original design, drawn on the same pixel grid as the machine.
+   It stands on a dark edge two art pixels deep that shrinks as it's pressed. */
 .pullButton {
-  width: 92px;
-  height: 92px;
-  border-radius: 50%;
-  border: 4px solid var(--ink);
-  /* A small highlight up in the corner; the label sits on solid red so it stays readable. */
-  background: radial-gradient(
-    circle at 30% 24%,
-    #ff8a8a 0 5%,
-    var(--red) 18%,
-    var(--red) 58%,
-    var(--red-dark)
-  );
+  --depth: 2;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(23 * var(--px));
+  height: calc(23 * var(--px));
+  padding: 0;
+  border: none;
+  background: none;
   color: var(--white);
   font-family: var(--font-display);
   font-size: 22px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-shadow: 0 2px 0 rgba(56, 6, 6, 0.4);
-  box-shadow: 0 6px 0 var(--ink);
   cursor: pointer;
-  transition:
-    transform 0.08s ease,
-    box-shadow 0.08s ease,
-    filter 0.15s ease;
+}
+
+.buttonArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 calc(var(--depth) * var(--px)) 0 var(--ink));
+}
+
+.pullLabel {
+  position: relative;
+}
+
+.buttonOutline {
+  fill: var(--ink);
+}
+
+.buttonFace {
+  fill: var(--red);
+}
+
+.buttonLight {
+  fill: #ff8a8a;
+}
+
+.buttonShade {
+  fill: var(--red-dark);
 }
 
 .pullButton:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 0 var(--ink);
+  --depth: 3;
+  transform: translateY(calc(var(--px) * -1));
 }
 
 .pullButton:active:not(:disabled) {
-  transform: translateY(5px);
-  box-shadow: 0 1px 0 var(--ink);
+  --depth: 1;
+  transform: translateY(var(--px));
 }
 
-/* Can't pull: the button sits flat and grey, pressed in, instead of looking ready to press. */
+/* Can't pull: the button sits grey and pressed in, instead of looking ready to press. */
 .pullButton:disabled {
+  --depth: 1;
   cursor: not-allowed;
-  background: radial-gradient(circle at 35% 30%, #d9d0d4, #b4a8ad 60%, #93868c);
   color: rgba(255, 250, 246, 0.85);
   text-shadow: none;
-  box-shadow: 0 2px 0 var(--ink);
-  transform: translateY(4px);
+  transform: translateY(var(--px));
+}
+
+.pullButton:disabled .buttonFace {
+  fill: #b4a8ad;
+}
+
+.pullButton:disabled .buttonLight {
+  fill: #d9d0d4;
+}
+
+.pullButton:disabled .buttonShade {
+  fill: #93868c;
 }
 
 .price {
@@ -142,11 +187,12 @@
   height: 112px;
 }
 
-/* The pixel capsule at 6×. It moves frame by frame in whole art pixels (6px) and never turns. */
+/* The pixel capsule at 6×, under the chute. It moves frame by frame in whole art pixels (6px)
+   and never turns. */
 .capsule {
   position: absolute;
   top: 8px;
-  left: 74.5%;
+  left: calc(95.5 * var(--px));
   width: 96px;
   height: 96px;
   margin-left: -48px;
@@ -172,7 +218,7 @@
 .flash {
   position: absolute;
   top: 56px;
-  left: 74.5%;
+  left: calc(95.5 * var(--px));
   width: 48px;
   height: 48px;
   margin: -24px;
@@ -218,7 +264,7 @@
 .hint {
   position: absolute;
   top: 44px;
-  left: 74.5%;
+  left: calc(95.5 * var(--px));
   transform: translateX(calc(-100% - 60px));
   font-family: var(--font-display);
   font-weight: 700;
@@ -227,24 +273,20 @@
 }
 
 @keyframes shake {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
   25% {
-    transform: rotate(calc(var(--shake-deg, 2.2deg) * -1)) translateX(-4px);
+    transform: translateX(calc(var(--shake, 1) * var(--px) * -1));
+  }
+  50% {
+    transform: translateY(calc(var(--px) * -1));
   }
   75% {
-    transform: rotate(var(--shake-deg, 2.2deg)) translateX(4px);
+    transform: translateX(calc(var(--shake, 1) * var(--px)));
   }
 }
 
 @keyframes throb {
-  from {
-    filter: drop-shadow(0 10px 14px rgba(56, 6, 6, 0.2)) drop-shadow(0 0 12px var(--capsule));
-  }
-  to {
-    filter: drop-shadow(0 10px 14px rgba(56, 6, 6, 0.2)) drop-shadow(0 0 40px var(--capsule));
+  50% {
+    --glow: 2;
   }
 }
 

@@ -1,6 +1,7 @@
 .page {
   display: grid;
-  grid-template-columns: minmax(420px, 1.4fr) minmax(300px, 1fr);
+  /* The machine column never gets narrower than the machine art at 4× (512px). */
+  grid-template-columns: minmax(512px, 1.4fr) minmax(300px, 1fr);
   gap: 28px;
   max-width: 1120px;
   margin: 0 auto;

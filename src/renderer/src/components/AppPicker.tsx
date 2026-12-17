@@ -1,10 +1,25 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import type { AllowedApp, AppCandidate } from '@shared/types'
 import { parseKeywords } from '@shared/util'
-import { UI } from '../lib/assets'
 import { artPastel, cx } from '../lib/game'
 import { act } from '../lib/toast'
+import { PixelSprite } from './PixelSprite'
 import styles from './AppPicker.module.css'
+
+/** Two arrows chasing each other round, 8×8 pixels. It looks the same turned half way, so the
+ * quarter-turn spin flips it between two poses. */
+const REFRESH = [
+  '..####.#',
+  '.#....##',
+  '#....###',
+  '#.......',
+  '.......#',
+  '###....#',
+  '##....#.',
+  '#.####..'
+] as const
+
+const REFRESH_CLASSES = { '#': styles.refreshInk }
 
 const fingerprint = (list: AllowedApp[]): string =>
   JSON.stringify(list.map((a) => [a.key, a.keywords]))
@@ -80,13 +95,17 @@ export function AppPicker({ allowlist: saved }: { allowlist: AllowedApp[] }): Re
             : `${selected.size} productive app${selected.size === 1 ? '' : 's'}`}
         </span>
         <button
-          className={cx('btn btn-small', styles.refresh)}
+          className="btn btn-small"
           onClick={() => void refresh()}
           disabled={loading}
           title="Rescan open windows"
           data-testid="refresh-apps"
         >
-          <img src={UI.refresh} alt="" className={cx(loading && styles.spinning)} />
+          <PixelSprite
+            rows={REFRESH}
+            classes={REFRESH_CLASSES}
+            className={cx(styles.refreshIcon, loading && styles.spinning)}
+          />
           Refresh
         </button>
       </div>

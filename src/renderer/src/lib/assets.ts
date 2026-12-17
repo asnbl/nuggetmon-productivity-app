@@ -6,8 +6,7 @@ export const UI = {
   logo: './nuggetmon/nugget.png',
   coin: './ui/coin.png',
   machine: './ui/capsule-machine.png',
-  overlayBg: './ui/overlay-bg.png',
-  refresh: './ui/refresh.png'
+  overlayBg: './ui/overlay-bg.png'
 } as const
 
 export function monImage(speciesId: string): string {
