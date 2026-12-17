@@ -190,3 +190,23 @@
     margin-top: 16px;
   }
 }
+
+/* The smallest window: tighter still, with smaller portraits (see ResultModal.tsx). */
+@media (max-height: 640px) {
+  .speech {
+    margin-top: 10px;
+  }
+
+  .title,
+  .hpLeft {
+    margin-top: 6px;
+  }
+
+  .plaque {
+    margin-top: 12px;
+  }
+
+  .actions {
+    margin-top: 10px;
+  }
+}

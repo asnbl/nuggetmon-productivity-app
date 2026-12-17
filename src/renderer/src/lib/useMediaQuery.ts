@@ -18,6 +18,11 @@ export function useShortWindow(): boolean {
   return useMediaQuery('(max-height: 760px)')
 }
 
+/** True at the very smallest window heights, e.g. a 1080p laptop at 150% scaling. */
+export function useTinyWindow(): boolean {
+  return useMediaQuery('(max-height: 640px)')
+}
+
 /** True when the OS asks for less motion, so timed animations can be cut short. */
 export function useReducedMotion(): boolean {
   return useMediaQuery('(prefers-reduced-motion: reduce)')

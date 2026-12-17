@@ -479,6 +479,27 @@
   }
 }
 
+/* The smallest window of all (a 1080p laptop at 150% scaling) tightens the setup card a
+   little more, so Start and the rules stay in view even with the fragile note showing. */
+@media (max-height: 640px) {
+  .timerCard {
+    gap: 6px;
+    padding-block: 10px;
+  }
+
+  .modePanel {
+    gap: 10px;
+  }
+
+  .fragile {
+    padding-block: 7px;
+  }
+
+  .startRow > button {
+    padding-block: 8px;
+  }
+}
+
 @keyframes blink {
   50% {
     opacity: 0.35;

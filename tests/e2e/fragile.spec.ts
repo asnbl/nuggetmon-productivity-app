@@ -130,7 +130,7 @@ test('the partner picker flags fragile partners and offers a spare', async () =>
 
   try {
     // Even at the smallest window, with the fragile note showing, Start and the rules fit.
-    await resizeMainWindow(app, 980, 700)
+    await resizeMainWindow(app, 980, 660)
     await allowFakeFocusApp(win)
     await expect(win.getByTestId('fragile-note')).toBeVisible()
     await expect(win.getByTestId('start-button')).toBeInViewport({ ratio: 1 })

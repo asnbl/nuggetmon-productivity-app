@@ -1,4 +1,4 @@
-import { BrowserWindow, shell } from 'electron'
+import { BrowserWindow, screen, shell } from 'electron'
 import { join } from 'node:path'
 import icon from '../../../resources/icon.png?asset'
 
@@ -17,11 +17,14 @@ export function loadRenderer(win: BrowserWindow, page: 'index.html' | 'overlay.h
 }
 
 export function createMainWindow(options: { isDev: boolean }): BrowserWindow {
+  // Start no bigger than the screen. The minimum height fits a 1080p laptop at 150% scaling,
+  // which leaves about 672px above the taskbar.
+  const area = screen.getPrimaryDisplay().workAreaSize
   const win = new BrowserWindow({
-    width: 1180,
-    height: 820,
+    width: Math.min(1180, area.width),
+    height: Math.min(820, area.height),
     minWidth: 980,
-    minHeight: 700,
+    minHeight: 660,
     show: false,
     title: 'Nuggetmon',
     backgroundColor: '#c3b1c8',

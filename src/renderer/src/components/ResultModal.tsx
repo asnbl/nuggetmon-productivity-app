@@ -3,6 +3,7 @@ import type { GameView, SessionResult } from '@shared/types'
 import { formatClock } from '@shared/util'
 import { epitaph, formatDay } from '../lib/game'
 import { act } from '../lib/toast'
+import { useTinyWindow } from '../lib/useMediaQuery'
 import { Coins } from './Coins'
 import { HpBar } from './HpBar'
 import { Modal } from './Modal'
@@ -46,11 +47,12 @@ function Completed({ result, view, dismiss, go }: Props & { view: GameView }): R
   const pullsReady = Math.floor(view.nuggets / BALANCE.pullCost)
   const toNextPull = BALANCE.pullCost - (view.nuggets % BALANCE.pullCost)
   const name = result.partner.name
+  const tiny = useTinyWindow()
 
   return (
     <Modal label="Session complete" onClose={dismiss} testId="result-modal">
       <div className={styles.confetti} aria-hidden="true" />
-      <MonPortrait speciesId={result.partner.speciesId} size={130} mood="happy" />
+      <MonPortrait speciesId={result.partner.speciesId} size={tiny ? 110 : 130} mood="happy" />
       <p className={styles.speech}>
         <span className={styles.speaker}>{name}</span>
         {result.bonus > 0
@@ -111,9 +113,10 @@ function Completed({ result, view, dismiss, go }: Props & { view: GameView }): R
 
 function Abandoned({ result, dismiss }: Omit<Props, 'go'>): React.JSX.Element {
   const interrupted = result.outcome === 'interrupted'
+  const tiny = useTinyWindow()
   return (
     <Modal label="Session result" onClose={dismiss} testId="result-modal">
-      <MonPortrait speciesId={result.partner.speciesId} size={130} mood="worried" />
+      <MonPortrait speciesId={result.partner.speciesId} size={tiny ? 110 : 130} mood="worried" />
       <p className={styles.speech}>
         <span className={styles.speaker}>{result.partner.name}</span>
         {interrupted

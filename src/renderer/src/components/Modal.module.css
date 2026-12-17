@@ -50,6 +50,18 @@
   }
 }
 
+/* The smallest window: less room around dialogs, so what's in them still fits. */
+@media (max-height: 640px) {
+  .backdrop {
+    padding-block: 12px;
+  }
+
+  .dialog {
+    max-height: calc(100vh - 24px);
+    padding-block: 16px;
+  }
+}
+
 @keyframes fade {
   from {
     opacity: 0;
