@@ -81,7 +81,7 @@
 
 .hp {
   composes: px1 px-flat from global;
-  --px-fill: rgba(255, 250, 246, 0.9);
+  --px-fill: color-mix(in srgb, var(--white) 90%, transparent);
   position: absolute;
   left: 18px;
   bottom: 16px;
@@ -91,7 +91,7 @@
 
 .timer {
   composes: px1 px-flat from global;
-  --px-fill: rgba(255, 250, 246, 0.92);
+  --px-fill: color-mix(in srgb, var(--white) 92%, transparent);
   position: absolute;
   right: 18px;
   bottom: 16px;
@@ -130,7 +130,7 @@
   max-width: 150px;
   object-fit: contain;
   transform-origin: 50% 100%;
-  filter: drop-shadow(0 3px 0 rgba(56, 6, 6, 0.25));
+  filter: drop-shadow(0 3px 0 color-mix(in srgb, var(--ink) 25%, transparent));
 }
 
 .warning .mon {
@@ -147,7 +147,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(233, 104, 84, 0.24);
+  background: color-mix(in srgb, var(--anger) 24%, transparent);
   animation: alarm 0.9s ease-in-out infinite;
 }
 

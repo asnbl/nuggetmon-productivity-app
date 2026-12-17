@@ -8,7 +8,7 @@
 
 .stats {
   composes: px1 px-flat from global;
-  --px-fill: rgba(248, 236, 225, 0.4);
+  --px-fill: color-mix(in srgb, var(--card) 40%, transparent);
   display: flex;
   padding: 8px 0;
 }
@@ -23,7 +23,7 @@
 }
 
 .stat + .stat {
-  border-left: 1px solid rgba(56, 6, 6, 0.1);
+  border-left: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
 .statValue {
@@ -34,7 +34,7 @@
 
 .tabs {
   composes: px1 px-flat from global;
-  --px-fill: rgba(248, 236, 225, 0.6);
+  --px-fill: color-mix(in srgb, var(--card) 60%, transparent);
   display: flex;
   gap: 10px;
   align-self: flex-start;
@@ -167,7 +167,7 @@
   padding: 4px 12px;
   font-size: 13px;
   text-decoration: underline;
-  text-decoration-color: rgba(56, 6, 6, 0.3);
+  text-decoration-color: color-mix(in srgb, var(--ink) 30%, transparent);
   text-underline-offset: 3px;
 }
 
@@ -189,7 +189,7 @@
 
 .dexCell {
   composes: px1 px-flat from global;
-  --px-fill: rgba(248, 236, 225, 0.45);
+  --px-fill: color-mix(in srgb, var(--card) 45%, transparent);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -222,14 +222,14 @@
 .dexCapsule > * {
   width: 64px;
   height: 64px;
-  filter: drop-shadow(0 4px 0 rgba(56, 6, 6, 0.12));
+  filter: drop-shadow(0 4px 0 color-mix(in srgb, var(--ink) 12%, transparent));
 }
 
 .dexQuestion {
   font-family: var(--font-display);
   font-size: 26px;
   font-weight: 800;
-  color: rgba(56, 6, 6, 0.4);
+  color: color-mix(in srgb, var(--ink) 40%, transparent);
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
@@ -309,7 +309,7 @@
   margin: 6px 0 0;
   padding-top: 8px;
   align-self: stretch;
-  border-top: 1px solid rgba(56, 6, 6, 0.14);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 15px;

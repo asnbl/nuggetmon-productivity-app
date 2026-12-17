@@ -19,7 +19,7 @@
   width: 82%;
   height: 82%;
   object-fit: contain;
-  filter: drop-shadow(0 var(--o) 0 rgba(56, 6, 6, 0.18));
+  filter: drop-shadow(0 var(--o) 0 color-mix(in srgb, var(--ink) 18%, transparent));
 }
 
 .happy img {
@@ -39,7 +39,7 @@
 
 .sleeping img {
   animation: breathe 3.6s ease-in-out infinite;
-  filter: saturate(0.85) drop-shadow(0 var(--o) 0 rgba(56, 6, 6, 0.18));
+  filter: saturate(0.85) drop-shadow(0 var(--o) 0 color-mix(in srgb, var(--ink) 18%, transparent));
 }
 
 /* A couple of drifting z's while napping on a break. */

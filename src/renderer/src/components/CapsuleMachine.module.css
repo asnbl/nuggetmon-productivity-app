@@ -40,7 +40,7 @@
   width: calc(128 * var(--px));
   height: calc(100 * var(--px));
   image-rendering: pixelated;
-  filter: drop-shadow(0 calc(2 * var(--px)) 0 rgba(56, 6, 6, 0.2));
+  filter: drop-shadow(0 calc(2 * var(--px)) 0 color-mix(in srgb, var(--ink) 20%, transparent));
 }
 
 /* Jolts side to side and hops, a whole art pixel at a time. */
@@ -54,7 +54,7 @@
   filter: drop-shadow(var(--g) 0 0 var(--capsule))
     drop-shadow(calc(var(--g) * -1) 0 0 var(--capsule)) drop-shadow(0 var(--g) 0 var(--capsule))
     drop-shadow(0 calc(var(--g) * -1) 0 var(--capsule))
-    drop-shadow(0 calc(2 * var(--px)) 0 rgba(56, 6, 6, 0.2));
+    drop-shadow(0 calc(2 * var(--px)) 0 color-mix(in srgb, var(--ink) 20%, transparent));
 }
 
 /* A legendary capsule makes the gold outline throb while it builds up. */
@@ -100,7 +100,7 @@
   font-size: 22px;
   font-weight: 800;
   letter-spacing: 0.06em;
-  text-shadow: 0 2px 0 rgba(56, 6, 6, 0.4);
+  text-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 40%, transparent);
   cursor: pointer;
 }
 
@@ -146,7 +146,7 @@
 .pullButton:disabled {
   --depth: 1;
   cursor: not-allowed;
-  color: rgba(255, 250, 246, 0.85);
+  color: color-mix(in srgb, var(--white) 85%, transparent);
   text-shadow: none;
   transform: translateY(var(--px));
 }
@@ -165,7 +165,7 @@
 
 .price {
   composes: px1 px-flat from global;
-  --px-fill: rgba(255, 250, 246, 0.92);
+  --px-fill: color-mix(in srgb, var(--white) 92%, transparent);
   display: flex;
   flex-direction: column;
   padding: 6px 12px;
@@ -203,7 +203,7 @@
   animation:
     drop 0.75s steps(1, end) both,
     wiggle 1.4s steps(1, end) 0.9s infinite;
-  filter: drop-shadow(0 6px 0 rgba(56, 6, 6, 0.18));
+  filter: drop-shadow(0 6px 0 color-mix(in srgb, var(--ink) 18%, transparent));
 }
 
 .capsule:disabled {

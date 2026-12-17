@@ -121,7 +121,7 @@
   align-self: stretch;
   margin-top: 4px;
   padding-top: 8px;
-  border-top: 1px solid rgba(56, 6, 6, 0.14);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 15px;

@@ -5,7 +5,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(56, 6, 6, 0.35);
+  background: color-mix(in srgb, var(--ink) 35%, transparent);
   animation: fade 0.18s ease-out;
 }
 

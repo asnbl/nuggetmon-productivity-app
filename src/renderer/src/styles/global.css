@@ -6,8 +6,8 @@
   --header-dark: #6f4a7e;
   --ink: #380606;
   /* Both stay at or above 4.5:1 on --card for small text. */
-  --ink-soft: rgba(56, 6, 6, 0.72);
-  --ink-faint: rgba(56, 6, 6, 0.62);
+  --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent);
+  --ink-faint: color-mix(in srgb, var(--ink) 62%, transparent);
   --card: #f8ece1;
   --card-2: #f0e6dd;
   --card-line: #e2d0c1;
@@ -303,8 +303,8 @@ input {
 }
 
 .btn-quiet:hover:not(:disabled) {
-  --px-fill: rgba(56, 6, 6, 0.06);
-  --px-edge: rgba(56, 6, 6, 0.06);
+  --px-fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  --px-edge: color-mix(in srgb, var(--ink) 6%, transparent);
   transform: none;
 }
 
@@ -408,7 +408,7 @@ input[type='checkbox']:checked {
 :where(.blocks) > * {
   flex: 1 1 0;
   min-width: 0;
-  background: rgba(56, 6, 6, 0.12);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
   transition: background-color 0.3s ease;
 }
 
@@ -428,11 +428,11 @@ input[type='checkbox']:checked {
 
 ::-webkit-scrollbar-thumb {
   border: 3px solid transparent;
-  background: rgba(56, 6, 6, 0.28) padding-box;
+  background: color-mix(in srgb, var(--ink) 28%, transparent) padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(56, 6, 6, 0.42);
+  background-color: color-mix(in srgb, var(--ink) 42%, transparent);
 }
 
 .sr-only {
