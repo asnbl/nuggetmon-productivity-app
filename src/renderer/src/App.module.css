@@ -5,6 +5,8 @@
 }
 
 .main {
+  /* Holds the pages' hidden screen-reader text, which would otherwise make the window scroll. */
+  position: relative;
   flex: 1;
   min-height: 0;
   padding: 28px 32px 36px;
