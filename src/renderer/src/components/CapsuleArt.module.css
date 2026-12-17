@@ -1,0 +1,43 @@
+.capsule {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.outline {
+  fill: #4b3f55;
+}
+
+.top {
+  fill: var(--capsule, #c9c6d6);
+}
+
+.topShade {
+  fill: color-mix(in srgb, var(--capsule, #c9c6d6) 78%, #3c2846);
+}
+
+.topLight {
+  fill: color-mix(in srgb, var(--capsule, #c9c6d6) 45%, #ffffff);
+}
+
+.bottom {
+  fill: #e6e6ec;
+}
+
+.bottomShade {
+  fill: #c9c6d6;
+}
+
+.content {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}

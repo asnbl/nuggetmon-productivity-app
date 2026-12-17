@@ -1,0 +1,395 @@
+/* How thick the machine's glow is while it shakes, in art pixels. Commons don't glow at all. */
+@property --glow {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* The machine art is 128×100 pixels, shown at 4×. Everything on it is placed in art pixels. */
+.stage {
+  --px: 4px;
+  position: relative;
+  width: calc(128 * var(--px));
+  margin: 0 auto;
+  --glow: 0;
+  /* Capsule colours come from the soft palette of the capsules in the machine art. */
+  --capsule: #9da4bc;
+}
+
+.stage[data-rarity='rare'] {
+  --glow: 1;
+  --capsule: #78a2d0;
+}
+
+.stage[data-rarity='epic'] {
+  --glow: 2;
+  --capsule: #9282c6;
+}
+
+.stage[data-rarity='legendary'] {
+  --glow: 3;
+  --capsule: #e4c06c;
+}
+
+.machine {
+  position: relative;
+}
+
+.machine > img {
+  display: block;
+  width: calc(128 * var(--px));
+  height: calc(100 * var(--px));
+  image-rendering: pixelated;
+  filter: drop-shadow(0 calc(2 * var(--px)) 0 color-mix(in srgb, var(--ink) 20%, transparent));
+}
+
+/* Jolts side to side and hops, a whole art pixel at a time. */
+.shaking {
+  animation: shake 0.18s steps(1, end) var(--shakes, 5);
+}
+
+/* The glow is a hard outline in the capsule's colour, traced round the art. */
+.shaking > img {
+  --g: calc(var(--glow) * var(--px));
+  filter: drop-shadow(var(--g) 0 0 var(--capsule))
+    drop-shadow(calc(var(--g) * -1) 0 0 var(--capsule)) drop-shadow(0 var(--g) 0 var(--capsule))
+    drop-shadow(0 calc(var(--g) * -1) 0 var(--capsule))
+    drop-shadow(0 calc(2 * var(--px)) 0 color-mix(in srgb, var(--ink) 20%, transparent));
+}
+
+/* A legendary capsule makes the gold outline throb while it builds up. */
+.stage[data-rarity='legendary'] .shaking > img {
+  animation: throb 0.45s steps(1, end) infinite;
+}
+
+/* Covers the machine while it shakes so a click anywhere skips ahead. */
+.skipLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Sits on the red base of the machine art, left of the chute. */
+.controls {
+  position: absolute;
+  left: calc(13 * var(--px));
+  top: calc(73 * var(--px));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* The big red button from the original design, drawn on the same pixel grid as the machine.
+   It stands on a dark edge two art pixels deep that shrinks as it's pressed. */
+.pullButton {
+  --depth: 2;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(23 * var(--px));
+  height: calc(23 * var(--px));
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 40%, transparent);
+  cursor: pointer;
+}
+
+.buttonArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 calc(var(--depth) * var(--px)) 0 var(--ink));
+}
+
+.pullLabel {
+  position: relative;
+}
+
+.buttonOutline {
+  fill: var(--ink);
+}
+
+.buttonFace {
+  fill: var(--red);
+}
+
+.buttonLight {
+  fill: #ff8a8a;
+}
+
+.buttonShade {
+  fill: var(--red-dark);
+}
+
+.pullButton:hover:not(:disabled) {
+  --depth: 3;
+  transform: translateY(calc(var(--px) * -1));
+}
+
+.pullButton:active:not(:disabled) {
+  --depth: 1;
+  transform: translateY(var(--px));
+}
+
+/* Can't pull: the button sits grey and pressed in, instead of looking ready to press. */
+.pullButton:disabled {
+  --depth: 1;
+  cursor: not-allowed;
+  color: color-mix(in srgb, var(--white) 85%, transparent);
+  text-shadow: none;
+  transform: translateY(var(--px));
+}
+
+.pullButton:disabled .buttonFace {
+  fill: #b4a8ad;
+}
+
+.pullButton:disabled .buttonLight {
+  fill: #d9d0d4;
+}
+
+.pullButton:disabled .buttonShade {
+  fill: #93868c;
+}
+
+.price {
+  composes: px1 px-flat from global;
+  --px-fill: color-mix(in srgb, var(--white) 92%, transparent);
+  display: flex;
+  flex-direction: column;
+  padding: 6px 12px;
+}
+
+.price > span:last-child {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.priceShort > span:last-child {
+  color: var(--loss);
+  font-weight: 600;
+}
+
+/* The tray sits under the chute (right-hand side of the machine art). */
+.tray {
+  position: relative;
+  height: 112px;
+}
+
+/* The pixel capsule at 6×, under the chute. It moves frame by frame in whole art pixels (6px)
+   and never turns. */
+.capsule {
+  position: absolute;
+  top: 8px;
+  left: calc(95.5 * var(--px));
+  width: 96px;
+  height: 96px;
+  margin-left: -48px;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  background: none;
+  animation:
+    drop 0.75s steps(1, end) both,
+    wiggle 1.4s steps(1, end) 0.9s infinite;
+  filter: drop-shadow(0 6px 0 color-mix(in srgb, var(--ink) 18%, transparent));
+}
+
+.capsule:disabled {
+  cursor: default;
+}
+
+.opening {
+  animation: burst var(--open-ms, 450ms) steps(1, end) forwards;
+}
+
+/* The light that bursts out as the capsule opens, at 3px a pixel. It jumps out in whole steps
+   (--burst-1, then --burst-2 times its size) and fades; rarer capsules burst bigger. */
+.flash {
+  --burst-1: 2;
+  --burst-2: 3;
+  position: absolute;
+  top: 56px;
+  left: calc(95.5 * var(--px));
+  width: 48px;
+  height: 48px;
+  margin: -24px;
+  pointer-events: none;
+  animation: flash var(--open-ms, 450ms) steps(1, end) forwards;
+}
+
+.stage[data-rarity='common'] .flash {
+  display: none;
+}
+
+.stage[data-rarity='epic'] .flash {
+  --burst-1: 3;
+  --burst-2: 5;
+}
+
+.stage[data-rarity='legendary'] .flash {
+  --burst-1: 4;
+  --burst-2: 8;
+}
+
+.burstCore {
+  fill: var(--white);
+}
+
+.burstLight {
+  fill: color-mix(in srgb, var(--capsule) 40%, var(--white));
+}
+
+.burstRing {
+  fill: var(--capsule);
+}
+
+/* Sits under the PULL button while the machine is idle. */
+.trayNote {
+  position: absolute;
+  top: 10px;
+  left: 6%;
+  width: 58%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.hint {
+  position: absolute;
+  top: 44px;
+  left: calc(95.5 * var(--px));
+  transform: translateX(calc(-100% - 60px));
+  font-family: var(--font-display);
+  font-weight: 700;
+  white-space: nowrap;
+  animation: fadeIn 0.3s ease 0.8s both;
+}
+
+@keyframes shake {
+  25% {
+    transform: translateX(calc(var(--shake, 1) * var(--px) * -1));
+  }
+  50% {
+    transform: translateY(calc(var(--px) * -1));
+  }
+  75% {
+    transform: translateX(calc(var(--shake, 1) * var(--px)));
+  }
+}
+
+@keyframes throb {
+  50% {
+    --glow: 2;
+  }
+}
+
+@keyframes flash {
+  30% {
+    transform: scale(var(--burst-1));
+  }
+  60% {
+    transform: scale(var(--burst-2));
+    opacity: 0.7;
+  }
+  85% {
+    transform: scale(var(--burst-2));
+    opacity: 0.35;
+  }
+  100% {
+    transform: scale(var(--burst-2));
+    opacity: 0;
+  }
+}
+
+/* Falls out of the chute, lands, hops once. */
+@keyframes drop {
+  0% {
+    transform: translateY(-144px);
+    opacity: 0;
+  }
+  10% {
+    transform: translateY(-120px);
+    opacity: 1;
+  }
+  20% {
+    transform: translateY(-96px);
+  }
+  30% {
+    transform: translateY(-66px);
+  }
+  40% {
+    transform: translateY(-36px);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+  58% {
+    transform: none;
+  }
+  68% {
+    transform: translateY(-12px);
+  }
+  78% {
+    transform: translateY(-18px);
+  }
+  88% {
+    transform: translateY(-6px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* Rocks a pixel either way, waiting to be opened. */
+@keyframes wiggle {
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: none;
+  }
+}
+
+/* Swells in whole-pixel sizes (9, 12, 15px per art pixel) as it bursts open. */
+@keyframes burst {
+  30% {
+    transform: scale(1.5);
+    filter: brightness(1.4);
+  }
+  60% {
+    transform: scale(2);
+    filter: brightness(2);
+  }
+  85% {
+    transform: scale(2.5);
+    opacity: 0.6;
+    filter: brightness(2.6);
+  }
+  100% {
+    transform: scale(2.5);
+    opacity: 0;
+    filter: brightness(3);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,47 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.label strong {
+  color: var(--ink);
+}
+
+.track {
+  composes: blocks from global;
+  height: 10px;
+}
+
+.high {
+  background: var(--hp-high);
+}
+
+.mid {
+  background: var(--hp-mid);
+}
+
+.low {
+  background: var(--hp-low);
+}
+
+.sm .track {
+  height: 7px;
+}
+
+.lg .track {
+  height: 14px;
+}
+
+.lg .label {
+  font-size: 14px;
+}

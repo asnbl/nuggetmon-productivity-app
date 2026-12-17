@@ -1,0 +1,627 @@
+/* ---------- Setup ---------- */
+
+.setup {
+  display: grid;
+  grid-template-columns: minmax(380px, 1.1fr) minmax(380px, 1fr);
+  grid-template-areas:
+    'timer apps'
+    'today today';
+  /* Top-aligned, so switching between focus and a break doesn't make the page jump. */
+  align-content: start;
+  gap: 16px 24px;
+  max-width: 1120px;
+  min-height: 100%;
+  margin: 0 auto;
+}
+
+.timerCard {
+  grid-area: timer;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.appsCard {
+  grid-area: apps;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* The partner leads the card: whoever keeps watch is what's at stake. */
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.heroInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.heroSpeech {
+  composes: px1 from global;
+  --px-fill: var(--white);
+  position: relative;
+  align-self: flex-start;
+  margin-left: 10px;
+  padding: 7px 12px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+/* The tail points left, at the partner. */
+.heroSpeech::before {
+  content: '';
+  position: absolute;
+  top: calc(50% + 6px);
+  left: -3px;
+  width: 3px;
+  height: 3px;
+  background: var(--white);
+  box-shadow: var(--tail-cells);
+  transform: rotate(-90deg);
+}
+
+.heroName {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.heroName h2 {
+  min-width: 0;
+  font-size: 26px;
+  overflow-wrap: anywhere;
+}
+
+.modes {
+  composes: px1 px-flat from global;
+  --px-fill: var(--card-2);
+  display: flex;
+  padding: 6px;
+  gap: 10px;
+}
+
+.mode {
+  composes: px1 px-flat from global;
+  --px-fill: transparent;
+  flex: 1;
+  padding: 8px 10px;
+  border: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--ink-soft);
+  transition: --px-fill 0.15s ease;
+}
+
+.modeActive {
+  --px-fill: var(--white);
+  --px-drop: var(--card-line);
+  --px-dy: 2px;
+  color: var(--ink);
+}
+
+.modePanel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lengths {
+  display: flex;
+  gap: 12px;
+}
+
+.segment {
+  composes: px1 from global;
+  --px-edge: var(--card-line);
+  --px-fill: var(--white);
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    --px-edge 0.15s ease,
+    --px-fill 0.15s ease;
+}
+
+.segment:hover {
+  --px-edge: color-mix(in srgb, var(--ink) 60%, var(--white));
+}
+
+.segmentActive,
+.segmentActive:hover {
+  --px-edge: var(--ink);
+  --px-fill: var(--coin);
+}
+
+/* The typed length: a segment that's also a text field. */
+.custom {
+  cursor: text;
+}
+
+.custom:focus-within {
+  outline: 3px solid var(--header);
+  outline-offset: 6px;
+}
+
+.customInput {
+  width: 3ch;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: right;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  appearance: textfield;
+}
+
+.customInput:placeholder-shown {
+  width: 6ch;
+  text-align: center;
+}
+
+.customInput::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+.customInput::-webkit-inner-spin-button,
+.customInput::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+.earn {
+  color: var(--ink-soft);
+  font-size: 13px;
+  text-align: center;
+}
+
+.startRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 16px;
+}
+
+.blockers {
+  display: flex;
+  flex-direction: column;
+}
+
+.today {
+  grid-area: today;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.today strong {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+/* ---------- Running session ---------- */
+
+.running {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: center;
+  gap: 24px;
+  max-width: 1040px;
+  min-height: 100%;
+  margin: 0 auto;
+}
+
+.ringCard,
+.partnerCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.ringCard {
+  justify-content: center;
+}
+
+.clock {
+  font-family: var(--font-display);
+  font-size: 58px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.status {
+  composes: px1 px-flat from global;
+  --px-fill: var(--card-2);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  transition: --px-fill 0.3s ease;
+}
+
+.status strong {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.statusDetail {
+  font-size: 13px;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.statusDot {
+  width: 14px;
+  height: 14px;
+  margin-top: 4px;
+  flex-shrink: 0;
+  background: var(--header);
+}
+
+.status_on {
+  --px-fill: var(--ok-soft);
+}
+.status_on .statusDot {
+  background: var(--ok);
+}
+
+.status_starting .statusDot {
+  animation: blink 1.2s ease-in-out infinite;
+}
+
+.status_off,
+.status_warning {
+  --px-fill: var(--warn-soft);
+}
+.status_off .statusDot,
+.status_warning .statusDot {
+  background: var(--warn);
+  animation: blink 1.2s ease-in-out infinite;
+}
+
+.status_hurting {
+  --px-fill: var(--danger-soft);
+}
+.status_hurting .statusDot {
+  background: var(--anger);
+  animation: blink 0.5s ease-in-out infinite;
+}
+
+.bigName {
+  font-size: 26px;
+  margin-top: -6px;
+}
+
+.meters {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.suspicion {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.meterLabel {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.meterLabel strong {
+  color: var(--ink);
+}
+
+.suspicionOver {
+  color: var(--loss);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One block per second of suspicion. Past the warning line the empty blocks are tinted, and
+   the filled ones turn from amber to red. */
+.suspicionTrack {
+  composes: blocks from global;
+  height: 10px;
+}
+
+.suspicionOn {
+  background: var(--warn);
+}
+
+.suspicionZone {
+  background: color-mix(in srgb, var(--anger) 24%, transparent);
+}
+
+.suspicionZone.suspicionOn {
+  background: var(--anger);
+}
+
+.stakeRow {
+  composes: px1 px-flat from global;
+  --px-fill: var(--card-2);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 12px 16px;
+}
+
+.stake {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stakeNotes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lost {
+  color: var(--loss);
+  text-decoration: line-through;
+}
+
+.modalTitle {
+  margin: 14px 0 8px;
+}
+
+.modalActions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+/* ---------- Break ---------- */
+
+.breakWrap {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+}
+
+.breakCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: min(480px, 100%);
+  text-align: center;
+}
+
+.napping {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+}
+
+/* At the minimum window size everything must fit without scrolling: Start and the rules
+   on the setup card, "Give up" while a session runs. */
+@media (max-height: 760px) {
+  .timerCard,
+  .ringCard,
+  .partnerCard,
+  .breakCard {
+    gap: 12px;
+    padding: 18px 22px;
+  }
+
+  .timerCard {
+    gap: 10px;
+  }
+
+  .hero {
+    gap: 14px;
+  }
+
+  .mode {
+    padding: 6px 10px;
+  }
+
+  .segment {
+    height: 36px;
+  }
+
+  .startRow > button {
+    padding: 10px 24px;
+    font-size: 18px;
+  }
+
+  .clock {
+    font-size: 48px;
+  }
+
+  .bigName {
+    font-size: 22px;
+  }
+}
+
+/* The smallest window of all (a 1080p laptop at 150% scaling) tightens the setup card a
+   little more, so Start and the rules stay in view even with the fragile note showing. */
+@media (max-height: 640px) {
+  .timerCard {
+    gap: 6px;
+    padding-block: 10px;
+  }
+
+  .modePanel {
+    gap: 10px;
+  }
+
+  .fragile {
+    padding-block: 7px;
+  }
+
+  .startRow > button {
+    padding-block: 8px;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---------- Rules and warnings ---------- */
+
+.rules {
+  composes: px1 px-flat from global;
+  --px-fill: var(--card-2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 14px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* One line: 10 s off task → 20 s → 0 HP. */
+.rulesSteps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rulesSteps li + li::before {
+  content: '→';
+  margin: 0 6px;
+  color: var(--ink-soft);
+}
+
+.rulesSteps .rulesFatal {
+  color: var(--loss);
+}
+
+.rulesNote {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.fragile {
+  composes: px1 from global;
+  --px-fill: var(--danger-soft);
+  --px-edge: color-mix(in srgb, var(--anger) 55%, var(--danger-soft));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+
+.fragile > p {
+  flex: 1;
+}
+
+.fragile > button {
+  flex-shrink: 0;
+}
+
+.fatalLine {
+  color: var(--loss);
+}
+
+/* ---------- Danger countdown ---------- */
+
+.statusBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.countdown {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One block per second left. */
+.countdownTrack {
+  composes: blocks from global;
+  height: 8px;
+}
+
+.countdownOn {
+  background: var(--anger);
+}
+
+/* Amber while it's still a warning, red only once HP is going; green while calming down. */
+.status_off .countdownOn,
+.status_warning .countdownOn {
+  background: var(--warn);
+}
+
+.status_on .countdownOn {
+  background: var(--ok);
+}
+
+.suspicionScale {
+  position: relative;
+  height: 14px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+
+.suspicionScale span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.suspicionScale span:last-child {
+  transform: translateX(-100%);
+}

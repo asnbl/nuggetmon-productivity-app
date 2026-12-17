@@ -1,0 +1,125 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* The 8×8 icon at 2×, in the button's text colour. */
+.refreshIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.refreshInk {
+  fill: currentColor;
+}
+
+/* Pixel art only turns in quarter turns. */
+.spinning {
+  animation: spin 0.8s steps(4, end) infinite;
+}
+
+.list {
+  composes: px1 px-flat from global;
+  --px-fill: var(--card-2);
+  list-style: none;
+  margin: 0;
+  /* Room inside the scroll box for each row's frame. */
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-height: 330px;
+}
+
+.empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.row {
+  composes: px1 px-flat from global;
+  --px-fill: var(--white);
+  transition:
+    --px-edge 0.15s ease,
+    --px-fill 0.15s ease;
+}
+
+.selected {
+  --px-fill: var(--ok-soft);
+  --px-edge: var(--ok);
+  --px-corner: var(--ok);
+}
+
+.main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.main input {
+  cursor: pointer;
+}
+
+.icon,
+.iconFallback {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.iconFallback {
+  composes: px1 px-flat from global;
+  --px-u: 2px;
+  --px-fill: var(--header);
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.sub {
+  font-size: 12px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.keywords {
+  display: block;
+  margin: 0 10px 10px 48px;
+  width: calc(100% - 58px);
+  font-size: 13px;
+  padding: 5px 9px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,0 +1,37 @@
+appId: com.nuggetmon.app
+productName: Nuggetmon
+directories:
+  buildResources: build
+  output: dist
+# Ship only the built app. An allowlist keeps docs, notes, tests and any local folders out of
+# the package; electron-builder adds package.json and production node_modules on its own.
+files:
+  - out/**
+  - resources/**
+asarUnpack:
+  - resources/**
+  # get-windows ships a native .node binary (Windows) and a helper executable (macOS);
+  # both have to live outside the asar archive to be loadable.
+  - node_modules/get-windows/**
+# get-windows uses a prebuilt Node-API binary, which is ABI-stable across Node and
+# Electron versions, so there is nothing to rebuild.
+npmRebuild: false
+win:
+  executableName: Nuggetmon
+nsis:
+  artifactName: ${name}-${version}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+mac:
+  category: public.app-category.productivity
+  notarize: false
+dmg:
+  artifactName: ${name}-${version}.${ext}
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Utility
+appImage:
+  artifactName: ${name}-${version}.${ext}

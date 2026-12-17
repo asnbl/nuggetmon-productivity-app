@@ -1,0 +1,99 @@
+/* Sits with the tabs: a white icon on the header that darkens on hover, like they do. */
+.button {
+  composes: px1 px-flat from global;
+  --px-fill: transparent;
+  anchor-name: --sound-button;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  color: var(--white);
+  cursor: pointer;
+}
+
+.button:hover,
+.button:has(+ :popover-open) {
+  --px-fill: var(--header-dark);
+}
+
+/* The 12×9 speaker at 2×. */
+.icon {
+  width: 24px;
+  height: 18px;
+}
+
+.iconInk {
+  fill: currentColor;
+}
+
+/* Drops down under the button, right-aligned with it. */
+.panel {
+  composes: px2 from global;
+  --px-drop: var(--ink);
+  --px-dx: 6px;
+  --px-dy: 6px;
+  position-anchor: --sound-button;
+  inset: auto;
+  top: anchor(bottom);
+  right: anchor(right);
+  margin: 14px 0 0;
+  width: 248px;
+  padding: 16px 18px;
+  border: none;
+  color: var(--ink);
+}
+
+/* The panel lives inside the header, whose focus ring is white for the purple; put it back. */
+.panel :is(button, input):focus-visible {
+  outline-color: var(--header);
+}
+
+.panel:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.title {
+  font-size: 17px;
+}
+
+.volume {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 10px;
+  align-items: center;
+}
+
+.volume > :first-child {
+  grid-column: 1 / -1;
+}
+
+/* A plain slider with a round handle, in the header's purple; faded while muted. */
+.slider {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--header);
+  cursor: pointer;
+}
+
+.sliderMuted {
+  opacity: 0.5;
+}
+
+.value {
+  min-width: 4ch;
+  text-align: right;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

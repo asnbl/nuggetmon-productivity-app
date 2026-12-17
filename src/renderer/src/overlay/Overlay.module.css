@@ -1,0 +1,257 @@
+/* The overlay window is transparent; only the card is painted. */
+:global(body.overlay-body) {
+  background: transparent;
+  overflow: hidden;
+}
+
+/* Stepped twice at each corner like every panel in the app, in 4px steps. The frame is drawn
+   outside the box; ::after fills the inner corners over the background art. */
+.card {
+  --edge: var(--header);
+  position: absolute;
+  inset: 8px;
+  overflow: hidden;
+  /* The 86×59 pixel backdrop at 4×, standing on the bottom edge. */
+  background-size: 344px 236px;
+  background-position: center bottom;
+  image-rendering: pixelated;
+  box-shadow:
+    0 -8px 0 -4px var(--edge),
+    0 8px 0 -4px var(--edge),
+    -8px 0 0 -4px var(--edge),
+    8px 0 0 -4px var(--edge);
+  /* Eases in without overshoot: this pops up over someone's work. */
+  animation: enter 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--edge) 0 0) top left / 4px 4px no-repeat,
+    linear-gradient(var(--edge) 0 0) top right / 4px 4px no-repeat,
+    linear-gradient(var(--edge) 0 0) bottom left / 4px 4px no-repeat,
+    linear-gradient(var(--edge) 0 0) bottom right / 4px 4px no-repeat;
+}
+
+.bubble {
+  composes: px1 from global;
+  --px-fill: var(--white);
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  text-align: center;
+}
+
+/* The tail points down, at the Nuggetmon. */
+.bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 9px);
+  width: 3px;
+  height: 3px;
+  background: var(--white);
+  box-shadow: var(--tail-cells);
+  transform: scaleY(-1);
+}
+
+.bubble strong {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 19px;
+  line-height: 1.15;
+}
+
+.bubble span {
+  font-size: 12px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hp {
+  composes: px1 px-flat from global;
+  --px-fill: color-mix(in srgb, var(--white) 90%, transparent);
+  position: absolute;
+  left: 18px;
+  bottom: 16px;
+  width: 110px;
+  padding: 6px 8px;
+}
+
+.timer {
+  composes: px1 px-flat from global;
+  --px-fill: color-mix(in srgb, var(--white) 92%, transparent);
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 118px;
+  padding: 6px 8px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One block per second left. */
+.timerTrack {
+  composes: blocks from global;
+  height: 7px;
+}
+
+.timerOn {
+  background: var(--anger);
+}
+
+/* Amber while it's a warning, red once HP is going. */
+.warning .timerOn {
+  background: var(--warn);
+}
+
+.mon {
+  position: absolute;
+  image-rendering: auto;
+  bottom: 22px;
+  left: 50%;
+  height: 112px;
+  width: auto;
+  max-width: 150px;
+  object-fit: contain;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 3px 0 color-mix(in srgb, var(--ink) 25%, transparent));
+}
+
+.warning .mon {
+  margin-left: -56px;
+  animation: peek 1.4s ease-in-out infinite;
+}
+
+.hurting {
+  --edge: var(--anger);
+}
+
+/* Red pulse behind the bubble and the Nuggetmon. */
+.hurting::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--anger) 24%, transparent);
+  animation: alarm 0.9s ease-in-out infinite;
+}
+
+/* A hard red outline traced round the art. */
+.hurting .mon {
+  margin-left: -40px;
+  animation: shake 0.4s linear infinite;
+  filter: drop-shadow(3px 0 0 var(--anger)) drop-shadow(-3px 0 0 var(--anger))
+    drop-shadow(0 3px 0 var(--anger)) drop-shadow(0 -3px 0 var(--anger));
+}
+
+.died .mon {
+  margin-left: -40px;
+  filter: grayscale(1);
+  animation: depart 4.5s ease-in forwards;
+}
+
+/* Pixel art (Nugget) at 3×: it moves in whole art pixels and never rotates. */
+.card .pixel {
+  width: 96px;
+  height: 96px;
+  margin-left: -48px;
+  image-rendering: pixelated;
+}
+
+.warning .pixel {
+  animation: pixel-peek 1.4s steps(1, end) infinite;
+}
+
+.hurting .pixel {
+  animation: pixel-shake 0.4s steps(1, end) infinite;
+}
+
+.died .pixel {
+  animation: depart 4.5s steps(20, end) forwards;
+}
+
+@keyframes pixel-peek {
+  35% {
+    transform: translateX(-3px);
+  }
+  65% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes pixel-shake {
+  25% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: none;
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes enter {
+  from {
+    transform: translateY(30px) scale(0.9);
+    opacity: 0;
+  }
+}
+
+@keyframes peek {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(-7deg);
+  }
+  65% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-6px) rotate(-3deg);
+  }
+  75% {
+    transform: translateX(6px) rotate(3deg);
+  }
+}
+
+@keyframes alarm {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes depart {
+  to {
+    transform: translateY(-60px);
+    opacity: 0;
+  }
+}

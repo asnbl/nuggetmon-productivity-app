@@ -1,0 +1,309 @@
+.page {
+  display: grid;
+  /* The machine column never gets narrower than the machine art at 4× (512px). */
+  grid-template-columns: minmax(512px, 1.4fr) minmax(300px, 1fr);
+  gap: 28px;
+  max-width: 1120px;
+  margin: 0 auto;
+  align-items: start;
+}
+
+.machineCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.need {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.keys {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.oddsTitle {
+  margin-top: 6px;
+}
+
+.odds {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.odds td {
+  padding: 8px 4px;
+  border-top: 1px solid var(--card-line);
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  background: var(--rarity);
+  vertical-align: -1px;
+}
+
+.dex {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.dexLabel {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+/* One block per species. */
+.dexTrack {
+  composes: blocks from global;
+  --block-gap: 1px;
+  height: 12px;
+}
+
+.dexOn {
+  background: var(--header);
+}
+
+/* ---------- Reveal ---------- */
+
+.reveal {
+  overflow: hidden;
+  width: min(440px, 100%);
+}
+
+.multiReveal {
+  overflow: hidden;
+  width: min(680px, 100%);
+}
+
+/* Rays behind the reveal, centred on the portrait: pixel art at 4×, stronger and wider the rarer
+   the pull (that's drawn into each rarity's sheet). They turn by stepping through four frames, a
+   quarter of the gap between rays each; rarer pulls turn faster. */
+.rays {
+  --ray-speed: 1.07s;
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 832px;
+  height: 832px;
+  margin: -416px 0 0 -416px;
+  background-size: 3328px 832px;
+  image-rendering: pixelated;
+  animation: rays var(--ray-speed) steps(4, end) infinite;
+}
+
+.rays[data-rarity='epic'] {
+  --ray-speed: 0.73s;
+}
+
+.rays[data-rarity='legendary'] {
+  --ray-speed: 0.53s;
+}
+
+.revealBody {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.rarityChip {
+  --px-fill: var(--rarity);
+  color: var(--rarity-on);
+  font-size: 13px;
+  padding: 4px 14px;
+}
+
+.revealPortrait {
+  position: relative;
+  animation: popIn 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+/* Epic and legendary pulls glow behind the portrait, in square rings. */
+.revealPortrait[data-rarity='epic']::before,
+.revealPortrait[data-rarity='legendary']::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  background: color-mix(in srgb, var(--rarity) 30%, transparent);
+  box-shadow: 0 0 0 9px color-mix(in srgb, var(--rarity) 15%, transparent);
+  animation: glow 1.6s ease-in-out infinite alternate;
+}
+
+.revealPortrait[data-rarity='legendary']::before {
+  inset: -15px;
+  background: color-mix(in srgb, var(--coin) 60%, transparent);
+  box-shadow:
+    0 0 0 9px color-mix(in srgb, var(--rarity) 35%, transparent),
+    0 0 0 18px color-mix(in srgb, var(--rarity) 15%, transparent);
+}
+
+.revealPortrait > :not(.newBadge) {
+  position: relative;
+}
+
+.dexTick {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.dexTick strong {
+  color: var(--ink);
+  animation: popIn 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) 0.45s both;
+  display: inline-block;
+}
+
+/* ---------- Multi-pull reveal ---------- */
+
+.pullGrid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 5), minmax(0, 112px));
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pullCell {
+  composes: px1 from global;
+  --px-fill: var(--white);
+  --px-edge: color-mix(in srgb, var(--rarity) 55%, var(--white));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 6px 10px;
+  animation: popIn 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.bestCell {
+  --px-edge: var(--rarity);
+  --px-drop: color-mix(in srgb, var(--rarity) 40%, var(--white));
+  --px-dx: 4px;
+  --px-dy: 4px;
+}
+
+.bestLabel {
+  composes: px1 from global;
+  --px-u: 2px;
+  --px-fill: var(--coin);
+  /* Hung from the top-left corner, flush with the frame, so it stays clear of NEW. */
+  position: absolute;
+  top: -10px;
+  left: -3px;
+  padding: 1px 8px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cellPortrait {
+  position: relative;
+}
+
+.newBadgeSmall {
+  composes: px1 from global;
+  --px-u: 2px;
+  --px-fill: var(--coin);
+  position: absolute;
+  top: -6px;
+  right: -12px;
+  padding: 1px 6px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.cellName {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.2;
+  min-height: 2.4em;
+  display: flex;
+  align-items: center;
+  text-align: center;
+}
+
+.cellChip {
+  padding: 1px 8px;
+  font-size: 11px;
+}
+
+.newBadge {
+  composes: px1 from global;
+  --px-fill: var(--coin);
+  position: absolute;
+  top: 6px;
+  right: -14px;
+  padding: 4px 10px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  animation: popIn 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) 0.25s both;
+}
+
+.revealName {
+  font-size: 30px;
+}
+
+.revealActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+@keyframes rays {
+  to {
+    background-position: -3328px 0;
+  }
+}
+
+@keyframes glow {
+  from {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes popIn {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}

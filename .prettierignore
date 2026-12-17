@@ -1,0 +1,9 @@
+out
+dist
+package-lock.json
+tsconfig.json
+tsconfig.*.json
+test-results
+playwright-report
+src/renderer/public
+/.*/

@@ -1,0 +1,79 @@
+import { healthiestFirst, isAlive, monName } from '@shared/mons'
+import type { GameView } from '@shared/types'
+import { cx, giveUpIsFatal, joinedLine, speciesName } from '../lib/game'
+import { act } from '../lib/toast'
+import { HpBar } from './HpBar'
+import { Modal } from './Modal'
+import { MonPortrait } from './MonPortrait'
+import styles from './PartnerPicker.module.css'
+
+/** Pick who keeps watch next, without leaving the Focus page. */
+export function PartnerPicker({
+  view,
+  onClose
+}: {
+  view: GameView
+  onClose: () => void
+}): React.JSX.Element {
+  const living = view.mons
+    .filter(isAlive)
+    .sort(
+      (a, b) =>
+        Number(b.uid === view.partnerUid) - Number(a.uid === view.partnerUid) ||
+        healthiestFirst(a, b)
+    )
+
+  const choose = async (uid: string): Promise<void> => {
+    if (uid !== view.partnerUid) {
+      const r = await act(window.nuggetmon.setPartner(uid))
+      if (!r.ok) return
+    }
+    onClose()
+  }
+
+  return (
+    <Modal label="Choose a partner" onClose={onClose} className={styles.dialog}>
+      <h2 className={styles.title}>Who keeps watch?</h2>
+      <p className="muted small">Your partner takes the damage if you wander off.</p>
+      <ul className={cx(styles.list, 'scroll')}>
+        {living.map((mon, i) => {
+          const current = mon.uid === view.partnerUid
+          const fragile = giveUpIsFatal(mon.hp)
+          return (
+            <li key={mon.uid}>
+              <button
+                className={cx(styles.option, current && styles.current)}
+                onClick={() => void choose(mon.uid)}
+                aria-current={current ? 'true' : undefined}
+                autoFocus={i === 0}
+                data-testid="partner-option"
+              >
+                <MonPortrait
+                  speciesId={mon.speciesId}
+                  size={52}
+                  mood={fragile ? 'worried' : current ? 'happy' : 'idle'}
+                />
+                <span className={styles.info}>
+                  <span className={styles.nameRow}>
+                    <strong>{monName(mon)}</strong>
+                    {fragile && <span className={styles.fragile}>Fragile</span>}
+                  </span>
+                  {mon.nickname && (
+                    <span className="muted small">{speciesName(mon.speciesId)}</span>
+                  )}
+                  <HpBar name={monName(mon)} hp={mon.hp} maxHp={mon.maxHp} size="sm" />
+                  {/* Tells two of the same species apart. */}
+                  <span className="muted small">{joinedLine(mon)}</span>
+                </span>
+                {current && <span className={styles.badge}>Partner</span>}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <button className={cx('btn btn-quiet', styles.cancel)} onClick={onClose}>
+        Cancel
+      </button>
+    </Modal>
+  )
+}

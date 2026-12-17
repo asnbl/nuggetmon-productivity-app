@@ -1,0 +1,37 @@
+.coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The 11×13 pixel coin at a whole-number zoom, --k. */
+.coins img {
+  width: calc(11px * var(--k));
+  height: calc(13px * var(--k));
+  image-rendering: pixelated;
+}
+
+/* Small coins sit in running text: centred on the line, and overhanging it rather than pushing
+   the lines apart. */
+.sm {
+  --k: 2;
+  font-size: 13px;
+  vertical-align: middle;
+}
+
+.sm img {
+  margin-block: -4px;
+}
+
+.md {
+  --k: 2;
+  font-size: 16px;
+}
+
+.lg {
+  --k: 3;
+  font-size: 30px;
+}

@@ -1,0 +1,61 @@
+import type { Rarity, Settings } from './types'
+
+/**
+ * Every gameplay number lives here so the game can be re-tuned in one place.
+ * Times are in seconds unless the name says otherwise.
+ */
+export const BALANCE = {
+  /** Nuggets a brand-new player starts with (enough for one pull). */
+  startingNuggets: 100,
+  /** Cost of one capsule pull. */
+  pullCost: 100,
+  /** Most capsules one multi-pull can open at once. */
+  maxMultiPull: 10,
+
+  /** HP every Nuggetmon is born with. */
+  maxHp: 100,
+
+  /** One nugget is put "at stake" for every N seconds spent on-task. 25 focused min = 100. */
+  secondsPerNugget: 15,
+  /** Extra share of the stake paid out if the partner never had to warn you. */
+  perfectFocusBonus: 0.25,
+  /** HP the partner recovers when a session is completed. */
+  healOnComplete: 20,
+
+  /**
+   * Suspicion rises 1/s while off-task, falls 1/s while on-task and is frozen while
+   * neutral. Crossing these thresholds escalates the partner's reaction.
+   */
+  suspicionWarnAt: 10,
+  suspicionHurtAt: 20,
+  /** While hurting: lose `damagePerHit` HP immediately, then again every `secondsPerHit`. */
+  damagePerHit: 5,
+  secondsPerHit: 5,
+
+  /** Giving up within this window is a free cancel; afterwards it costs HP. */
+  freeCancelSeconds: 30,
+  giveUpDamage: 25,
+
+  /** No keyboard/mouse input for this long counts as "away" (neutral, earns nothing). */
+  idleNeutralSeconds: 300,
+  /** Real time per tick is clamped to this so sleep/suspend can't burn a session. */
+  maxTickSeconds: 5,
+
+  minFocusMinutes: 1,
+  maxFocusMinutes: 180,
+  minBreakMinutes: 1,
+  maxBreakMinutes: 60,
+  /** Every Nth completed focus session suggests a long break instead of a short one. */
+  longBreakEvery: 4,
+
+  rarityWeights: { common: 60, rare: 28, epic: 10, legendary: 2 } satisfies Record<Rarity, number>,
+
+  /** How many past sessions to keep in the save file. */
+  historyLimit: 200
+} as const
+
+export const DEFAULT_SETTINGS: Settings = {
+  focusMinutes: 25,
+  shortBreakMinutes: 5,
+  longBreakMinutes: 15
+}

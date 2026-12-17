@@ -1,0 +1,325 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.stats {
+  composes: px1 px-flat from global;
+  --px-fill: color-mix(in srgb, var(--card) 40%, transparent);
+  display: flex;
+  padding: 8px 0;
+}
+
+.stat {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 10px;
+  text-align: center;
+}
+
+.stat + .stat {
+  border-left: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.statValue {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.tabs {
+  composes: px1 px-flat from global;
+  --px-fill: color-mix(in srgb, var(--card) 60%, transparent);
+  display: flex;
+  gap: 10px;
+  align-self: flex-start;
+  padding: 6px;
+}
+
+.tab {
+  composes: px1 px-flat from global;
+  --px-fill: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.tabActive {
+  --px-fill: var(--card);
+  --px-drop: var(--bg-deep);
+  --px-dy: 2px;
+}
+
+.count {
+  composes: px1 px-flat from global;
+  --px-u: 2px;
+  --px-fill: var(--card-2);
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 22px 20px;
+}
+
+.card {
+  composes: px2 from global;
+  --px-drop: var(--drop);
+  --px-dx: 6px;
+  --px-dy: 6px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 16px 16px;
+  text-align: center;
+}
+
+.partnerCard {
+  --px-edge: var(--coin-dark);
+  --px-fill: color-mix(in srgb, var(--coin) 14%, var(--card));
+}
+
+.partnerBadge {
+  composes: px1 from global;
+  --px-u: 2px;
+  --px-fill: var(--coin);
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pencil {
+  font-size: 13px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.name:hover .pencil,
+.name:focus-visible .pencil {
+  opacity: 0.75;
+}
+
+.nameEdit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  width: 100%;
+}
+
+.nameInput {
+  width: 100%;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.nameCount {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.nameCountFull {
+  color: var(--loss);
+  font-weight: 600;
+}
+
+/* Quiet so a row of cards isn't a row of identical heavy buttons; still a clear target. */
+.makePartner {
+  margin-top: 2px;
+  padding: 4px 12px;
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ink) 30%, transparent);
+  text-underline-offset: 3px;
+}
+
+.makePartner:hover:not(:disabled) {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+.rarity {
+  --px-fill: var(--rarity);
+  color: var(--rarity-on);
+}
+
+.dexGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 14px;
+}
+
+.dexCell {
+  composes: px1 px-flat from global;
+  --px-fill: color-mix(in srgb, var(--card) 45%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+}
+
+.dexFound {
+  --px-fill: var(--card);
+  --px-edge: color-mix(in srgb, var(--rarity) 55%, var(--card));
+  --px-corner: var(--px-edge);
+}
+
+.dexNumber {
+  align-self: flex-start;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+
+.dexCapsule {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+}
+
+/* The pixel capsule at 4×. */
+.dexCapsule > * {
+  width: 64px;
+  height: 64px;
+  filter: drop-shadow(0 4px 0 color-mix(in srgb, var(--ink) 12%, transparent));
+}
+
+.dexQuestion {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--ink) 40%, transparent);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.dexName {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.2;
+  min-height: 2.4em;
+}
+
+.empty {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* The Memorial is a quiet place: stone-toned plaques instead of the bright collection cards. */
+.memorial {
+  --stone: color-mix(in srgb, var(--card) 72%, var(--bg));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.memorialIntro {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--ink-soft);
+}
+
+.plaques {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  /* Each headstone's stepped top stands 24px above its box. */
+  gap: 44px 16px;
+  margin: 0;
+  padding: 24px 0 0;
+  list-style: none;
+}
+
+.plaque {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px 18px;
+  /* A headstone with a stepped top. */
+  background: var(--stone);
+  box-shadow:
+    0 -16px 0 -8px var(--stone),
+    0 -40px 0 -24px var(--stone),
+    0 -80px 0 -56px var(--stone);
+  text-align: center;
+}
+
+.plaque > :first-child {
+  margin-bottom: 6px;
+}
+
+.plaqueName {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.plaqueSpecies {
+  margin-top: -4px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.epitaph {
+  margin: 6px 0 0;
+  padding-top: 8px;
+  align-self: stretch;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.plaqueMeta {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}

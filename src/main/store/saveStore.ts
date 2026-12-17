@@ -1,0 +1,327 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { BALANCE, DEFAULT_SETTINGS } from '@shared/balance'
+import { getSpecies } from '@shared/roster'
+import type {
+  Activity,
+  AllowedApp,
+  Alert,
+  MonFate,
+  OwnedMon,
+  SaveData,
+  SessionOutcome,
+  SessionRecord,
+  SessionState,
+  Settings,
+  Stats
+} from '@shared/types'
+import { MAX_KEYWORDS, MAX_KEYWORD_LENGTH, MAX_NICKNAME_LENGTH, clamp } from '@shared/util'
+import { createInitialSave, emptyStats, ensurePartner, type UidFactory } from '../game/rules'
+
+export type LoadOutcome = 'fresh' | 'loaded' | 'recovered-corrupt'
+
+export interface SaveStoreOptions {
+  now: () => number
+  makeUid: UidFactory
+  /** Debounce for disk writes. Tests pass 0 and call flush(). */
+  writeDelayMs?: number
+}
+
+/**
+ * Owns the save file. All changes go through `update`, which works on a copy and only
+ * commits it if the mutator doesn't throw, so a failed command never half-applies.
+ */
+export class SaveStore {
+  private data: SaveData
+  private readonly listeners = new Set<(data: SaveData) => void>()
+  private writeTimer: ReturnType<typeof setTimeout> | null = null
+  private dirty = false
+
+  constructor(
+    private readonly filePath: string,
+    private readonly options: SaveStoreOptions
+  ) {
+    this.data = createInitialSave(options.now(), options.makeUid)
+  }
+
+  load(): LoadOutcome {
+    let raw: string
+    try {
+      raw = fs.readFileSync(this.filePath, 'utf8')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      this.data = createInitialSave(this.options.now(), this.options.makeUid)
+      this.dirty = true
+      this.flush()
+      return 'fresh'
+    }
+
+    try {
+      this.data = normalizeSave(JSON.parse(raw), this.options.now(), this.options.makeUid)
+      return 'loaded'
+    } catch (error) {
+      const backup = this.filePath.replace(/\.json$/, '') + `.corrupt-${this.options.now()}.json`
+      try {
+        fs.renameSync(this.filePath, backup)
+      } catch {
+        // If we can't move it aside, overwriting it is still better than refusing to start.
+      }
+      console.error(`[save] Could not read ${this.filePath}; backed it up to ${backup}.`, error)
+      this.data = createInitialSave(this.options.now(), this.options.makeUid)
+      this.dirty = true
+      this.flush()
+      return 'recovered-corrupt'
+    }
+  }
+
+  get(): Readonly<SaveData> {
+    return this.data
+  }
+
+  update<T>(mutator: (draft: SaveData) => T): T {
+    const draft = structuredClone(this.data)
+    const result = mutator(draft)
+    this.data = draft
+    this.dirty = true
+    this.scheduleWrite()
+    for (const listener of this.listeners) listener(this.data)
+    return result
+  }
+
+  /** Swap in a whole new save (dev "reset save"). */
+  replace(data: SaveData): void {
+    this.update((draft) => Object.assign(draft, structuredClone(data)))
+  }
+
+  subscribe(listener: (data: SaveData) => void): () => void {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
+
+  /** Writes pending changes to disk right now (used on quit). */
+  flush(): void {
+    if (this.writeTimer) {
+      clearTimeout(this.writeTimer)
+      this.writeTimer = null
+    }
+    if (!this.dirty) return
+    writeFileAtomic(this.filePath, JSON.stringify(this.data, null, 2))
+    this.dirty = false
+  }
+
+  private scheduleWrite(): void {
+    const delay = this.options.writeDelayMs ?? 300
+    if (delay <= 0) {
+      this.flush()
+      return
+    }
+    if (this.writeTimer) return
+    this.writeTimer = setTimeout(() => {
+      this.writeTimer = null
+      try {
+        this.flush()
+      } catch (error) {
+        console.error('[save] Failed to write save file', error)
+      }
+    }, delay)
+  }
+}
+
+/** Write to a temp file and rename over the target so a crash never leaves half a file. */
+export function writeFileAtomic(filePath: string, contents: string): void {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true })
+  const tmp = `${filePath}.tmp`
+  fs.writeFileSync(tmp, contents, 'utf8')
+  try {
+    fs.renameSync(tmp, filePath)
+  } catch {
+    // Windows can refuse the rename while another process (e.g. antivirus) has the file open.
+    fs.writeFileSync(filePath, contents, 'utf8')
+    fs.rmSync(tmp, { force: true })
+  }
+}
+
+// ---------------------------------------------------------------------------------------
+// Validation. Lenient on purpose: unknown or broken fields fall back to defaults instead of
+// throwing away the player's collection. Only unparseable or non-object data is "corrupt".
+// ---------------------------------------------------------------------------------------
+
+type Obj = Record<string, unknown>
+
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
+const num = (v: unknown, fallback: number): number =>
+  typeof v === 'number' && Number.isFinite(v) ? v : fallback
+const int = (v: unknown, fallback: number, min = 0, max = Number.MAX_SAFE_INTEGER): number =>
+  clamp(Math.round(num(v, fallback)), min, max)
+const str = (v: unknown): string | null => (typeof v === 'string' ? v : null)
+
+const OUTCOMES: SessionOutcome[] = ['completed', 'failed', 'gave-up', 'cancelled', 'interrupted']
+const ACTIVITIES: Activity[] = ['on', 'off', 'neutral']
+const ALERTS: Alert[] = ['none', 'warning', 'hurting']
+
+export function normalizeSave(raw: unknown, now: number, makeUid: UidFactory): SaveData {
+  if (!isObj(raw)) throw new Error('Save data is not an object')
+  if (raw.version !== undefined && raw.version !== 1) {
+    throw new Error(`Unsupported save version ${String(raw.version)}`)
+  }
+
+  const mons = (Array.isArray(raw.mons) ? raw.mons : [])
+    .map((m) => normalizeMon(m, now))
+    .filter((m): m is OwnedMon => m !== null)
+
+  const discovered = new Set(
+    (Array.isArray(raw.discovered) ? raw.discovered : []).filter(
+      (id): id is string => typeof id === 'string' && getSpecies(id) !== undefined
+    )
+  )
+  for (const mon of mons) discovered.add(mon.speciesId)
+
+  const save: SaveData = {
+    version: 1,
+    createdAt: num(raw.createdAt, now),
+    nuggets: int(raw.nuggets, 0),
+    mons,
+    partnerUid: str(raw.partnerUid),
+    discovered: [...discovered],
+    allowlist: (Array.isArray(raw.allowlist) ? raw.allowlist : [])
+      .map(normalizeAllowedApp)
+      .filter((a): a is AllowedApp => a !== null),
+    settings: normalizeSettings(raw.settings),
+    stats: normalizeStats(raw.stats),
+    history: (Array.isArray(raw.history) ? raw.history : [])
+      .map(normalizeRecord)
+      .filter((r): r is SessionRecord => r !== null)
+      .slice(0, BALANCE.historyLimit),
+    activeSession: normalizeSession(raw.activeSession)
+  }
+
+  ensurePartner(save, now, makeUid)
+  return save
+}
+
+function normalizeMon(raw: unknown, now: number): OwnedMon | null {
+  if (!isObj(raw)) return null
+  const uid = str(raw.uid)
+  const speciesId = str(raw.speciesId)
+  if (!uid || !speciesId || !getSpecies(speciesId)) return null
+  const maxHp = int(raw.maxHp, BALANCE.maxHp, 1)
+  const hp = int(raw.hp, maxHp, 0, maxHp)
+  let diedAt = raw.diedAt === null || raw.diedAt === undefined ? null : num(raw.diedAt, now)
+  if (hp <= 0 && diedAt === null) diedAt = now
+  const nickname = str(raw.nickname)?.trim().slice(0, MAX_NICKNAME_LENGTH) || null
+  return {
+    uid,
+    speciesId,
+    nickname,
+    hp,
+    maxHp,
+    obtainedAt: num(raw.obtainedAt, now),
+    sessionsCompleted: int(raw.sessionsCompleted, 0),
+    diedAt,
+    fate: diedAt === null ? null : normalizeFate(raw.fate)
+  }
+}
+
+function normalizeFate(raw: unknown): MonFate | null {
+  if (!isObj(raw)) return null
+  const outcome = raw.outcome as SessionOutcome
+  if (!OUTCOMES.includes(outcome)) return null
+  const app = str(raw.app)?.trim() || null
+  return { outcome, app }
+}
+
+function normalizeAllowedApp(raw: unknown): AllowedApp | null {
+  if (!isObj(raw)) return null
+  const key = str(raw.key)
+  if (!key) return null
+  const keywords = (Array.isArray(raw.keywords) ? raw.keywords : [])
+    .filter((k): k is string => typeof k === 'string')
+    .map((k) => k.trim().toLowerCase().slice(0, MAX_KEYWORD_LENGTH))
+    .filter(Boolean)
+    .slice(0, MAX_KEYWORDS)
+  return { key, name: str(raw.name) || key, path: str(raw.path), keywords }
+}
+
+function normalizeSettings(raw: unknown): Settings {
+  const s = isObj(raw) ? raw : {}
+  return {
+    focusMinutes: int(
+      s.focusMinutes,
+      DEFAULT_SETTINGS.focusMinutes,
+      BALANCE.minFocusMinutes,
+      BALANCE.maxFocusMinutes
+    ),
+    shortBreakMinutes: int(
+      s.shortBreakMinutes,
+      DEFAULT_SETTINGS.shortBreakMinutes,
+      BALANCE.minBreakMinutes,
+      BALANCE.maxBreakMinutes
+    ),
+    longBreakMinutes: int(
+      s.longBreakMinutes,
+      DEFAULT_SETTINGS.longBreakMinutes,
+      BALANCE.minBreakMinutes,
+      BALANCE.maxBreakMinutes
+    )
+  }
+}
+
+function normalizeStats(raw: unknown): Stats {
+  const s = isObj(raw) ? raw : {}
+  const base = emptyStats()
+  return {
+    totalFocusSeconds: num(s.totalFocusSeconds, base.totalFocusSeconds),
+    sessionsCompleted: int(s.sessionsCompleted, base.sessionsCompleted),
+    sessionsFailed: int(s.sessionsFailed, base.sessionsFailed),
+    sessionsAbandoned: int(s.sessionsAbandoned, base.sessionsAbandoned),
+    pulls: int(s.pulls, base.pulls),
+    nuggetsEarned: int(s.nuggetsEarned, base.nuggetsEarned),
+    completedSinceLongBreak: int(s.completedSinceLongBreak, base.completedSinceLongBreak)
+  }
+}
+
+function normalizeRecord(raw: unknown): SessionRecord | null {
+  if (!isObj(raw)) return null
+  const id = str(raw.id)
+  const outcome = raw.outcome as SessionOutcome
+  if (!id || !OUTCOMES.includes(outcome)) return null
+  return {
+    id,
+    startedAt: num(raw.startedAt, 0),
+    endedAt: num(raw.endedAt, 0),
+    plannedSeconds: num(raw.plannedSeconds, 0),
+    elapsedSeconds: num(raw.elapsedSeconds, 0),
+    focusedSeconds: num(raw.focusedSeconds, 0),
+    outcome,
+    nuggetsEarned: int(raw.nuggetsEarned, 0),
+    partnerUid: str(raw.partnerUid) ?? '',
+    speciesId: str(raw.speciesId) ?? 'nugget',
+    hpLost: int(raw.hpLost, 0)
+  }
+}
+
+function normalizeSession(raw: unknown): SessionState | null {
+  if (!isObj(raw)) return null
+  const id = str(raw.id)
+  const partnerUid = str(raw.partnerUid)
+  const plannedSeconds = num(raw.plannedSeconds, 0)
+  if (!id || !partnerUid || plannedSeconds <= 0) return null
+  return {
+    id,
+    startedAt: num(raw.startedAt, 0),
+    plannedSeconds,
+    elapsedSeconds: num(raw.elapsedSeconds, 0),
+    focusedSeconds: num(raw.focusedSeconds, 0),
+    offTaskSeconds: num(raw.offTaskSeconds, 0),
+    suspicion: num(raw.suspicion, 0),
+    hurtSeconds: num(raw.hurtSeconds, 0),
+    partnerUid,
+    partnerHp: num(raw.partnerHp, BALANCE.maxHp),
+    hpLost: num(raw.hpLost, 0),
+    warned: raw.warned === true,
+    activity: ACTIVITIES.includes(raw.activity as Activity)
+      ? (raw.activity as Activity)
+      : 'neutral',
+    alert: ALERTS.includes(raw.alert as Alert) ? (raw.alert as Alert) : 'none'
+  }
+}

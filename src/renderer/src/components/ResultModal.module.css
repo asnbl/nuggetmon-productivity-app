@@ -1,0 +1,212 @@
+.title {
+  margin: 14px 0 6px;
+  font-size: 26px;
+}
+
+.earned {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0 4px;
+  animation: grow 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) 0.15s both;
+}
+
+.breakdown {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.breakdown li + li {
+  margin-top: 2px;
+}
+
+.missed {
+  color: var(--loss);
+}
+
+/* The partner talks first; the system summary follows. */
+.speech {
+  composes: px1 from global;
+  --px-fill: var(--white);
+  position: relative;
+  max-width: 320px;
+  margin-top: 18px;
+  padding: 8px 14px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.speech::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: calc(50% - 9px);
+  width: 3px;
+  height: 3px;
+  background: var(--white);
+  box-shadow: var(--tail-cells);
+}
+
+.speaker {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.losses {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--loss);
+  font-weight: 600;
+}
+
+.losses li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hpLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: min(260px, 100%);
+  margin-top: 14px;
+  text-align: left;
+}
+
+.gone {
+  margin-bottom: 6px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* The plaque the partner will have in the Memorial: a headstone with a stepped top. */
+.plaque {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: min(240px, 100%);
+  margin-top: 24px;
+  padding: 6px 16px 14px;
+  background: var(--card);
+  box-shadow:
+    0 -16px 0 -8px var(--card),
+    0 -40px 0 -24px var(--card),
+    0 -80px 0 -56px var(--card);
+}
+
+.plaque > :first-child {
+  margin-bottom: 6px;
+}
+
+.plaqueName {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.epitaph {
+  align-self: stretch;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.plaqueMeta {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.farewell {
+  max-width: 340px;
+  margin-top: 8px;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* A little burst of nugget-coloured squares behind the portrait. */
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--coin) 0 0) 18% 22% / 9px 9px no-repeat,
+    linear-gradient(var(--anger) 0 0) 82% 18% / 6px 6px no-repeat,
+    linear-gradient(var(--rarity-rare) 0 0) 70% 36% / 6px 6px no-repeat,
+    linear-gradient(var(--header) 0 0) 28% 40% / 6px 6px no-repeat,
+    linear-gradient(var(--coin) 0 0) 88% 44% / 6px 6px no-repeat,
+    linear-gradient(var(--hp-high) 0 0) 12% 50% / 6px 6px no-repeat;
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes grow {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+/* In a short window the whole summary still fits without scrolling. */
+@media (max-height: 760px) {
+  .title {
+    margin-top: 10px;
+  }
+
+  .hpLeft {
+    margin-top: 10px;
+  }
+
+  .actions {
+    margin-top: 16px;
+  }
+}
+
+/* The smallest window: tighter still, with smaller portraits (see ResultModal.tsx). */
+@media (max-height: 640px) {
+  .speech {
+    margin-top: 10px;
+  }
+
+  .title,
+  .hpLeft {
+    margin-top: 6px;
+  }
+
+  .plaque {
+    margin-top: 12px;
+  }
+
+  .actions {
+    margin-top: 10px;
+  }
+}

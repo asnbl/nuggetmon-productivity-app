@@ -1,0 +1,180 @@
+.portrait {
+  composes: px1 from global;
+  --px-edge: color-mix(in srgb, var(--rarity) 45%, var(--white));
+  --px-fill: color-mix(in srgb, var(--rarity) 16%, var(--white));
+  position: relative;
+  display: grid;
+  /* A definite track, so tall art is sized against the frame rather than stretching it. */
+  grid-template: 100% / 100%;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.portrait {
+  /* How far shadows and outlines reach: 3px for painted art, one art pixel for pixel art. */
+  --o: 3px;
+}
+
+.portrait img {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+  filter: drop-shadow(0 var(--o) 0 color-mix(in srgb, var(--ink) 18%, transparent));
+}
+
+.happy img {
+  animation: bob 2.4s ease-in-out infinite;
+}
+
+.worried img {
+  animation: peek 1.6s ease-in-out infinite;
+}
+
+/* A hard red outline traced round the art. */
+.hurt img {
+  animation: shake 0.45s linear infinite;
+  filter: drop-shadow(var(--o) 0 0 var(--anger)) drop-shadow(calc(var(--o) * -1) 0 0 var(--anger))
+    drop-shadow(0 var(--o) 0 var(--anger)) drop-shadow(0 calc(var(--o) * -1) 0 var(--anger));
+}
+
+.sleeping img {
+  animation: breathe 3.6s ease-in-out infinite;
+  filter: saturate(0.85) drop-shadow(0 var(--o) 0 color-mix(in srgb, var(--ink) 18%, transparent));
+}
+
+/* A couple of drifting z's while napping on a break. */
+.sleeping::after {
+  content: 'z z';
+  position: absolute;
+  top: 4%;
+  right: 2%;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--ink-soft);
+  animation: drift 3.6s ease-in-out infinite;
+}
+
+.gone img {
+  filter: grayscale(1) opacity(0.6);
+}
+
+/* Pixel art (Nugget), at the whole-number zoom --k: it moves in whole art pixels and never
+   rotates or squashes, so its pixels stay square. */
+.pixel {
+  --o: var(--k);
+}
+
+.pixel img {
+  width: calc(var(--k) * 32);
+  height: calc(var(--k) * 32);
+  image-rendering: pixelated;
+}
+
+.pixel.happy img {
+  animation: pixel-bob 1.2s steps(1, end) infinite;
+}
+
+.pixel.worried img {
+  animation: pixel-peek 1.6s steps(1, end) infinite;
+}
+
+.pixel.hurt img {
+  animation: pixel-shake 0.4s steps(1, end) infinite;
+}
+
+.pixel.sleeping img {
+  animation: pixel-breathe 3.6s steps(1, end) infinite;
+}
+
+@keyframes pixel-bob {
+  50% {
+    transform: translateY(calc(var(--k) * -1));
+  }
+}
+
+@keyframes pixel-peek {
+  30% {
+    transform: translateX(calc(var(--k) * -1));
+  }
+  60% {
+    transform: translateX(var(--k));
+  }
+}
+
+@keyframes pixel-shake {
+  25% {
+    transform: translateX(calc(var(--k) * -1));
+  }
+  50% {
+    transform: none;
+  }
+  75% {
+    transform: translateX(var(--k));
+  }
+}
+
+@keyframes pixel-breathe {
+  50% {
+    transform: translateY(var(--k));
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04, 0.97);
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translate(4px, -8px);
+    opacity: 1;
+  }
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6%);
+  }
+}
+
+@keyframes peek {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(-8deg) translateX(-3%);
+  }
+  60% {
+    transform: rotate(6deg) translateX(3%);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5%) rotate(-3deg);
+  }
+  75% {
+    transform: translateX(5%) rotate(3deg);
+  }
+}

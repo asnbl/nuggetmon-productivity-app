@@ -1,0 +1,457 @@
+/* Palette carried over from the original hackathon design. */
+:root {
+  --bg: #c3b1c8;
+  --bg-deep: #b5a0bb;
+  --header: #8f629f;
+  --header-dark: #6f4a7e;
+  --ink: #380606;
+  /* Both stay at or above 4.5:1 on --card for small text. */
+  --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent);
+  --ink-faint: color-mix(in srgb, var(--ink) 62%, transparent);
+  --card: #f8ece1;
+  --card-2: #f0e6dd;
+  --card-line: #e2d0c1;
+  --white: #fffaf6;
+
+  --anger: #e96854;
+  /* Text-safe red for losses (--anger is for fills and borders). */
+  --loss: #a83c2a;
+  --red: #f04040;
+  --red-dark: #b72a2a;
+  --coin: #f5c443;
+  --coin-dark: #c9971c;
+  --ok: #4f9a5a;
+  --ok-strong: #3d7d47;
+  --ok-soft: #dcefd9;
+  --warn: #e39b2d;
+  --warn-soft: #fbe8c8;
+  --danger-soft: #fbd9d3;
+
+  --hp-high: #5fb36b;
+  --hp-mid: #f0b43c;
+  --hp-low: #e96854;
+
+  --rarity-common: #8d99a6;
+  --rarity-rare: #3f86e0;
+  --rarity-epic: #9a4fd1;
+  --rarity-legendary: #f0a316;
+
+  --break: #3a7fb8;
+  --break-strong: #2f6a9c;
+
+  /* The hard shadow under panels: the page's lilac, a few shades down. */
+  --drop: #a68dae;
+
+  --font-display: 'Chivo Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: var(--font-display);
+
+  /* A speech-bubble tail pointing up, drawn one 3px cell at a time. Put it on a 3px white
+     pseudo-element sitting on the bubble's frame row; turn it to point another way. */
+  --tail-cells:
+    3px 0 var(--white), 6px 0 var(--white), 9px 0 var(--white), 12px 0 var(--white),
+    15px 0 var(--white), 3px -3px var(--white), 6px -3px var(--white), 9px -3px var(--white),
+    12px -3px var(--white), 6px -6px var(--white), 9px -6px var(--white), 0 -3px var(--ink),
+    15px -3px var(--ink), 3px -6px var(--ink), 12px -6px var(--ink), 6px -9px var(--ink),
+    9px -9px var(--ink);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  margin: 0;
+  line-height: 1.15;
+}
+
+h2 {
+  font-size: 22px;
+}
+
+h3 {
+  font-size: 17px;
+}
+
+p {
+  margin: 0;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+input {
+  user-select: text;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--header) 40%, var(--white));
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--header);
+  outline-offset: 2px;
+}
+
+/* ---------- Stepped corners ----------
+   Every box in the app has its corners notched in steps of --px-u. The frame is drawn
+   outside the box with hard shadows (so nothing is clipped and layout is unchanged), and a
+   square of the frame colour fills each inner corner so the frame follows the step.
+   .px1 steps once, .px2 twice. Components only set the variables. */
+
+@property --px-u {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 3px;
+}
+
+@property --px-edge {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --px-fill {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --px-corner {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --px-drop {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --px-dx {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --px-dy {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* An optional extra background layer drawn over the fill (a check mark, say). */
+@property --px-art {
+  syntax: '*';
+  inherits: false;
+}
+
+:where(.px1, .px2, .card, .btn, .chip, .input, kbd, input[type='checkbox']) {
+  --px-edge: var(--ink);
+  --px-fill: var(--card);
+  --px-corner: var(--px-edge);
+  background:
+    var(--px-art, none),
+    linear-gradient(var(--px-corner) 0 0) top left / var(--px-u) var(--px-u) no-repeat,
+    linear-gradient(var(--px-corner) 0 0) top right / var(--px-u) var(--px-u) no-repeat,
+    linear-gradient(var(--px-corner) 0 0) bottom left / var(--px-u) var(--px-u) no-repeat,
+    linear-gradient(var(--px-corner) 0 0) bottom right / var(--px-u) var(--px-u) no-repeat,
+    var(--px-fill);
+  box-shadow:
+    0 calc(-1 * var(--px-u)) var(--px-edge),
+    0 var(--px-u) var(--px-edge),
+    calc(-1 * var(--px-u)) 0 var(--px-edge),
+    var(--px-u) 0 var(--px-edge),
+    var(--px-dx) calc(var(--px-dy) - var(--px-u)) var(--px-drop),
+    var(--px-dx) calc(var(--px-dy) + var(--px-u)) var(--px-drop),
+    calc(var(--px-dx) - var(--px-u)) var(--px-dy) var(--px-drop),
+    calc(var(--px-dx) + var(--px-u)) var(--px-dy) var(--px-drop);
+}
+
+:where(.px2, .card) {
+  box-shadow:
+    0 calc(-2 * var(--px-u)) 0 calc(-1 * var(--px-u)) var(--px-edge),
+    0 calc(2 * var(--px-u)) 0 calc(-1 * var(--px-u)) var(--px-edge),
+    calc(-2 * var(--px-u)) 0 0 calc(-1 * var(--px-u)) var(--px-edge),
+    calc(2 * var(--px-u)) 0 0 calc(-1 * var(--px-u)) var(--px-edge),
+    var(--px-dx) var(--px-dy) var(--px-drop),
+    var(--px-dx) calc(var(--px-dy) + 2 * var(--px-u)) 0 calc(-1 * var(--px-u)) var(--px-drop),
+    calc(var(--px-dx) + 2 * var(--px-u)) var(--px-dy) 0 calc(-1 * var(--px-u)) var(--px-drop),
+    var(--px-dx) calc(var(--px-dy) - 2 * var(--px-u)) 0 calc(-1 * var(--px-u)) var(--px-drop),
+    calc(var(--px-dx) - 2 * var(--px-u)) var(--px-dy) 0 calc(-1 * var(--px-u)) var(--px-drop);
+}
+
+/* A notched fill with no frame: the edge is the fill, and the inner corners stay clear so a
+   see-through fill isn't doubled there. */
+:where(.px-flat, .chip) {
+  --px-edge: var(--px-fill);
+  --px-corner: transparent;
+}
+
+/* Clear of the frame, so the ring never sits on it. */
+:where(.px1, .px2, .card, .btn, .chip, .input, kbd, input[type='checkbox']):focus-visible {
+  outline-offset: calc(var(--px-u) + 3px);
+}
+
+/* ---------- Reusable building blocks ---------- */
+
+.card {
+  --px-dx: 6px;
+  --px-dy: 6px;
+  --px-drop: var(--drop);
+  padding: 24px;
+}
+
+.muted {
+  color: var(--ink-soft);
+}
+
+.faint {
+  color: var(--ink-faint);
+}
+
+.small {
+  font-size: 13px;
+}
+
+.btn {
+  --px-fill: var(--white);
+  --px-drop: var(--ink);
+  --px-dy: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    transform 0.08s ease,
+    --px-dy 0.08s ease,
+    --px-fill 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  --px-dy: 4px;
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  --px-dy: 1px;
+  transform: translateY(2px);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.btn-primary {
+  --px-fill: var(--coin);
+}
+
+.btn-primary:hover:not(:disabled) {
+  --px-fill: #f8cf5f;
+}
+
+.btn-danger {
+  --px-fill: var(--danger-soft);
+}
+
+.btn-quiet {
+  --px-fill: transparent;
+  --px-edge: transparent;
+  --px-corner: transparent;
+  --px-drop: transparent;
+  color: var(--ink-soft);
+}
+
+.btn-quiet:hover:not(:disabled) {
+  --px-fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  --px-edge: color-mix(in srgb, var(--ink) 6%, transparent);
+  transform: none;
+}
+
+.btn-small {
+  --px-dy: 2px;
+  padding: 5px 12px;
+  font-size: 13px;
+}
+
+.btn-big {
+  padding: 14px 34px;
+  font-size: 20px;
+  letter-spacing: 0.03em;
+}
+
+.chip {
+  --px-u: 2px;
+  --px-fill: var(--card-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.rarity-common {
+  --rarity: var(--rarity-common);
+  --rarity-on: var(--ink);
+}
+.rarity-rare {
+  --rarity: var(--rarity-rare);
+  --rarity-on: var(--ink);
+}
+.rarity-epic {
+  --rarity: var(--rarity-epic);
+  --rarity-on: var(--white);
+}
+.rarity-legendary {
+  --rarity: var(--rarity-legendary);
+  --rarity-on: var(--ink);
+}
+
+kbd {
+  --px-u: 2px;
+  --px-edge: var(--card-line);
+  --px-fill: var(--white);
+  --px-drop: var(--card-line);
+  --px-dy: 2px;
+  padding: 0 6px;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.input {
+  --px-edge: var(--card-line);
+  --px-fill: var(--white);
+  border: none;
+  padding: 7px 10px;
+  outline: none;
+  transition: --px-edge 0.15s ease;
+}
+
+.input:focus {
+  --px-edge: var(--header);
+}
+
+/* Chromium's default placeholder grey is just under 4.5:1 on the cream fields. */
+.input::placeholder {
+  color: var(--ink-faint);
+  opacity: 1;
+}
+
+input[type='checkbox'] {
+  --px-u: 2px;
+  --px-fill: var(--white);
+  appearance: none;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 2px;
+  cursor: pointer;
+}
+
+input[type='checkbox']:checked {
+  --px-fill: var(--ok);
+  --px-edge: var(--ok-strong);
+  --px-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 6' shape-rendering='crispEdges'%3E%3Cpath fill='%23fffaf6' d='M0 2h1v2H0zM1 3h1v2H1zM2 4h1v2H2zM3 3h1v2H3zM4 2h1v2H4zM5 1h1v2H5z'/%3E%3C/svg%3E")
+    center / 12px 12px no-repeat;
+}
+
+/* A meter drawn as a row of blocks, one per real unit: a hit of HP, a second, a species.
+   The blocks come from <Blocks>; each is its own box, so every gap lands on a whole pixel. */
+:where(.blocks) {
+  --block-gap: 2px;
+  display: flex;
+  gap: var(--block-gap);
+}
+
+:where(.blocks) > * {
+  flex: 1 1 0;
+  min-width: 0;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  transition: background-color 0.3s ease;
+}
+
+.scroll {
+  overflow-y: auto;
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  background: color-mix(in srgb, var(--ink) 28%, transparent) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}

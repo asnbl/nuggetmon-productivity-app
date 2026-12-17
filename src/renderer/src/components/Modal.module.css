@@ -1,0 +1,83 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--ink) 35%, transparent);
+  animation: fade 0.18s ease-out;
+}
+
+.dialog {
+  composes: px2 from global;
+  --px-drop: var(--ink);
+  --px-dx: 8px;
+  --px-dy: 8px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(460px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 28px;
+  text-align: center;
+  animation: pop 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+/* A death: no pop. The room dims slowly and the card settles in, the colour of stone. */
+.solemnBackdrop {
+  background: rgba(40, 22, 36, 0.55);
+  animation-duration: 0.9s;
+}
+
+.solemn {
+  --px-fill: color-mix(in srgb, var(--card) 72%, var(--bg));
+  --px-edge: color-mix(in srgb, var(--ink) 55%, var(--bg));
+  --px-drop: transparent;
+  animation: settle 0.9s ease-out;
+}
+
+/* The dialog only takes focus as a fallback target; it isn't a control. */
+.dialog:focus {
+  outline: none;
+}
+
+@media (max-height: 760px) {
+  .dialog {
+    padding-block: 22px;
+  }
+}
+
+/* The smallest window: less room around dialogs, so what's in them still fits. */
+@media (max-height: 640px) {
+  .backdrop {
+    padding-block: 12px;
+  }
+
+  .dialog {
+    max-height: calc(100vh - 24px);
+    padding-block: 16px;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85) translateY(12px);
+  }
+}
