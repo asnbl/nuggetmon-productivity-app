@@ -5,7 +5,7 @@ import type { OverlayView } from '@shared/types'
 import { formatClock } from '@shared/util'
 import { Blocks } from '../components/Blocks'
 import { HpBar } from '../components/HpBar'
-import { UI, monImage } from '../lib/assets'
+import { UI, isPixelArt, monImage } from '../lib/assets'
 import { cx } from '../lib/game'
 import styles from './Overlay.module.css'
 
@@ -70,7 +70,12 @@ export function Overlay(): React.JSX.Element | null {
           </div>
         </div>
       )}
-      <img className={styles.mon} src={monImage(view.speciesId)} alt="" draggable={false} />
+      <img
+        className={cx(styles.mon, isPixelArt(view.speciesId) && styles.pixel)}
+        src={monImage(view.speciesId)}
+        alt=""
+        draggable={false}
+      />
     </div>
   )
 }

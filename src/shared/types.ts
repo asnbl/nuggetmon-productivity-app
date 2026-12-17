@@ -6,6 +6,8 @@ export interface Species {
   rarity: Rarity
   /** Path relative to the renderer root, e.g. `nuggetmon/kirby.png`. */
   image: string
+  /** Drawn as pixel art on a 32×32 grid, so it's shown at whole-number zoom, never smoothed. */
+  pixel?: true
 }
 
 /** One Nuggetmon the player owns. Duplicates of a species are separate instances. */

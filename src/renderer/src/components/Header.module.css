@@ -14,13 +14,15 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 0;
+  padding: 8px 0;
   align-self: center;
 }
 
+/* Nugget's sprite at 2×. */
 .logo {
-  height: 52px;
-  width: auto;
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
 }
 
 .title {

@@ -127,7 +127,7 @@
   max-width: 150px;
   object-fit: contain;
   transform-origin: 50% 100%;
-  filter: drop-shadow(0 4px 3px rgba(56, 6, 6, 0.25));
+  filter: drop-shadow(0 3px 0 rgba(56, 6, 6, 0.25));
 }
 
 .warning .mon {
@@ -148,16 +148,59 @@
   animation: alarm 0.9s ease-in-out infinite;
 }
 
+/* A hard red outline traced round the art. */
 .hurting .mon {
   margin-left: -40px;
   animation: shake 0.4s linear infinite;
-  filter: drop-shadow(0 0 10px rgba(233, 104, 84, 0.9));
+  filter: drop-shadow(3px 0 0 var(--anger)) drop-shadow(-3px 0 0 var(--anger))
+    drop-shadow(0 3px 0 var(--anger)) drop-shadow(0 -3px 0 var(--anger));
 }
 
 .died .mon {
   margin-left: -40px;
   filter: grayscale(1);
   animation: depart 4.5s ease-in forwards;
+}
+
+/* Pixel art (Nugget) at 3×: it moves in whole art pixels and never rotates. */
+.card .pixel {
+  width: 96px;
+  height: 96px;
+  margin-left: -48px;
+  image-rendering: pixelated;
+}
+
+.warning .pixel {
+  animation: pixel-peek 1.4s steps(1, end) infinite;
+}
+
+.hurting .pixel {
+  animation: pixel-shake 0.4s steps(1, end) infinite;
+}
+
+.died .pixel {
+  animation: depart 4.5s steps(20, end) forwards;
+}
+
+@keyframes pixel-peek {
+  35% {
+    transform: translateX(-3px);
+  }
+  65% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes pixel-shake {
+  25% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: none;
+  }
+  75% {
+    transform: translateX(3px);
+  }
 }
 
 @keyframes enter {

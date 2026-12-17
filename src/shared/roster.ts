@@ -1,15 +1,22 @@
 import type { Rarity, Species } from './types'
 
-const species = (id: string, name: string, rarity: Rarity): Species => ({
+const species = (
+  id: string,
+  name: string,
+  rarity: Rarity,
+  extra?: Pick<Species, 'pixel'>
+): Species => ({
   id,
   name,
   rarity,
-  image: `nuggetmon/${id}.png`
+  image: `nuggetmon/${id}.png`,
+  ...extra
 })
 
 /** Every Nuggetmon that can be pulled, in Nuggetdex order. Images live in src/renderer/public/nuggetmon. */
 export const ROSTER: readonly Species[] = [
-  species('nugget', 'Nugget', 'common'),
+  // The mascot, and the only Nuggetmon drawn as pixel art.
+  species('nugget', 'Nugget', 'common', { pixel: true }),
   species('kai', 'Kai', 'epic'),
   species('chill-guy', 'Chill Guy', 'epic'),
   species('kirby', 'Kirby', 'epic'),
