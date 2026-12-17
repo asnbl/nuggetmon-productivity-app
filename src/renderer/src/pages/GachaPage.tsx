@@ -7,6 +7,7 @@ import { Blocks } from '../components/Blocks'
 import { Coins } from '../components/Coins'
 import { Modal } from '../components/Modal'
 import { MonPortrait } from '../components/MonPortrait'
+import { raysImage } from '../lib/assets'
 import { cx, rarityOf, speciesName } from '../lib/game'
 import { STAGING, shakeMs } from '../lib/capsuleStaging'
 import { act } from '../lib/toast'
@@ -241,6 +242,18 @@ function bestPullIndex(results: PullResult[]): number | null {
   return best
 }
 
+/** Pixel rays behind a reveal, in the colour of its rarity. */
+function Rays({ rarity }: { rarity: Rarity }): React.JSX.Element {
+  return (
+    <div
+      className={styles.rays}
+      data-rarity={rarity}
+      style={{ backgroundImage: `url(${raysImage(rarity)})` }}
+      aria-hidden="true"
+    />
+  )
+}
+
 function DexTick({ before, gained }: { before: number; gained: number }): React.JSX.Element {
   return (
     <p className={styles.dexTick} data-testid="dex-tick">
@@ -281,11 +294,7 @@ function Reveal({
       className={styles.reveal}
       testId="reveal"
     >
-      <div
-        className={cx(styles.rays, `rarity-${rarity}`)}
-        data-rarity={rarity}
-        aria-hidden="true"
-      />
+      <Rays rarity={rarity} />
       <div className={styles.revealBody}>
         <span className={cx('chip', styles.rarityChip, `rarity-${rarity}`)}>
           {RARITY_LABEL[rarity]}
@@ -369,11 +378,7 @@ function MultiReveal({
       className={styles.multiReveal}
       testId="reveal"
     >
-      <div
-        className={cx(styles.rays, `rarity-${rarity}`)}
-        data-rarity={rarity}
-        aria-hidden="true"
-      />
+      <Rays rarity={rarity} />
       <div className={styles.revealBody}>
         <h2>{results.length} capsules opened</h2>
         {gained > 0 ? (

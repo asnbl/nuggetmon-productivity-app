@@ -44,6 +44,28 @@ const BUTTON_CLASSES = {
   s: styles.buttonShade
 }
 
+/** The burst of light as a capsule opens, 16×16 pixels: a white core inside a capsule-coloured ring. */
+const BURST = [
+  '.......ll.......',
+  '................',
+  '..l....cc....l..',
+  '.....cccccc.....',
+  '....c..ll..c....',
+  '...c.llllll.c...',
+  '...c.lwwwwl.c...',
+  'l.ccllwwwwllcc.l',
+  'l.ccllwwwwllcc.l',
+  '...c.lwwwwl.c...',
+  '...c.llllll.c...',
+  '....c..ll..c....',
+  '.....cccccc.....',
+  '..l....cc....l..',
+  '................',
+  '.......ll.......'
+] as const
+
+const BURST_CLASSES = { w: styles.burstCore, l: styles.burstLight, c: styles.burstRing }
+
 /** The capsule machine art: PULL button on its base, shake → drop → open animation. */
 export function CapsuleMachine({
   phase,
@@ -138,7 +160,9 @@ export function CapsuleMachine({
             <CapsuleArt />
           </button>
         )}
-        {phase === 'opening' && <span className={styles.flash} aria-hidden="true" />}
+        {phase === 'opening' && (
+          <PixelSprite rows={BURST} classes={BURST_CLASSES} className={styles.flash} />
+        )}
         {phase === 'dropped' && <span className={styles.hint}>Click the capsule to open it!</span>}
         {phase === 'idle' && children && <div className={styles.trayNote}>{children}</div>}
       </div>

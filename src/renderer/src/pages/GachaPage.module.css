@@ -100,37 +100,28 @@
   width: min(680px, 100%);
 }
 
-/* Rays behind the reveal: stronger, faster and wider the rarer the pull. */
+/* Rays behind the reveal, centred on the portrait: pixel art at 4×, stronger and wider the rarer
+   the pull (that's drawn into each rarity's sheet). They turn by stepping through four frames, a
+   quarter of the gap between rays each; rarer pulls turn faster. */
 .rays {
-  --ray-strength: 24%;
-  --ray-reach: 45%;
-  --ray-speed: 16s;
+  --ray-speed: 1.07s;
   position: absolute;
-  inset: -50%;
-  background: repeating-conic-gradient(
-    from 0deg,
-    color-mix(in srgb, var(--rarity) var(--ray-strength), transparent) 0deg 12deg,
-    transparent 12deg 24deg
-  );
-  animation: spin var(--ray-speed) linear infinite;
-  mask-image: radial-gradient(circle at 50% 42%, black 0%, transparent var(--ray-reach));
-}
-
-.rays[data-rarity='rare'] {
-  --ray-strength: 32%;
-  --ray-reach: 52%;
+  left: 50%;
+  top: 34%;
+  width: 832px;
+  height: 832px;
+  margin: -416px 0 0 -416px;
+  background-size: 3328px 832px;
+  image-rendering: pixelated;
+  animation: rays var(--ray-speed) steps(4, end) infinite;
 }
 
 .rays[data-rarity='epic'] {
-  --ray-strength: 42%;
-  --ray-reach: 60%;
-  --ray-speed: 11s;
+  --ray-speed: 0.73s;
 }
 
 .rays[data-rarity='legendary'] {
-  --ray-strength: 58%;
-  --ray-reach: 72%;
-  --ray-speed: 8s;
+  --ray-speed: 0.53s;
 }
 
 .revealBody {
@@ -293,9 +284,9 @@
   margin-top: 10px;
 }
 
-@keyframes spin {
+@keyframes rays {
   to {
-    transform: rotate(360deg);
+    background-position: -3328px 0;
   }
 }
 
