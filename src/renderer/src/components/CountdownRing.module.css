@@ -3,10 +3,14 @@
   flex-shrink: 0;
 }
 
-.progress {
-  transition:
-    stroke-dashoffset 0.9s linear,
-    stroke 0.4s ease;
+.block {
+  shape-rendering: crispEdges;
+  transition: fill 0.4s ease;
+}
+
+/* The block that's running out right now. */
+.next {
+  animation: blink 1s steps(2, jump-none) infinite;
 }
 
 .center {
@@ -18,4 +22,10 @@
   justify-content: center;
   text-align: center;
   gap: 2px;
+}
+
+@keyframes blink {
+  to {
+    opacity: 0.35;
+  }
 }

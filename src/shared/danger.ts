@@ -1,6 +1,5 @@
 import { BALANCE } from './balance'
 import type { SessionState } from './types'
-import { clamp } from './util'
 
 /*
  * How close the partner is to getting hurt, for countdowns in the main window and the
@@ -31,8 +30,8 @@ export interface DangerCountdown {
   /** `hurt`: HP loss starts when it runs out. `hit`: the next hit lands. */
   kind: 'hurt' | 'hit'
   seconds: number
-  /** How full the draining bar is, 1 → 0. */
-  ratio: number
+  /** The draining bar's full length in seconds; it is drawn one block per second. */
+  blocks: number
 }
 
 /**
@@ -46,11 +45,11 @@ export function dangerCountdown(t: {
 }): DangerCountdown | null {
   if (t.secondsToNextHit !== null) {
     const seconds = t.secondsToNextHit
-    return { kind: 'hit', seconds, ratio: clamp(seconds / BALANCE.secondsPerHit, 0, 1) }
+    return { kind: 'hit', seconds, blocks: BALANCE.secondsPerHit }
   }
   if (t.secondsToHurt !== null) {
     const seconds = t.secondsToHurt
-    return { kind: 'hurt', seconds, ratio: clamp(seconds / BALANCE.suspicionHurtAt, 0, 1) }
+    return { kind: 'hurt', seconds, blocks: BALANCE.suspicionHurtAt }
   }
   return null
 }

@@ -3,6 +3,7 @@ import { BALANCE } from '@shared/balance'
 import { RARITY_LABEL, RARITY_ORDER, ROSTER, speciesOfRarity } from '@shared/roster'
 import type { GameView, PullResult, Rarity } from '@shared/types'
 import { CapsuleMachine, type MachinePhase } from '../components/CapsuleMachine'
+import { Blocks } from '../components/Blocks'
 import { Coins } from '../components/Coins'
 import { Modal } from '../components/Modal'
 import { MonPortrait } from '../components/MonPortrait'
@@ -183,10 +184,7 @@ export function GachaPage({ view }: { view: GameView }): React.JSX.Element {
             </strong>
           </div>
           <div className={styles.dexTrack}>
-            <div
-              className={styles.dexFill}
-              style={{ width: `${(dex.length / ROSTER.length) * 100}%` }}
-            />
+            <Blocks count={ROSTER.length} lit={dex.length} on={styles.dexOn} />
           </div>
         </div>
       </aside>

@@ -76,19 +76,15 @@
   font-weight: 600;
 }
 
+/* One block per species. */
 .dexTrack {
+  composes: blocks from global;
+  --block-gap: 1px;
   height: 12px;
-  border-radius: 999px;
-  background: var(--white);
-  box-shadow: inset 0 0 0 1.5px rgba(56, 6, 6, 0.12);
-  overflow: hidden;
 }
 
-.dexFill {
-  height: 100%;
+.dexOn {
   background: var(--header);
-  border-radius: inherit;
-  transition: width 0.5s ease;
 }
 
 /* ---------- Reveal ---------- */

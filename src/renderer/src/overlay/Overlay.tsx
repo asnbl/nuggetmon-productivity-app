@@ -3,6 +3,7 @@ import { BALANCE } from '@shared/balance'
 import { dangerCountdown } from '@shared/danger'
 import type { OverlayView } from '@shared/types'
 import { formatClock } from '@shared/util'
+import { Blocks } from '../components/Blocks'
 import { HpBar } from '../components/HpBar'
 import { UI, monImage } from '../lib/assets'
 import { cx } from '../lib/game'
@@ -61,7 +62,11 @@ export function Overlay(): React.JSX.Element | null {
             {countdownLabel} <strong>{formatClock(countdown.seconds)}</strong>
           </span>
           <div className={styles.timerTrack}>
-            <div className={styles.timerFill} style={{ width: `${countdown.ratio * 100}%` }} />
+            <Blocks
+              count={countdown.blocks}
+              lit={Math.ceil(countdown.seconds)}
+              on={styles.timerOn}
+            />
           </div>
         </div>
       )}

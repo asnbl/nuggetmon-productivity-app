@@ -1,4 +1,6 @@
+import { BALANCE } from '@shared/balance'
 import { cx } from '../lib/game'
+import { Blocks } from './Blocks'
 import styles from './HpBar.module.css'
 
 export function HpBar({
@@ -15,6 +17,10 @@ export function HpBar({
 }): React.JSX.Element {
   const ratio = maxHp > 0 ? Math.max(0, Math.min(1, hp / maxHp)) : 0
   const tone = ratio > 0.5 ? styles.high : ratio > 0.25 ? styles.mid : styles.low
+  // One block per hit of damage, so a hit always takes exactly one block. Any HP left lights
+  // a block; the epsilon stops float error (0.95 * 20 = 19.000…04) lighting an extra one.
+  const blocks = Math.max(1, Math.round(maxHp / BALANCE.damagePerHit))
+  const lit = Math.ceil(ratio * blocks - 1e-9)
   return (
     <div className={cx(styles.wrap, styles[size])}>
       <span className={styles.label}>
@@ -28,7 +34,7 @@ export function HpBar({
         aria-valuemax={maxHp}
         aria-valuenow={Math.ceil(hp)}
       >
-        <div className={cx(styles.fill, tone)} style={{ width: `${ratio * 100}%` }} />
+        <Blocks count={blocks} lit={lit} on={tone} />
       </div>
     </div>
   )

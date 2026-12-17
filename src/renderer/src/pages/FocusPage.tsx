@@ -11,6 +11,7 @@ import { findMon, isAlive, monName } from '@shared/mons'
 import type { BreakKind, GameView, LiveBreak, LiveSession, OwnedMon, Settings } from '@shared/types'
 import { formatClock, formatDuration } from '@shared/util'
 import { AppPicker } from '../components/AppPicker'
+import { Blocks } from '../components/Blocks'
 import { Coins } from '../components/Coins'
 import { CountdownRing } from '../components/CountdownRing'
 import { HpBar } from '../components/HpBar'
@@ -490,17 +491,16 @@ function RunningSession({
     ? {
         label: danger.kind === 'hit' ? `Next −${BALANCE.damagePerHit} HP in` : 'HP loss in',
         seconds: danger.seconds,
-        ratio: danger.ratio
+        blocks: danger.blocks
       }
     : lingering
       ? {
           label: 'Calm again in',
           seconds: toCalm,
-          ratio: calmFrom > 0 ? Math.min(1, toCalm / calmFrom) : 0
+          blocks: Math.max(1, Math.ceil(calmFrom))
         }
       : null
 
-  const suspicionRatio = Math.min(1, session.suspicion / BALANCE.suspicionHurtAt)
   const suspicionOver = Math.ceil(session.suspicion - BALANCE.suspicionHurtAt)
   const suspicionLevel =
     session.suspicion <= 0
@@ -548,9 +548,11 @@ function RunningSession({
                   {countdown.label} <strong>{formatClock(countdown.seconds)}</strong>
                 </span>
                 <div className={styles.countdownTrack} aria-hidden="true">
-                  <div
-                    className={styles.countdownFill}
-                    style={{ width: `${countdown.ratio * 100}%` }}
+                  {/* A block per second, lit to match the clock beside it. */}
+                  <Blocks
+                    count={countdown.blocks}
+                    lit={Math.ceil(countdown.seconds)}
+                    on={styles.countdownOn}
                   />
                 </div>
               </div>
@@ -595,8 +597,13 @@ function RunningSession({
               aria-valuenow={Math.round(session.suspicion)}
               aria-valuetext={`${suspicionLevel}${calmNote}`}
             >
-              <div className={styles.suspicionFill} style={{ width: `${suspicionRatio * 100}%` }} />
-              <span className={styles.suspicionMark} style={{ left: `${WARN_AT * 100}%` }} />
+              {/* A block per second of suspicion, tinted from the warning line on. */}
+              <Blocks
+                count={BALANCE.suspicionHurtAt}
+                lit={Math.ceil(session.suspicion)}
+                on={styles.suspicionOn}
+                zone={{ from: BALANCE.suspicionWarnAt, className: styles.suspicionZone }}
+              />
             </div>
             <div className={styles.suspicionScale} aria-hidden="true">
               <span style={{ left: `${WARN_AT * 100}%` }}>Warning</span>

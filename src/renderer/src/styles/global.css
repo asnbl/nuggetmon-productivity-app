@@ -397,6 +397,21 @@ input[type='checkbox']:checked {
     center / 12px 12px no-repeat;
 }
 
+/* A meter drawn as a row of blocks, one per real unit: a hit of HP, a second, a species.
+   The blocks come from <Blocks>; each is its own box, so every gap lands on a whole pixel. */
+:where(.blocks) {
+  --block-gap: 2px;
+  display: flex;
+  gap: var(--block-gap);
+}
+
+:where(.blocks) > * {
+  flex: 1 1 0;
+  min-width: 0;
+  background: rgba(56, 6, 6, 0.12);
+  transition: background-color 0.3s ease;
+}
+
 .scroll {
   overflow-y: auto;
 }

@@ -357,27 +357,23 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* One block per second of suspicion. Past the warning line the empty blocks are tinted, and
+   the filled ones turn from amber to red. */
 .suspicionTrack {
-  position: relative;
+  composes: blocks from global;
   height: 10px;
-  border-radius: 999px;
-  background: var(--white);
-  box-shadow: inset 0 0 0 1.5px rgba(56, 6, 6, 0.12);
 }
 
-.suspicionFill {
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--warn), var(--anger));
-  transition: width 0.6s ease;
+.suspicionOn {
+  background: var(--warn);
 }
 
-.suspicionMark {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 2px;
-  background: var(--ink-faint);
+.suspicionZone {
+  background: color-mix(in srgb, var(--anger) 24%, transparent);
+}
+
+.suspicionZone.suspicionOn {
+  background: var(--anger);
 }
 
 .stakeRow {
@@ -569,27 +565,23 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* One block per second left. */
 .countdownTrack {
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(56, 6, 6, 0.12);
-  overflow: hidden;
+  composes: blocks from global;
+  height: 8px;
 }
 
-.countdownFill {
-  height: 100%;
-  border-radius: inherit;
+.countdownOn {
   background: var(--anger);
-  transition: width 1s linear;
 }
 
 /* Amber while it's still a warning, red only once HP is going; green while calming down. */
-.status_off .countdownFill,
-.status_warning .countdownFill {
+.status_off .countdownOn,
+.status_warning .countdownOn {
   background: var(--warn);
 }
 
-.status_on .countdownFill {
+.status_on .countdownOn {
   background: var(--ok);
 }
 

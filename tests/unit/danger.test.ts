@@ -13,17 +13,22 @@ describe('danger countdowns', () => {
       secondsToHurt: secondsUntilHurt({ suspicion: 0, alert: 'none' }),
       secondsToNextHit: null
     })
-    expect(fresh).toEqual({ kind: 'hurt', seconds: BALANCE.suspicionHurtAt, ratio: 1 })
+    expect(fresh).toEqual({
+      kind: 'hurt',
+      seconds: BALANCE.suspicionHurtAt,
+      blocks: BALANCE.suspicionHurtAt
+    })
 
     // At the warning line the bar is half gone, in the popup as well as the main window.
     const warned = dangerCountdown({
       secondsToHurt: secondsUntilHurt({ suspicion: BALANCE.suspicionWarnAt, alert: 'warning' }),
       secondsToNextHit: null
     })
-    expect(warned?.seconds).toBe(BALANCE.suspicionHurtAt - BALANCE.suspicionWarnAt)
-    expect(warned?.ratio).toBeCloseTo(
-      (BALANCE.suspicionHurtAt - BALANCE.suspicionWarnAt) / BALANCE.suspicionHurtAt
-    )
+    expect(warned).toEqual({
+      kind: 'hurt',
+      seconds: BALANCE.suspicionHurtAt - BALANCE.suspicionWarnAt,
+      blocks: BALANCE.suspicionHurtAt
+    })
   })
 
   it('counts down to the next hit while hurting', () => {
@@ -36,7 +41,7 @@ describe('danger countdowns', () => {
     expect(countdown).toEqual({
       kind: 'hit',
       seconds: BALANCE.secondsPerHit - 2,
-      ratio: (BALANCE.secondsPerHit - 2) / BALANCE.secondsPerHit
+      blocks: BALANCE.secondsPerHit
     })
   })
 

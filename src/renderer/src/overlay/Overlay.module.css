@@ -103,22 +103,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* One block per second left. */
 .timerTrack {
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(56, 6, 6, 0.12);
-  overflow: hidden;
+  composes: blocks from global;
+  height: 7px;
 }
 
-.timerFill {
-  height: 100%;
-  border-radius: inherit;
+.timerOn {
   background: var(--anger);
-  transition: width 1s linear;
 }
 
 /* Amber while it's a warning, red once HP is going. */
-.warning .timerFill {
+.warning .timerOn {
   background: var(--warn);
 }
 
