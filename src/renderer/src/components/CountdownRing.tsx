@@ -33,12 +33,12 @@ export function CountdownRing({
         {cells.map(([col, row], i) => (
           <rect
             key={i}
-            className={cx(styles.block, i === gone && styles.next)}
+            className={cx(styles.block, i < gone && styles.gone, i === gone && styles.next)}
             x={at(col)}
             y={at(row)}
             width={block}
             height={block}
-            fill={i < gone ? 'rgba(56, 6, 6, 0.08)' : color}
+            fill={color}
           />
         ))}
       </svg>

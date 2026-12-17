@@ -8,6 +8,11 @@
   transition: fill 0.4s ease;
 }
 
+/* Time already spent. */
+.gone {
+  fill: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
 /* The block that's running out right now. */
 .next {
   animation: blink 1s steps(2, jump-none) infinite;
