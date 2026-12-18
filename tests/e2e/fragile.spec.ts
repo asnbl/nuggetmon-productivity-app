@@ -27,7 +27,7 @@ test('a fragile partner gets a fatal give-up warning', async () => {
     const dialog = win.getByRole('dialog')
     await expect(dialog).toContainText("Nugget won't survive this")
     await expect(dialog).toContainText('gone for good')
-    await expect(dialog.getByRole('button', { name: 'Give up and lose Nugget' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Give up anyway' })).toBeVisible()
     // The safe choice has focus, and closing the dialog hands focus back.
     const keepGoing = dialog.getByRole('button', { name: 'Keep going' })
     await expect(keepGoing).toBeFocused()
@@ -40,12 +40,14 @@ test('a fragile partner gets a fatal give-up warning', async () => {
     // Going through with it: the death gets its own screen, with the plaque it will have in
     // the Memorial and a quiet way out.
     await giveUp.click()
-    await dialog.getByRole('button', { name: 'Give up and lose Nugget' }).click()
+    await dialog.getByRole('button', { name: 'Give up anyway' }).click()
     const result = win.getByTestId('result-modal')
     await expect(result).toContainText('Gone for good')
-    await expect(result).toContainText('−20 HP for giving up')
     await expect(win.getByTestId('result-epitaph')).toHaveText('Lost when you gave up')
-    await expect(result).toContainText('Look after the new Nugget for me.')
+    await expect(result).toContainText('Look after the next one for me.')
+    await expect(win.getByTestId('result-successor')).toHaveText(
+      'A wild Nugget wandered in to keep watch.'
+    )
     await expect(win.getByRole('button', { name: 'Say goodbye' })).toBeFocused()
     await win.waitForTimeout(1000) // let the slow fade finish
     await shot(win, 'fallen')
@@ -92,8 +94,12 @@ test('an off-task death names the app that did it', async () => {
     await expect(result).toBeVisible({ timeout: 15_000 })
     await expect(win.getByTestId('result-epitaph')).toHaveText('Lost to Fake Distraction')
     await expect(result).toContainText('We finished 3 sessions together.')
-    await expect(result).toContainText('Look after the others for me.')
+    await expect(result).toContainText('Look after the next one for me.')
+    await expect(win.getByTestId('result-successor')).toHaveText('Chao will keep watch now.')
     await win.waitForTimeout(1000) // let the slow fade finish
+    // A stray click on the dimmed room doesn't throw the ending away.
+    await win.mouse.click(12, 400)
+    await expect(result).toBeVisible()
     await shot(win, 'fallen-off-task')
 
     await win.getByTestId('result-done').click()

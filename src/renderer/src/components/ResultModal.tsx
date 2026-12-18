@@ -1,8 +1,11 @@
+import { useId, type CSSProperties, type ReactNode } from 'react'
 import { BALANCE } from '@shared/balance'
-import type { GameView, SessionResult } from '@shared/types'
+import { findMon, levelProgress } from '@shared/mons'
+import type { GameView, OwnedMon, SessionResult } from '@shared/types'
 import { formatClock } from '@shared/util'
-import { epitaph, formatDay } from '../lib/game'
+import { cx, epitaph, formatDay } from '../lib/game'
 import { act } from '../lib/toast'
+import { useCountUp } from '../lib/useCountUp'
 import { useTinyWindow } from '../lib/useMediaQuery'
 import { Coins } from './Coins'
 import { HpBar } from './HpBar'
@@ -13,7 +16,15 @@ import styles from './ResultModal.module.css'
 /** Where a result can send the player next. */
 export type ResultDestination = 'capsules' | 'memorial'
 
-/** Shown after every session ends: the payout, or exactly what was lost. */
+/** The payout starts counting once the modal has popped in, and takes this long. */
+const COUNT_DELAY_MS = 250
+const COUNT_MS = 800
+
+/**
+ * Shown after every session ends: the payout, or exactly what was lost. A result is shown
+ * once and then gone, so a stray click on the backdrop never closes it; Escape still does,
+ * since that's as deliberate as pressing the focused button.
+ */
 export function ResultModal({
   result,
   view,
@@ -47,12 +58,33 @@ function Completed({ result, view, dismiss, go }: Props & { view: GameView }): R
   const pullsReady = Math.floor(view.nuggets / BALANCE.pullCost)
   const toNextPull = BALANCE.pullCost - (view.nuggets % BALANCE.pullCost)
   const name = result.partner.name
+  const mon = findMon(view, result.partner.uid)
   const tiny = useTinyWindow()
+  const earned = useCountUp(result.nuggetsEarned, COUNT_MS, COUNT_DELAY_MS)
+  const ids = useId()
+  const breakMinutes =
+    result.suggestedBreak === 'long'
+      ? view.settings.longBreakMinutes
+      : view.settings.shortBreakMinutes
 
   return (
-    <Modal label="Session complete" onClose={dismiss} testId="result-modal">
-      <div className={styles.confetti} aria-hidden="true" />
-      <MonPortrait speciesId={result.partner.speciesId} size={tiny ? 110 : 130} mood="happy" />
+    <Modal
+      label="Session complete"
+      onClose={dismiss}
+      testId="result-modal"
+      className={styles.wide}
+      describedBy={`${ids}-earned ${ids}-ledger`}
+      dismissOnBackdrop={false}
+    >
+      <div className={styles.hero}>
+        <Burst />
+        <MonPortrait
+          speciesId={result.partner.speciesId}
+          size={tiny ? 96 : 120}
+          mood="happy"
+          decorative
+        />
+      </div>
       <p className={styles.speech}>
         <span className={styles.speaker}>{name}</span>
         {result.bonus > 0
@@ -60,30 +92,58 @@ function Completed({ result, view, dismiss, go }: Props & { view: GameView }): R
           : `We did it! ${formatClock(result.focusedSeconds)} of real focus.`}
       </p>
       <h2 className={styles.title}>Session complete!</h2>
-      <div className={styles.earned}>
-        <Coins amount={`+${result.nuggetsEarned}`} size="lg" testId="result-earned" />
+      <div
+        className={cx(styles.earned, earned.done && styles.earnedDone)}
+        style={{ '--digits': `+${result.nuggetsEarned}`.length } as CSSProperties}
+      >
+        <span aria-hidden="true">
+          <Coins
+            amount={`+${earned.value}`}
+            size="lg"
+            className={styles.bigCoins}
+            testId="result-earned"
+          />
+        </span>
+        <span className="sr-only" id={`${ids}-earned`}>
+          You earned {result.nuggetsEarned} nuggets.
+        </span>
       </div>
-      <ul className={styles.breakdown}>
-        <li>
-          {result.stake} nuggets for {formatClock(result.focusedSeconds)} of focused work
-        </li>
-        {result.bonus > 0 && <li>+{result.bonus} perfect-focus bonus</li>}
-        {result.warned && (
-          <li className={styles.missed}>Perfect-focus bonus lost: {name} had to warn you</li>
-        )}
-        {result.hpLostOffTask > 0 && (
-          <li className={styles.missed}>−{result.hpLostOffTask} HP while off task</li>
-        )}
-        {result.healed > 0 && (
-          <li>
-            {name} recovered {result.healed} HP
-          </li>
-        )}
-        {pullsReady === 0 && (
-          <li data-testid="result-next-capsule">{toNextPull} more nuggets to your next capsule</li>
-        )}
-      </ul>
-      <HpLeft result={result} />
+
+      <div className={styles.ledger} id={`${ids}-ledger`}>
+        <section className={styles.column}>
+          {/* Not "Nuggets": beside a partner called Nugget, the two heads read as one word. */}
+          <h3 className={styles.columnHead}>Earned</h3>
+          <dl className={styles.rows}>
+            <Row label={`${formatClock(result.focusedSeconds)} of focus`}>+{result.stake}</Row>
+            {result.bonus > 0 && <Row label="Perfect focus">+{result.bonus}</Row>}
+            {result.warned && (
+              <Row label="Bonus lost: you got a warning" tone="missed">
+                +0
+              </Row>
+            )}
+          </dl>
+          {pullsReady === 0 && (
+            <p className={styles.nextCapsule} data-testid="result-next-capsule">
+              {toNextPull} more nuggets to your next capsule
+            </p>
+          )}
+        </section>
+        <section className={styles.column}>
+          <h3 className={cx(styles.columnHead, styles.clip)}>{name}</h3>
+          <dl className={styles.rows} data-testid="result-gains">
+            {result.hpLostOffTask > 0 && (
+              <Row label="Off task" tone="missed">
+                −{result.hpLostOffTask} HP
+              </Row>
+            )}
+            {result.healed > 0 && <Row label="Recovered">+{result.healed} HP</Row>}
+            {result.xpGained > 0 && <Row label="Experience">+{result.xpGained} XP</Row>}
+          </dl>
+          <HpLeft result={result} mon={mon} />
+        </section>
+        <LevelUp result={result} />
+      </div>
+
       <div className={styles.actions}>
         {result.suggestedBreak && (
           <button
@@ -91,11 +151,7 @@ function Completed({ result, view, dismiss, go }: Props & { view: GameView }): R
             onClick={() => startBreak(result.suggestedBreak!)}
             autoFocus
           >
-            Take a{' '}
-            {result.suggestedBreak === 'long'
-              ? `${view.settings.longBreakMinutes} min long`
-              : `${view.settings.shortBreakMinutes} min`}{' '}
-            break
+            Take a {result.suggestedBreak} break ({breakMinutes} min)
           </button>
         )}
         {pullsReady > 0 && (
@@ -103,7 +159,7 @@ function Completed({ result, view, dismiss, go }: Props & { view: GameView }): R
             Open capsules ({pullsReady} ready)
           </button>
         )}
-        <button className="btn" onClick={dismiss} data-testid="result-done">
+        <button className="btn btn-quiet" onClick={dismiss} data-testid="result-done">
           Done
         </button>
       </div>
@@ -114,24 +170,34 @@ function Completed({ result, view, dismiss, go }: Props & { view: GameView }): R
 function Abandoned({ result, dismiss }: Omit<Props, 'go'>): React.JSX.Element {
   const interrupted = result.outcome === 'interrupted'
   const tiny = useTinyWindow()
+  const ids = useId()
   return (
-    <Modal label="Session result" onClose={dismiss} testId="result-modal">
-      <MonPortrait speciesId={result.partner.speciesId} size={tiny ? 110 : 130} mood="worried" />
+    <Modal
+      label={interrupted ? 'Session interrupted' : 'You gave up'}
+      onClose={dismiss}
+      testId="result-modal"
+      describedBy={`${ids}-body ${ids}-losses`}
+      dismissOnBackdrop={false}
+    >
+      <MonPortrait
+        speciesId={result.partner.speciesId}
+        size={tiny ? 96 : 120}
+        mood="worried"
+        decorative
+      />
       <p className={styles.speech}>
         <span className={styles.speaker}>{result.partner.name}</span>
         {interrupted
-          ? "The app closed on us… Let's try that again."
+          ? 'We got cut off… Let’s go again?'
           : 'Ouch… That one got away from us. Next time?'}
       </p>
-      <h2 className={styles.title}>
-        {interrupted ? 'Your last session was interrupted' : 'Session abandoned'}
-      </h2>
-      <p className="muted">
+      <h2 className={styles.title}>{interrupted ? 'Session interrupted' : 'You gave up'}</h2>
+      <p className="muted" id={`${ids}-body`}>
         {interrupted
-          ? 'Nuggetmon closed in the middle of a focus session, which counts as giving up.'
-          : 'You gave up partway through.'}
+          ? 'Nuggetmon closed mid-session (a quit, crash or restart), so it counts as giving up.'
+          : `You stopped ${formatClock(result.elapsedSeconds)} in, with ${formatClock(result.plannedSeconds - result.elapsedSeconds)} to go.`}
       </p>
-      <Losses result={result} />
+      <Losses result={result} id={`${ids}-losses`} />
       <HpLeft result={result} />
       <div className={styles.actions}>
         <button className="btn btn-primary" onClick={dismiss} autoFocus data-testid="result-done">
@@ -144,34 +210,59 @@ function Abandoned({ result, dismiss }: Omit<Props, 'go'>): React.JSX.Element {
 
 /**
  * A death is the moment people remember, so it doesn't look like a payout: a slow fade, the
- * plaque it will have in the Memorial, and a last word from the partner.
+ * plaque it will have in the Memorial, a last word from the partner and who keeps watch now.
+ * There's no HP accounting here; HP means nothing to a partner that's gone.
  */
 function Fallen({ result, view, dismiss, go }: Props & { view: GameView }): React.JSX.Element {
   const name = result.partner.name
   const mon = view.mons.find((m) => m.uid === result.partner.uid)
+  const successor = result.newPartner
   const sessions = mon?.sessionsCompleted ?? 0
   const together =
     sessions > 0
       ? `We finished ${sessions} session${sessions === 1 ? '' : 's'} together.`
       : 'We never got to finish one together…'
-  const others = result.newPartner?.wanderedIn ? 'the new Nugget' : 'the others'
+  const ids = useId()
 
   return (
-    <Modal label={`${name} has left you`} onClose={dismiss} testId="result-modal" tone="solemn">
+    <Modal
+      label={`${name} has left you`}
+      onClose={dismiss}
+      testId="result-modal"
+      tone="solemn"
+      describedBy={`${ids}-rest ${ids}-next`}
+      dismissOnBackdrop={false}
+    >
       <div className={styles.plaque}>
-        <MonPortrait speciesId={result.partner.speciesId} size={110} mood="gone" />
+        <MonPortrait speciesId={result.partner.speciesId} size={104} mood="gone" decorative />
         <strong className={styles.plaqueName}>{name}</strong>
         <p className={styles.epitaph} data-testid="result-epitaph">
           {mon ? epitaph(mon) : 'Ran out of HP'}
         </p>
         {mon?.diedAt != null && <p className={styles.plaqueMeta}>{formatDay(mon.diedAt)}</p>}
       </div>
-      <h2 className={styles.title}>{name} has left you…</h2>
-      <p className={styles.gone}>Gone for good. {name} now rests in the Memorial.</p>
-      <p className={styles.farewell}>
-        “{together} Look after {others} for me.”
+      <h2 className={cx(styles.title, styles.solemnTitle)}>Gone for good</h2>
+      <p className={styles.rest} id={`${ids}-rest`}>
+        {name} now rests in the Memorial.
       </p>
-      <Losses result={result} />
+      <p className={styles.farewell}>
+        “{together} {successor ? 'Look after the next one for me.' : 'Take care of yourself.'}”
+      </p>
+      <div id={`${ids}-next`}>
+        {successor && (
+          <div className={styles.successor} data-testid="result-successor">
+            <MonPortrait speciesId={successor.speciesId} size={48} decorative />
+            <span>
+              {successor.wanderedIn
+                ? 'A wild Nugget wandered in to keep watch.'
+                : `${successor.name} will keep watch now.`}
+            </span>
+          </div>
+        )}
+        {result.stake > 0 && (
+          <p className={styles.stakeLost}>The {result.stake} nuggets at stake were lost too.</p>
+        )}
+      </div>
       <div className={styles.actions}>
         <button className="btn" onClick={() => go('memorial')} data-testid="result-memorial">
           Visit the Memorial
@@ -184,8 +275,41 @@ function Fallen({ result, view, dismiss, go }: Props & { view: GameView }): Reac
   )
 }
 
+/** One ledger line: what it was for on the left, the amount on the right. */
+function Row({
+  label,
+  tone,
+  children
+}: {
+  label: string
+  tone?: 'missed'
+  children: ReactNode
+}): React.JSX.Element {
+  return (
+    <div className={cx(styles.row, tone === 'missed' && styles.missed)}>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  )
+}
+
+/**
+ * Growing up is the reward for sticking together, so it gets a banner of its own across the
+ * bottom of the ledger, under the HP bar it just made longer.
+ */
+function LevelUp({ result }: { result: SessionResult }): React.JSX.Element | null {
+  if (result.levelAfter <= result.levelBefore) return null
+  const details = [`Lv ${result.levelBefore} → ${result.levelAfter}`, `Max HP ${result.maxHp}`]
+  if (result.levelUpHealed > 0) details.push(`+${result.levelUpHealed} HP`)
+  return (
+    <p className={styles.levelUp} data-testid="result-level-up">
+      <strong>Level up!</strong> {details.join(' · ')}
+    </p>
+  )
+}
+
 /** Each source of HP loss on its own line, so the numbers add up to what the bar shows. */
-function Losses({ result }: { result: SessionResult }): React.JSX.Element | null {
+function Losses({ result, id }: { result: SessionResult; id: string }): React.JSX.Element | null {
   const penaltyReason =
     result.outcome === 'interrupted' ? 'for closing Nuggetmon mid-session' : 'for giving up'
   const lines = [
@@ -195,25 +319,65 @@ function Losses({ result }: { result: SessionResult }): React.JSX.Element | null
         −{result.giveUpPenalty} HP {penaltyReason}
       </li>
     ),
-    result.stake > 0 && (
-      <li key="stake">
-        <Coins amount={result.stake} size="sm" /> at stake were lost
-      </li>
-    )
+    result.stake > 0 && <li key="stake">The {result.stake} nuggets at stake were lost</li>
   ].filter(Boolean)
   if (lines.length === 0) return null
   return (
-    <ul className={styles.losses} data-testid="result-losses">
+    <ul className={styles.losses} data-testid="result-losses" id={id}>
       {lines}
     </ul>
   )
 }
 
-function HpLeft({ result }: { result: SessionResult }): React.JSX.Element {
+/**
+ * The partner's HP after the session, with what changed tinted on the bar. Given the partner,
+ * it also shows how far it is into its level, on the label row so it costs no height.
+ */
+function HpLeft({ result, mon }: { result: SessionResult; mon?: OwnedMon }): React.JSX.Element {
+  const progress = mon && levelProgress(mon)
+  const hpBefore = result.hpAfter + result.hpLost - result.healed - result.levelUpHealed
   return (
     <div className={styles.hpLeft}>
-      <span className="muted small">{result.partner.name}&apos;s HP now</span>
-      <HpBar name={result.partner.name} hp={result.hpAfter} maxHp={result.maxHp} size="sm" />
+      <HpBar
+        name={result.partner.name}
+        hp={result.hpAfter}
+        maxHp={result.maxHp}
+        from={hpBefore}
+        size="sm"
+      />
+      {mon && progress && (
+        <span className={styles.level} data-testid="result-level">
+          Lv {mon.level} · {progress.maxed ? 'max' : `${progress.xp}/${progress.needed} XP`}
+        </span>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Where each square of the celebration flies to: evenly round the portrait with a little
+ * wobble, alternating near and far, in the machine art's capsule colours and nugget gold.
+ * The ring is wide and flat, so the squares spread into the room beside the portrait rather
+ * than off the top of the dialog.
+ */
+const BURST = Array.from({ length: 14 }, (_, i) => {
+  const angle = (i / 14) * Math.PI * 2 + (i % 3) * 0.17
+  const distance = i % 2 ? 92 : 124
+  return {
+    '--dx': `${Math.round(Math.cos(angle) * distance * 1.2)}px`,
+    '--dy': `${Math.round(Math.sin(angle) * distance * 0.6)}px`,
+    '--s': `${i % 3 === 0 ? 12 : 8}px`,
+    '--c': `var(--burst-${i % 5})`
+  } as CSSProperties
+})
+
+/** A one-shot burst of pixel squares from behind the portrait. Gone under reduced motion. */
+function Burst(): React.JSX.Element {
+  return (
+    <div className={styles.burst} aria-hidden="true">
+      {BURST.map((style, i) => (
+        <span key={i} style={style} />
+      ))}
     </div>
   )
 }

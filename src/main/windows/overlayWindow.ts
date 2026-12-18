@@ -2,10 +2,7 @@ import { BrowserWindow, screen } from 'electron'
 import { IPC } from '@shared/ipc'
 import type { OverlayView } from '@shared/types'
 import { PRELOAD_PATH, loadRenderer } from './mainWindow'
-
-const WIDTH = 360
-const HEIGHT = 250
-const MARGIN = 16
+import { OVERLAY_HEIGHT as HEIGHT, OVERLAY_WIDTH as WIDTH, overlayCorner } from './overlayPlacement'
 
 /**
  * The "<Nuggetmon> is watching you!!" popup. It floats above everything (including
@@ -99,12 +96,15 @@ export class OverlayWindow {
     return win
   }
 
-  /** Bottom-right corner of whichever screen the mouse is on. */
+  /**
+   * A corner of whichever screen the mouse is on. On Windows that's the top right: the bottom
+   * right is where Windows stacks its notification banners, and the app raises one at the
+   * same moment as the popup, so they'd cover each other just as the countdown matters.
+   */
   private position(win: BrowserWindow): void {
     const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
     win.setBounds({
-      x: workArea.x + workArea.width - WIDTH - MARGIN,
-      y: workArea.y + workArea.height - HEIGHT - MARGIN,
+      ...overlayCorner(workArea, process.platform),
       width: WIDTH,
       height: HEIGHT
     })
