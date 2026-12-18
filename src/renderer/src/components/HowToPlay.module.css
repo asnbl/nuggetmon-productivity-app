@@ -1,0 +1,138 @@
+/* The same white icon on the header as the sound button beside it. */
+.button {
+  composes: px1 px-flat from global;
+  --px-fill: transparent;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  color: var(--white);
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.button:hover:not(:disabled) {
+  --px-fill: var(--header-dark);
+}
+
+/* Fades back with the tabs while a capsule comes out. */
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* The 6×9 question mark at 2×. */
+.icon {
+  width: 12px;
+  height: 18px;
+}
+
+.iconInk {
+  fill: currentColor;
+}
+
+/* Wide enough that each step takes two or three lines, so the guide fits the smallest window
+   without scrolling. */
+.dialog {
+  width: min(600px, 100%);
+  align-items: stretch;
+  gap: 18px;
+  padding: 24px 28px;
+  text-align: left;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Nugget's sprite at 1×. */
+.nugget {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+
+.title {
+  font-size: 26px;
+}
+
+.steps {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+/* A small block in the header's purple, lined up with the step's title. */
+.number {
+  composes: px1 px-flat from global;
+  --px-u: 2px;
+  --px-fill: var(--header);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-top: -3px;
+  color: var(--white);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.stepTitle {
+  font-size: 16px;
+}
+
+.stepText {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* The shortcuts sit together on a quiet strip, the guide's footnote. */
+.keys {
+  composes: px1 px-flat from global;
+  --px-fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 8px 12px 8px 6px;
+  list-style: none;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.keys li {
+  white-space: nowrap;
+}
+
+/* The smallest window: tighter spacing, so the whole guide still fits. */
+@media (max-height: 640px) {
+  .dialog {
+    gap: 12px;
+  }
+
+  .steps {
+    gap: 10px;
+  }
+}

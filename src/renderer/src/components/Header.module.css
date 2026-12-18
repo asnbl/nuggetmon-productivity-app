@@ -126,6 +126,13 @@
   animation: blink 1s steps(2, jump-none) infinite;
 }
 
+/* The sound and help buttons, side by side as one small toolbar. */
+.tools {
+  display: flex;
+  align-self: center;
+  gap: 2px;
+}
+
 /* The balance opens the Capsules page. It keeps its white plate and lifts a step on hover. */
 .balance {
   composes: px1 from global;

@@ -26,10 +26,10 @@ test('multi-pull, a locked show and no spoilers', async () => {
     await expect(win.getByTestId('skip')).toBeVisible()
     await expect(dexCount).toHaveText('1/64')
 
-    // The show can't be walked away from: the other pages and the side card wait, and say
-    // how to skip. The sound can still be turned down.
+    // The show can't be walked away from: the other pages, the guide and the side card wait,
+    // and say how to skip. The sound can still be turned down.
     await expect(win.getByTestId('skip-hint')).toBeVisible()
-    for (const tab of ['nav-focus', 'nav-collection', 'balance-button']) {
+    for (const tab of ['nav-focus', 'nav-collection', 'balance-button', 'help-button']) {
       await expect(win.getByTestId(tab)).toBeDisabled()
       await expect(win.getByTestId(tab)).toHaveAttribute(
         'title',

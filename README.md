@@ -13,7 +13,7 @@
 5. **Spend nuggets at the capsule machine.** Each pull is 100 nuggets and gives you one of 64 Nuggetmon, rated Common, Rare, Epic or Legendary. The rarer the capsule, the bigger the build-up. The red **×1** button pulls one; with nuggets saved up, the gold **×N** button opens up to 10 at once. Duplicates are separate friends with their own HP, so they double as spare lives.
 6. **Grow your team.** Every focused minute and finished session earns your partner XP. Each level adds 10 max HP and heals a quarter of it, up to level 10, shown as a rainbow **Lv X**. In the Collection you can sort your team, mark favourites, nickname anyone (you're offered a nickname as soon as you catch one), open a card with each Nuggetmon's history, and release spares for a few nuggets, one at a time or several at once. Your partner and favourites are never released by accident. Open any species in the Nuggetdex to see its art up close, when you first registered it and how many you've caught.
 
-**Shortcuts:** <kbd>Ctrl</kbd>+<kbd>Enter</kbd> starts a session. At the capsule machine, <kbd>Space</kbd> pulls, then skips straight to the reveal. The other tabs stay locked until the capsule is open. <kbd>Ctrl</kbd>+<kbd>M</kbd> mutes from anywhere.
+**Shortcuts:** <kbd>Ctrl</kbd>+<kbd>Enter</kbd> starts a session. At the capsule machine, <kbd>Space</kbd> pulls, then skips straight to the reveal. The other tabs stay locked until the capsule is open. <kbd>Ctrl</kbd>+<kbd>M</kbd> mutes from anywhere. <kbd>F1</kbd> opens a short how-to-play guide, which is also behind the **?** button in the header.
 
 **Sound:** background music plays on a loop. The machine rattles as you pull, with its clunk timed to the capsule landing, and capsules pop open with a sound. The speaker button in the header sets the volume.
 
@@ -125,7 +125,8 @@ tests/
                       fatal give-ups and off-task deaths, the partner picker at the
                       smallest window, multi-pull with keyboard control, reduced motion,
                       portrait framing, the sound controls, the collection (sorting,
-                      favourites, release), details cards and nicknames
+                      favourites, release), details cards, nicknames and the how-to-play
+                      guide
 ```
 
 - **Save file:** `save.json` in the app's user-data folder (`%APPDATA%\Nuggetmon` on Windows). An unreadable save is backed up next to it and a fresh one is started.

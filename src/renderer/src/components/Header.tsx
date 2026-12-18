@@ -3,6 +3,7 @@ import { formatClock } from '@shared/util'
 import { UI } from '../lib/assets'
 import { cx } from '../lib/game'
 import { Coins } from './Coins'
+import { HowToPlay } from './HowToPlay'
 import { SoundControl } from './SoundControl'
 import styles from './Header.module.css'
 
@@ -23,7 +24,10 @@ export function Header({
   page: Page
   onNavigate: (page: Page) => void
   view: GameView
-  /** A capsule is coming out: the pages wait until it's open. The sound button never does. */
+  /**
+   * A capsule is coming out: the pages and the guide wait until it's open. The sound button
+   * never does.
+   */
   locked?: boolean
 }): React.JSX.Element {
   const { session } = view
@@ -67,7 +71,10 @@ export function Header({
         ))}
       </nav>
 
-      <SoundControl />
+      <div className={styles.tools}>
+        <SoundControl />
+        <HowToPlay locked={locked} />
+      </div>
 
       {/* The balance is what capsules cost, so it takes you to them. */}
       <button
