@@ -20,6 +20,14 @@
   }
 }
 
+/* At the minimum window the Capsules page (machine art at 4× plus the tray) only fits without
+   scrolling with a little less padding. */
+@media (max-height: 640px) {
+  .main {
+    padding-block: 16px;
+  }
+}
+
 .loading {
   display: grid;
   place-items: center;

@@ -1,18 +1,58 @@
+/* The machine art is shown at a whole-number zoom: 4× by default, and bigger wherever the
+   window has room for it with the side card beside it. */
 .page {
+  --machine-px: 4px;
   display: grid;
-  /* The machine column never gets narrower than the machine art at 4× (512px). */
-  grid-template-columns: minmax(512px, 1.4fr) minmax(300px, 1fr);
+  /* The machine column never gets narrower than the machine art (128 pixels wide). */
+  grid-template-columns: minmax(calc(128 * var(--machine-px)), 1.4fr) minmax(300px, 1fr);
   gap: 28px;
   max-width: 1120px;
+  min-height: 100%;
   margin: 0 auto;
+  /* Any height to spare goes above and below, not all of it under the tray. */
+  align-content: center;
   align-items: start;
+}
+
+/* From the window's opening size up: the machine at 5× (640×500). Any bigger and the side card
+   would be mostly gaps. */
+@media (min-width: 1120px) and (min-height: 770px) {
+  .page {
+    --machine-px: 5px;
+  }
 }
 
 .machineCol {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+}
+
+/* Under the machine: what a capsule costs. */
+.offer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+/* Plain text, not a tag: anything boxed here looked like a single-pull button that was off. */
+.price {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.priceShort {
+  color: var(--loss);
+  font-weight: 600;
+}
+
+/* The coin keeps its own colour; only the words turn red. */
+.price > :first-child {
+  color: var(--ink);
 }
 
 .need {
@@ -27,14 +67,26 @@
   color: var(--ink-soft);
 }
 
+/* At least as tall as the machine art, so the two share a top and a bottom line. Its three
+   parts (about, odds, Nuggetdex) spread out over any height that leaves. */
 .side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: calc(100 * var(--machine-px));
+  transition: opacity 0.2s ease;
+}
+
+.group {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.oddsTitle {
-  margin-top: 6px;
+/* Out of reach while a capsule comes out, and faded back so the machine has the stage. */
+.waiting {
+  opacity: 0.5;
 }
 
 .odds {
@@ -67,7 +119,6 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: 6px;
 }
 
 .dexLabel {
@@ -133,8 +184,6 @@
 }
 
 .rarityChip {
-  --px-fill: var(--rarity);
-  color: var(--rarity-on);
   font-size: 13px;
   padding: 4px 14px;
 }
@@ -192,17 +241,41 @@
   list-style: none;
 }
 
+.pullItem {
+  display: flex;
+  animation: popIn 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+/* Each catch is a button: it opens that Nuggetmon's details card, to name it or partner up. */
 .pullCell {
   composes: px1 from global;
   --px-fill: var(--white);
   --px-edge: color-mix(in srgb, var(--rarity) 55%, var(--white));
+  --px-corner: var(--px-edge);
   position: relative;
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
   gap: 4px;
+  min-width: 0;
   padding: 12px 6px 10px;
-  animation: popIn 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    --px-edge 0.12s ease;
+}
+
+.pullCell:hover:not(:disabled) {
+  --px-edge: var(--rarity);
+  transform: translateY(-2px);
+}
+
+.pullCell:disabled {
+  cursor: default;
 }
 
 .bestCell {
@@ -250,9 +323,11 @@
   font-size: 13px;
   line-height: 1.2;
   min-height: 2.4em;
+  max-width: 100%;
   display: flex;
   align-items: center;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .cellChip {

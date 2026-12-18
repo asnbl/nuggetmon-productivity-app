@@ -32,13 +32,22 @@ const SPEAKER_OFF = [
 const ICON_CLASSES = { '#': styles.iconInk }
 
 /**
- * The header's sound button: opens a small panel with the volume and mute. Ctrl+M mutes from
- * anywhere, text boxes included: a combo can't go off by accident the way a lone letter can.
+ * The header's sound button: opens a small panel with mute and the volume on one row. Ctrl+M
+ * mutes from anywhere, text boxes included: a combo can't go off by accident the way a lone
+ * letter can.
  */
 export function SoundControl(): React.JSX.Element {
   const { volume, muted } = useSound()
   const panelId = useId()
   const silent = muted || volume === 0
+  const speaker = (
+    <PixelSprite
+      rows={silent ? SPEAKER_OFF : SPEAKER_ON}
+      classes={ICON_CLASSES}
+      className={styles.icon}
+    />
+  )
+  const muteLabel = muted ? 'Unmute' : 'Mute'
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -60,36 +69,33 @@ export function SoundControl(): React.JSX.Element {
         aria-keyshortcuts="Control+M"
         data-testid="sound-button"
       >
-        <PixelSprite
-          rows={silent ? SPEAKER_OFF : SPEAKER_ON}
-          classes={ICON_CLASSES}
-          className={styles.icon}
-        />
+        {speaker}
       </button>
       <div id={panelId} popover="auto" className={styles.panel} data-testid="sound-panel">
-        <h2 className={styles.title}>Sound</h2>
-        <label className={styles.volume}>
-          <span className="small">Volume</span>
-          <input
-            type="range"
-            className={cx(styles.slider, muted && styles.sliderMuted)}
-            min={0}
-            max={100}
-            value={volume}
-            onChange={(e) => setSound({ volume: Number(e.target.value), muted: false })}
-            aria-valuetext={`${volume}%`}
-            data-testid="volume"
-          />
-          <span className={styles.value}>{volume}%</span>
-        </label>
-        <div className={styles.row}>
-          <button className="btn btn-small" onClick={toggleMute} data-testid="mute">
-            {muted ? 'Unmute' : 'Mute'}
-          </button>
-          <span className="muted small">
-            or <kbd>Ctrl</kbd>+<kbd>M</kbd>
-          </span>
-        </div>
+        <button
+          className={cx(styles.mute, muted && styles.muteOn)}
+          onClick={toggleMute}
+          aria-label={muteLabel}
+          title={`${muteLabel} (Ctrl+M)`}
+          aria-keyshortcuts="Control+M"
+          data-testid="mute"
+        >
+          {speaker}
+        </button>
+        <input
+          type="range"
+          className={cx(styles.slider, muted && styles.sliderMuted)}
+          min={0}
+          max={100}
+          value={volume}
+          onChange={(e) => setSound({ volume: Number(e.target.value), muted: false })}
+          aria-label="Volume"
+          aria-valuetext={`${volume}%`}
+          data-testid="volume"
+        />
+        <span className={cx(styles.value, muted && styles.valueMuted)} aria-hidden="true">
+          {muted ? 'Muted' : `${volume}%`}
+        </span>
       </div>
     </>
   )

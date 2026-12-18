@@ -5,9 +5,10 @@
   initial-value: 0;
 }
 
-/* The machine art is 128×100 pixels, shown at 4×. Everything on it is placed in art pixels. */
+/* The machine art is 128×100 pixels, at a whole-number zoom the page picks (4× unless it says
+   otherwise). Everything on it is placed in art pixels. */
 .stage {
-  --px: 4px;
+  --px: var(--machine-px, 4px);
   position: relative;
   width: calc(128 * var(--px));
   margin: 0 auto;
@@ -73,21 +74,16 @@
   cursor: pointer;
 }
 
-/* Sits on the red base of the machine art, left of the chute. */
-.controls {
-  position: absolute;
-  left: calc(13 * var(--px));
-  top: calc(73 * var(--px));
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-/* The big red button from the original design, drawn on the same pixel grid as the machine.
-   It stands on a dark edge two art pixels deep that shrinks as it's pressed. */
+/* The two big pull buttons from the original design, drawn on the same pixel grid as the
+   machine, each standing on a dark edge two art pixels deep that shrinks as it's pressed. They
+   share the red base (art rows 68-94) left of the chute, centred in that stretch with a gap
+   between. Button and edge fill rows 69-93, a row clear of the base's top and bottom, and that
+   edge ends on row 93 whether a button is raised, resting or pressed in. */
 .pullButton {
   --depth: 2;
-  position: relative;
+  position: absolute;
+  left: calc(19 * var(--px));
+  top: calc(69 * var(--px));
   display: grid;
   place-items: center;
   width: calc(23 * var(--px));
@@ -97,7 +93,8 @@
   background: none;
   color: var(--white);
   font-family: var(--font-display);
-  font-size: 22px;
+  /* 22px at 4×: the label grows with the button. */
+  font-size: calc(5.5 * var(--px));
   font-weight: 800;
   letter-spacing: 0.06em;
   text-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 40%, transparent);
@@ -114,6 +111,24 @@
 
 .pullLabel {
   position: relative;
+}
+
+.pullMany {
+  left: calc(51 * var(--px));
+  color: var(--ink);
+  text-shadow: 0 2px 0 color-mix(in srgb, var(--white) 45%, transparent);
+}
+
+.pullMany .buttonFace {
+  fill: var(--coin);
+}
+
+.pullMany .buttonLight {
+  fill: #ffe49a;
+}
+
+.pullMany .buttonShade {
+  fill: var(--coin-dark);
 }
 
 .buttonOutline {
@@ -163,35 +178,20 @@
   fill: #93868c;
 }
 
-.price {
-  composes: px1 px-flat from global;
-  --px-fill: color-mix(in srgb, var(--white) 92%, transparent);
-  display: flex;
-  flex-direction: column;
-  padding: 6px 12px;
-}
-
-.price > span:last-child {
-  font-size: 12px;
-  color: var(--ink-soft);
-}
-
-.priceShort > span:last-child {
-  color: var(--loss);
-  font-weight: 600;
-}
-
-/* The tray sits under the chute (right-hand side of the machine art). */
+/* Under the machine: the idle controls, or the capsule landing under the chute. It's always
+   tall enough for the capsule, so nothing moves when one drops. */
 .tray {
+  --capsule-top: 8px;
   position: relative;
-  height: 112px;
+  min-height: 112px;
 }
 
 /* The pixel capsule at 6×, under the chute. It moves frame by frame in whole art pixels (6px)
-   and never turns. */
+   and never turns. It falls, hits the tray as --fall-ms ends (the machine's clunk is timed to
+   that), hops, then rocks while it waits. */
 .capsule {
   position: absolute;
-  top: 8px;
+  top: var(--capsule-top);
   left: calc(95.5 * var(--px));
   width: 96px;
   height: 96px;
@@ -201,7 +201,8 @@
   cursor: pointer;
   background: none;
   animation:
-    drop 0.75s steps(1, end) both,
+    fall var(--fall-ms) steps(1, end) both,
+    hop var(--hop-ms) steps(1, end) var(--fall-ms) forwards,
     wiggle 1.4s steps(1, end) 0.9s infinite;
   filter: drop-shadow(0 6px 0 color-mix(in srgb, var(--ink) 18%, transparent));
 }
@@ -220,7 +221,7 @@
   --burst-1: 2;
   --burst-2: 3;
   position: absolute;
-  top: 56px;
+  top: calc(var(--capsule-top) + 48px);
   left: calc(95.5 * var(--px));
   width: 48px;
   height: 48px;
@@ -255,27 +256,58 @@
   fill: var(--capsule);
 }
 
-/* Sits under the PULL button while the machine is idle. */
+/* The idle controls, centred under the machine with room to breathe below its base. */
 .trayNote {
-  position: absolute;
-  top: 10px;
-  left: 6%;
-  width: 58%;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
+  padding-top: 22px;
+  text-align: center;
+}
+
+/* What you can do mid-show, left of the chute. Its two lines sit either side of the resting
+   capsule's middle. */
+.cue {
+  position: absolute;
+  top: calc(var(--capsule-top) + 24px);
+  right: calc(100% - 95.5 * var(--px) + 60px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  white-space: nowrap;
+  animation: fadeIn 0.2s ease both;
 }
 
 .hint {
-  position: absolute;
-  top: 44px;
-  left: calc(95.5 * var(--px));
-  transform: translateX(calc(-100% - 60px));
+  visibility: hidden;
   font-family: var(--font-display);
   font-weight: 700;
-  white-space: nowrap;
+}
+
+.hintShown {
+  visibility: visible;
   animation: fadeIn 0.3s ease 0.8s both;
+}
+
+.skipKey {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+/* The smallest windows have no height to spare under the machine. */
+@media (max-height: 640px) {
+  /* Exactly the capsule's height; its drop shadow spills into the page padding. */
+  .tray {
+    --capsule-top: 0px;
+    min-height: 96px;
+  }
+
+  .trayNote {
+    padding-top: 16px;
+    gap: 8px;
+  }
 }
 
 @keyframes shake {
@@ -314,38 +346,45 @@
   }
 }
 
-/* Falls out of the chute, lands, hops once. */
-@keyframes drop {
+/* Falls out of the chute a frame every 75ms (at the default --fall-ms), landing as it ends. */
+@keyframes fall {
   0% {
     transform: translateY(-144px);
     opacity: 0;
   }
-  10% {
+  17% {
     transform: translateY(-120px);
     opacity: 1;
   }
-  20% {
+  34% {
     transform: translateY(-96px);
   }
-  30% {
+  52% {
     transform: translateY(-66px);
   }
-  40% {
+  69% {
     transform: translateY(-36px);
   }
-  50% {
+  86% {
     transform: translateY(-12px);
   }
-  58% {
+  100% {
     transform: none;
   }
-  68% {
+}
+
+/* Bounces once off the tray, on the same 75ms frames. */
+@keyframes hop {
+  0% {
+    transform: none;
+  }
+  24% {
     transform: translateY(-12px);
   }
-  78% {
+  48% {
     transform: translateY(-18px);
   }
-  88% {
+  71% {
     transform: translateY(-6px);
   }
   100% {

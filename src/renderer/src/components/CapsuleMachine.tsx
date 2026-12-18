@@ -1,10 +1,9 @@
 import { useEffect, useRef, type CSSProperties, type Ref } from 'react'
 import type { Rarity } from '@shared/types'
 import { UI } from '../lib/assets'
-import { STAGING } from '../lib/capsuleStaging'
+import { CAPSULE_FALL_MS, CAPSULE_HOP_MS, STAGING } from '../lib/capsuleStaging'
 import { cx } from '../lib/game'
 import { CapsuleArt } from './CapsuleArt'
-import { Coins } from './Coins'
 import { PixelSprite } from './PixelSprite'
 import styles from './CapsuleMachine.module.css'
 
@@ -66,14 +65,15 @@ const BURST = [
 
 const BURST_CLASSES = { w: styles.burstCore, l: styles.burstLight, c: styles.burstRing }
 
-/** The capsule machine art: PULL button on its base, shake → drop → open animation. */
+/** The capsule machine art: ×1 and ×N pull buttons on its base, shake → drop → open animation. */
 export function CapsuleMachine({
   phase,
   rarity,
-  cost,
   canPull,
-  shortBy,
+  manyCount,
+  canPullMany,
   onPull,
+  onPullMany,
   onSkip,
   onOpen,
   pullRef,
@@ -82,32 +82,35 @@ export function CapsuleMachine({
   phase: MachinePhase
   /** The rarest capsule in this pull, which sets how big the show is. */
   rarity: Rarity | null
-  cost: number
   canPull: boolean
-  /** Nuggets still missing for one pull; 0 when the player can afford it. */
-  shortBy: number
+  /** How many capsules the second button opens (up to the multi-pull cap). */
+  manyCount: number
+  canPullMany: boolean
   onPull: () => void
+  onPullMany: () => void
   onSkip: () => void
   onOpen: () => void
   pullRef?: Ref<HTMLButtonElement>
-  /** Shown in the tray under the PULL button while the machine is idle. */
+  /** Shown in the tray under the machine while it's idle: the price and the other ways to pull. */
   children?: React.ReactNode
 }): React.JSX.Element {
   const capsuleRef = useRef<HTMLButtonElement>(null)
   const showCapsule = (phase === 'dropped' || phase === 'opening') && rarity
 
-  // The capsule is the only thing to do next, so it takes focus: Space or Enter opens it.
+  // The capsule is the only thing to do next, so it takes focus.
   useEffect(() => {
     if (phase === 'dropped') capsuleRef.current?.focus({ preventScroll: true })
   }, [phase])
 
-  const staging = rarity
-    ? ({
-        '--shakes': STAGING[rarity].shakes,
-        '--shake': STAGING[rarity].pixels,
-        '--open-ms': `${STAGING[rarity].openMs}ms`
-      } as CSSProperties)
-    : undefined
+  const staging = {
+    '--fall-ms': `${CAPSULE_FALL_MS}ms`,
+    '--hop-ms': `${CAPSULE_HOP_MS}ms`,
+    ...(rarity && {
+      '--shakes': STAGING[rarity].shakes,
+      '--shake': STAGING[rarity].pixels,
+      '--open-ms': `${STAGING[rarity].openMs}ms`
+    })
+  } as CSSProperties
 
   return (
     <div
@@ -117,32 +120,36 @@ export function CapsuleMachine({
     >
       <div className={cx(styles.machine, phase === 'shaking' && styles.shaking)}>
         <img src={UI.machine} alt="Capsule machine" draggable={false} />
-        <div className={styles.controls}>
-          <button
-            ref={pullRef}
-            className={styles.pullButton}
-            onClick={onPull}
-            disabled={!canPull}
-            data-testid="pull-button"
-          >
-            <PixelSprite rows={BUTTON} classes={BUTTON_CLASSES} className={styles.buttonArt} />
-            <span className={styles.pullLabel}>PULL</span>
-          </button>
-          <span className={cx(styles.price, shortBy > 0 && styles.priceShort)}>
-            <Coins amount={cost} size="md" />
-            <span data-testid="pull-price-note">
-              {shortBy > 0 ? `Need ${shortBy} more` : 'per capsule'}
-            </span>
-          </span>
-        </div>
+        <button
+          ref={pullRef}
+          className={styles.pullButton}
+          onClick={onPull}
+          disabled={!canPull}
+          aria-label="Pull 1 capsule"
+          data-testid="pull-button"
+        >
+          <PixelSprite rows={BUTTON} classes={BUTTON_CLASSES} className={styles.buttonArt} />
+          <span className={styles.pullLabel}>×1</span>
+        </button>
+        {/* Gold like the nuggets it spends, so the two never read as the same button. */}
+        <button
+          className={cx(styles.pullButton, styles.pullMany)}
+          onClick={onPullMany}
+          disabled={!canPullMany}
+          aria-label={`Pull ${manyCount} capsules`}
+          data-testid="pull-many"
+        >
+          <PixelSprite rows={BUTTON} classes={BUTTON_CLASSES} className={styles.buttonArt} />
+          <span className={styles.pullLabel}>×{manyCount}</span>
+        </button>
       </div>
 
       {phase === 'shaking' && (
-        // Impatient? Clicking anywhere on the machine skips straight to the capsule.
+        // Impatient? Clicking anywhere on the machine skips straight to what came out.
         <button
           className={styles.skipLayer}
           onClick={onSkip}
-          aria-label="Skip to the capsule"
+          aria-label="Skip to the reveal"
           data-testid="skip"
         />
       )}
@@ -163,7 +170,18 @@ export function CapsuleMachine({
         {phase === 'opening' && (
           <PixelSprite rows={BURST} classes={BURST_CLASSES} className={styles.flash} />
         )}
-        {phase === 'dropped' && <span className={styles.hint}>Click the capsule to open it!</span>}
+        {(phase === 'shaking' || phase === 'dropped') && (
+          // Beside the chute, where the capsule lands. The first line holds its place while the
+          // machine shakes, so nothing jumps when it appears.
+          <div className={styles.cue}>
+            <span className={cx(styles.hint, phase === 'dropped' && styles.hintShown)}>
+              Click the capsule to open it!
+            </span>
+            <span className={styles.skipKey} data-testid="skip-hint">
+              Press <kbd>Space</kbd> to skip
+            </span>
+          </div>
+        )}
         {phase === 'idle' && children && <div className={styles.trayNote}>{children}</div>}
       </div>
     </div>

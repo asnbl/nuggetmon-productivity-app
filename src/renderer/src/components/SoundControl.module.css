@@ -40,8 +40,7 @@
   top: anchor(bottom);
   right: anchor(right);
   margin: 14px 0 0;
-  width: 248px;
-  padding: 16px 18px;
+  padding: 8px 14px 8px 8px;
   border: none;
   color: var(--ink);
 }
@@ -51,30 +50,41 @@
   outline-color: var(--header);
 }
 
+/* One row: mute, the slider, the value. */
 .panel:popover-open {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.title {
-  font-size: 17px;
-}
-
-.volume {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px 10px;
   align-items: center;
+  gap: 10px;
 }
 
-.volume > :first-child {
-  grid-column: 1 / -1;
+/* The same speaker as the header button, in ink, showing what you'll hear. */
+.mute {
+  composes: px1 px-flat from global;
+  --px-fill: transparent;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  color: var(--ink);
+  cursor: pointer;
+  transition: --px-fill 0.15s ease;
+}
+
+.mute:hover {
+  --px-fill: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+/* Held down while muted, like a pressed key. */
+.muteOn,
+.muteOn:hover {
+  --px-fill: color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
 /* A plain slider with a round handle, in the header's purple; faded while muted. */
 .slider {
-  width: 100%;
+  width: 132px;
   margin: 0;
   accent-color: var(--header);
   cursor: pointer;
@@ -85,15 +95,14 @@
 }
 
 .value {
-  min-width: 4ch;
+  /* Wide enough for "Muted", so the slider doesn't shift when it appears. */
+  min-width: 5.5ch;
   text-align: right;
   font-family: var(--font-display);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.valueMuted {
+  color: var(--ink-soft);
 }
