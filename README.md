@@ -8,7 +8,7 @@
 
 1. **Pick your productive apps.** Nuggetmon lists the apps you have open. Tick the ones that count as work. Installed web apps (like Netflix or Instagram from the Microsoft Store) show up as their own apps, with their own icons, not as the browser behind them. Any app can be narrowed to windows whose title contains certain words (for example `docs, github`).
 2. **Start a focus session** with your partner Nuggetmon: 25 minutes by default, or pick 15 or 50, or type your own length. The setup screen sums up the rules in one line, and warns you when your partner is too weak to survive giving up.
-3. **Stay on task.** Every 15 seconds in an allowed app puts 1 nugget _at stake_. A fully focused 25 minutes is about 100 nuggets, which is exactly one capsule.
+3. **Stay on task.** Every 15 seconds in an allowed app puts 5 nuggets _at stake_. A fully focused 25 minutes is about 500 nuggets, enough for five capsules.
 4. **Finish the session to get paid.** The stake is paid out only if you complete the session, plus a **+25% perfect-focus bonus** if your partner never had to warn you. Your partner also heals 20 HP and earns XP.
 5. **Spend nuggets at the capsule machine.** Each pull is 100 nuggets and gives you one of 64 Nuggetmon, rated Common, Rare, Epic or Legendary. The rarer the capsule, the bigger the build-up. The red **×1** button pulls one; with nuggets saved up, the gold **×N** button opens up to 10 at once. Duplicates are separate friends with their own HP, so they double as spare lives.
 6. **Take a break.** After a session, Nuggetmon suggests a short break, or a long one every 4th session.

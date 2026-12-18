@@ -79,11 +79,11 @@ describe('finishSession', () => {
     save.mons[0].hp = 50
     const session = sessionWith({ elapsedSeconds: 1500, focusedSeconds: 1500, partnerHp: 50 }, save)
     const result = finishSession(save, session, 'completed', NOW, uidFactory())
-    expect(result.stake).toBe(100)
-    expect(result.bonus).toBe(25)
+    expect(result.stake).toBe(500)
+    expect(result.bonus).toBe(125)
     expect(result.warned).toBe(false)
-    expect(result.nuggetsEarned).toBe(125)
-    expect(save.nuggets).toBe(BALANCE.startingNuggets + 125)
+    expect(result.nuggetsEarned).toBe(625)
+    expect(save.nuggets).toBe(BALANCE.startingNuggets + 625)
     expect(result.healed).toBe(BALANCE.healOnComplete)
     // Its first full session is also enough for a level up, which heals a little more.
     expect(save.mons[0].hp).toBe(50 + BALANCE.healOnComplete + result.levelUpHealed)
@@ -98,7 +98,7 @@ describe('finishSession', () => {
     const save = freshSave()
     const session = sessionWith({ elapsedSeconds: 1500, focusedSeconds: 1200, warned: true }, save)
     const result = finishSession(save, session, 'completed', NOW, uidFactory())
-    expect(result.nuggetsEarned).toBe(80)
+    expect(result.nuggetsEarned).toBe(400)
     expect(result.bonus).toBe(0)
     // The result says why, so the payout screen can too.
     expect(result.warned).toBe(true)
@@ -117,7 +117,7 @@ describe('finishSession', () => {
     expect(giveUpOutcome(session)).toBe('gave-up')
     const result = finishSession(save, session, 'gave-up', NOW, uidFactory())
     expect(result.nuggetsEarned).toBe(0)
-    expect(result.stake).toBe(40)
+    expect(result.stake).toBe(200)
     expect(save.nuggets).toBe(BALANCE.startingNuggets)
     expect(save.mons[0].hp).toBe(100 - BALANCE.giveUpDamage)
     expect(save.stats.sessionsAbandoned).toBe(1)

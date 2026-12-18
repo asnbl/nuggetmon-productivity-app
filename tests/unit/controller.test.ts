@@ -94,9 +94,9 @@ describe('SessionController', () => {
     const { lastResult, session } = controller.view()
     expect(session).toBeNull()
     expect(lastResult?.outcome).toBe('completed')
-    // 60s focused → 4 nuggets + 1 perfect-focus bonus.
-    expect(lastResult?.nuggetsEarned).toBe(5)
-    expect(store.get().nuggets).toBe(BALANCE.startingNuggets + 5)
+    // 60s focused → 20 nuggets + 5 perfect-focus bonus.
+    expect(lastResult?.nuggetsEarned).toBe(25)
+    expect(store.get().nuggets).toBe(BALANCE.startingNuggets + 25)
     expect(store.get().activeSession).toBeNull()
     expect(lastResult?.suggestedBreak).toBe('short')
     expect(notify).toHaveBeenCalledWith('Session complete!', expect.any(String))

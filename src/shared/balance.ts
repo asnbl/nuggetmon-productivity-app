@@ -15,8 +15,9 @@ export const BALANCE = {
   /** HP every Nuggetmon is born with. */
   maxHp: 100,
 
-  /** One nugget is put "at stake" for every N seconds spent on-task. 25 focused min = 100. */
-  secondsPerNugget: 15,
+  /** Every `secondsPerDrop` on-task puts `nuggetsPerDrop` "at stake". 25 focused min = 500. */
+  secondsPerDrop: 15,
+  nuggetsPerDrop: 5,
   /** Extra share of the stake paid out if the partner never had to warn you. */
   perfectFocusBonus: 0.25,
   /** HP the partner recovers when a session is completed. */

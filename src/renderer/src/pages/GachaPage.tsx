@@ -119,7 +119,9 @@ export function GachaPage({
   const affordable = Math.floor(view.nuggets / BALANCE.pullCost)
   const multiCount = Math.min(BALANCE.maxMultiPull, affordable)
   const shortBy = Math.max(0, BALANCE.pullCost - view.nuggets)
-  const minutesNeeded = Math.ceil((shortBy * BALANCE.secondsPerNugget) / 60)
+  const minutesNeeded = Math.ceil(
+    (Math.ceil(shortBy / BALANCE.nuggetsPerDrop) * BALANCE.secondsPerDrop) / 60
+  )
   const idle = phase === 'idle' && frozenDex === null
 
   /** Allowed from the reveal too ("Pull again"), which closes it first. */

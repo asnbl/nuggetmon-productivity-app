@@ -176,7 +176,7 @@ export function ensurePartner(
 
 /** Nuggets accumulated from on-task time. Only paid out if the session is completed. */
 export function stakeFor(focusedSeconds: number): number {
-  return Math.floor(focusedSeconds / BALANCE.secondsPerNugget)
+  return Math.floor(focusedSeconds / BALANCE.secondsPerDrop) * BALANCE.nuggetsPerDrop
 }
 
 export function bonusFor(stake: number, warned: boolean): number {

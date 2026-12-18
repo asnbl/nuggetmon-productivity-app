@@ -108,7 +108,7 @@ function SessionSetup({
 
   const partner = partnerOf(view)
   const fragile = !!partner && giveUpIsFatal(partner.hp)
-  const maxStake = Math.floor((minutes * 60) / BALANCE.secondsPerNugget)
+  const maxStake = Math.floor((minutes * 60) / BALANCE.secondsPerDrop) * BALANCE.nuggetsPerDrop
   const maxBonus = Math.round(maxStake * BALANCE.perfectFocusBonus)
   const heal = partner ? Math.min(BALANCE.healOnComplete, partner.maxHp - partner.hp) : 0
   const note = partnerChangeNote(view, partner)
