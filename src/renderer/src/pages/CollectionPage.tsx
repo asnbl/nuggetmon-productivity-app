@@ -162,6 +162,17 @@ function storedSort(): SortKey {
   }
 }
 
+const FAVORITES_ONLY_KEY = 'nuggetmon.collectionFavoritesOnly'
+
+/** Whether the team was last left showing favourites only. */
+function storedFavoritesOnly(): boolean {
+  try {
+    return localStorage.getItem(FAVORITES_ONLY_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
 const rarityRank = (mon: OwnedMon): number => RARITY_ORDER.indexOf(rarityOf(mon.speciesId))
 const byName = (a: OwnedMon, b: OwnedMon): number =>
   monName(a).localeCompare(monName(b), undefined, { sensitivity: 'base' })
@@ -197,8 +208,11 @@ interface TeamControls {
   picked: ReadonlySet<string>
   setPicked: (picked: ReadonlySet<string>) => void
   toggle: (uid: string) => void
-  /** The living team in display order. */
+  /** The living team in display order, narrowed to favourites when the filter is on. */
   sorted: OwnedMon[]
+  favoritesOnly: boolean
+  toggleFavoritesOnly: () => void
+  favoriteCount: number
   releasable: OwnedMon[]
   /** Ticked and still releasable. */
   selected: OwnedMon[]
@@ -215,6 +229,7 @@ function useTeamControls(view: GameView, living: OwnedMon[], tab: CollectionTab)
   const [selecting, setSelecting] = useState(false)
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set())
   const [shownTab, setShownTab] = useState(tab)
+  const [favoritesOnly, setFavoritesOnly] = useState(storedFavoritesOnly)
 
   // Leaving the tab ends select mode, as it did when the team list unmounted.
   if (tab !== shownTab) {
@@ -223,8 +238,10 @@ function useTeamControls(view: GameView, living: OwnedMon[], tab: CollectionTab)
     setPicked(new Set())
   }
 
-  const sorted = sortTeam(living, view.partnerUid, sort)
-  const releasable = sorted.filter((m) => !releaseBlocker(view, m))
+  // The filter only narrows what is shown: selection and releasing still see the whole team.
+  const everyone = sortTeam(living, view.partnerUid, sort)
+  const shown = favoritesOnly ? everyone.filter((m) => m.favorite) : everyone
+  const releasable = everyone.filter((m) => !releaseBlocker(view, m))
   // Only what is still releasable counts: a mon favourited or made partner since it was ticked
   // drops out instead of failing the whole release.
   const selected = releasable.filter((m) => picked.has(m.uid))
@@ -240,6 +257,16 @@ function useTeamControls(view: GameView, living: OwnedMon[], tab: CollectionTab)
       localStorage.setItem(SORT_STORAGE_KEY, key)
     } catch {
       // Storage can be unavailable; the choice still applies until the app closes.
+    }
+  }
+
+  const toggleFavoritesOnly = (): void => {
+    const next = !favoritesOnly
+    setFavoritesOnly(next)
+    try {
+      localStorage.setItem(FAVORITES_ONLY_KEY, String(next))
+    } catch {
+      // Storage can be unavailable; the filter still applies until the app closes.
     }
   }
 
@@ -277,7 +304,10 @@ function useTeamControls(view: GameView, living: OwnedMon[], tab: CollectionTab)
     picked,
     setPicked,
     toggle,
-    sorted,
+    sorted: shown,
+    favoritesOnly,
+    toggleFavoritesOnly,
+    favoriteCount: everyone.filter((m) => m.favorite).length,
     releasable,
     selected,
     nuggets
@@ -307,22 +337,34 @@ function TeamToolbar({ team }: { team: TeamControls }): React.JSX.Element {
           </button>
         </div>
       ) : (
-        <label className={styles.sort} htmlFor={sortId}>
-          <span className="muted small">Sort by</span>
-          <select
-            id={sortId}
-            className={cx('input', styles.select)}
-            value={team.sort}
-            onChange={(e) => team.changeSort(e.target.value as SortKey)}
-            data-testid="sort"
+        <>
+          <button
+            className={cx('btn btn-small', styles.favFilter)}
+            aria-pressed={team.favoritesOnly}
+            onClick={team.toggleFavoritesOnly}
+            title={team.favoritesOnly ? 'Showing favourites only' : 'Show favourites only'}
+            data-testid="favorites-filter"
           >
-            {SORTS.map((s) => (
-              <option key={s.key} value={s.key}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            <HeartIcon filled={team.favoritesOnly} />
+            Favourites
+          </button>
+          <label className={styles.sort} htmlFor={sortId}>
+            <span className="muted small">Sort by</span>
+            <select
+              id={sortId}
+              className={cx('input', styles.select)}
+              value={team.sort}
+              onChange={(e) => team.changeSort(e.target.value as SortKey)}
+              data-testid="sort"
+            >
+              {SORTS.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </>
       )}
       {/* The one way in and out of select mode, besides Esc: "Select" turns into "Cancel". */}
       <button
@@ -379,6 +421,12 @@ function Team({
           />
         ))}
       </div>
+
+      {team.favoritesOnly && team.sorted.length === 0 && (
+        <p className="muted" data-testid="no-favorites">
+          No favourites yet. Heart a Nuggetmon to keep it here.
+        </p>
+      )}
 
       {selecting && (
         <div className={styles.releaseBar} data-testid="release-bar">

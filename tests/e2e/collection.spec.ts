@@ -111,6 +111,43 @@ test('sorting, favourites and opening a card', async () => {
   }
 })
 
+test('favourites filter narrows the team and is remembered', async () => {
+  const run = await launch({}, { save: SAVE })
+  const { win } = run
+
+  try {
+    await win.evaluate(() => localStorage.clear())
+    await win.getByTestId('nav-collection').click()
+    const filter = win.getByTestId('favorites-filter')
+    await expect(filter).toHaveAttribute('aria-pressed', 'false')
+    expect(await cardNames(win)).toHaveLength(6)
+
+    // Only the favourite is left; the partner is shown only if it is also a favourite.
+    await filter.click()
+    await expect(filter).toHaveAttribute('aria-pressed', 'true')
+    expect(await cardNames(win)).toEqual(['Kirby'])
+
+    // The choice is remembered.
+    await win.getByTestId('nav-focus').click()
+    await win.getByTestId('nav-collection').click()
+    await expect(win.getByTestId('favorites-filter')).toHaveAttribute('aria-pressed', 'true')
+    expect(await cardNames(win)).toEqual(['Kirby'])
+
+    // Unfavouriting the last one leaves a note, not an empty grid.
+    await win.getByRole('button', { name: 'Favourite Kirby' }).click()
+    await expect(win.getByTestId('no-favorites')).toBeVisible()
+    expect(await cardNames(win)).toEqual([])
+
+    // Turning the filter off brings the whole team back.
+    await win.getByTestId('favorites-filter').click()
+    await expect(win.getByTestId('favorites-filter')).toHaveAttribute('aria-pressed', 'false')
+    expect(await cardNames(win)).toHaveLength(6)
+    await expect(win.getByTestId('no-favorites')).toHaveCount(0)
+  } finally {
+    await run.close()
+  }
+})
+
 /** Found entries open up for a closer look; the unfound stay shut. */
 test('opening a Nuggetdex entry', async () => {
   const registered = new Date(2026, 10, 8, 12).getTime()
