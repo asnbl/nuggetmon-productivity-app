@@ -55,7 +55,7 @@ export function DexDetails({
         <dl className={styles.counts}>
           <Count label="Caught" value={caught} testId="dex-details-caught" />
           <Count label="With you" value={alive} testId="dex-details-owned" />
-          {fallen > 0 && <Count label="Fallen" value={fallen} testId="dex-details-fallen" />}
+          <Count label="Fallen" value={fallen} testId="dex-details-fallen" />
         </dl>
 
         <button className={cx('btn', styles.close)} onClick={onClose} autoFocus>

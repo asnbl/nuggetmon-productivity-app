@@ -376,6 +376,11 @@ input.corner:disabled {
   color: var(--ink-soft);
 }
 
+.cardRarity {
+  padding: 1px 8px;
+  font-size: 11px;
+}
+
 /* Level on the left, HP (or in select mode, what releasing pays) filling the rest. */
 .cardFoot {
   display: flex;

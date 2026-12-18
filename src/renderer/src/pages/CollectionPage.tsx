@@ -551,6 +551,7 @@ function MonCard({
   const blockerId = useId()
   const name = monName(mon)
   const blocked = !!select?.blocker
+  const rarity = rarityOf(mon.speciesId)
 
   return (
     <article
@@ -621,6 +622,12 @@ function MonCard({
       <span className={styles.name}>{name}</span>
       {/* Kept even when empty, so nicknamed and plain cards line up across a row. */}
       <span className={styles.species}>{mon.nickname && speciesName(mon.speciesId)}</span>
+      <span
+        className={cx('chip chip-rarity', styles.cardRarity, `rarity-${rarity}`)}
+        data-testid="card-rarity"
+      >
+        {RARITY_LABEL[rarity]}
+      </span>
 
       <span className={styles.cardFoot}>
         <LevelBadge level={mon.level} />

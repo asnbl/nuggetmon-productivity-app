@@ -143,7 +143,7 @@ test('opening a Nuggetdex entry', async () => {
     )
     await expect(win.getByTestId('dex-details-caught')).toHaveText('1')
     await expect(win.getByTestId('dex-details-owned')).toHaveText('1')
-    await expect(win.getByTestId('dex-details-fallen')).toHaveCount(0)
+    await expect(win.getByTestId('dex-details-fallen')).toHaveText('0')
     await win.waitForTimeout(400) // let the dialog pop in
     await run.shot(win, 'collection-dex-details')
     await win.keyboard.press('Escape')
