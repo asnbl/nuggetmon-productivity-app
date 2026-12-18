@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { BALANCE } from '@shared/balance'
 import {
+  bonusReadyAt,
+  isBonusReady,
   levelProgress,
   releaseBlocker,
   releaseValue,
@@ -82,8 +84,10 @@ describe('finishSession', () => {
     expect(result.stake).toBe(500)
     expect(result.bonus).toBe(125)
     expect(result.warned).toBe(false)
-    expect(result.nuggetsEarned).toBe(625)
-    expect(save.nuggets).toBe(BALANCE.startingNuggets + 625)
+    // 500 + 125, plus the Lv 1 partner's daily bonus.
+    expect(result.partnerBonus).toBe(100)
+    expect(result.nuggetsEarned).toBe(725)
+    expect(save.nuggets).toBe(BALANCE.startingNuggets + 725)
     expect(result.healed).toBe(BALANCE.healOnComplete)
     // Its first full session is also enough for a level up, which heals a little more.
     expect(save.mons[0].hp).toBe(50 + BALANCE.healOnComplete + result.levelUpHealed)
@@ -97,7 +101,7 @@ describe('finishSession', () => {
     const save = freshSave()
     const session = sessionWith({ elapsedSeconds: 1500, focusedSeconds: 1200, warned: true }, save)
     const result = finishSession(save, session, 'completed', NOW, uidFactory())
-    expect(result.nuggetsEarned).toBe(400)
+    expect(result.nuggetsEarned).toBe(400 + result.partnerBonus)
     expect(result.bonus).toBe(0)
     // The result says why, so the payout screen can too.
     expect(result.warned).toBe(true)
@@ -497,5 +501,65 @@ describe('Nuggetdex dates', () => {
     save.mons[0].hp = 0
     ensurePartner(save, NOW + 60_000, uidFactory('w'))
     expect(save.discoveredAt).toEqual({ nugget: NOW })
+  })
+})
+
+describe('partner bonus', () => {
+  const HOUR = 3600_000
+  const finish = (save: SaveData, now: number, focusedSeconds = 1500): SessionResult => {
+    const s = beginSession(save, 25, now, `s-${now}`)
+    return finishSession(
+      save,
+      { ...s, focusedSeconds, elapsedSeconds: 1500 },
+      'completed',
+      now,
+      uidFactory()
+    )
+  }
+
+  it('pays 100 × level once a day, at the level the session started at', () => {
+    const save = freshSave()
+    save.mons[0].level = 4
+    save.mons[0].xp = xpForNextLevel(4) - 1
+    const r = finish(save, NOW)
+    expect(r.levelAfter).toBe(5)
+    expect(r.partnerBonus).toBe(400)
+    expect(r.partnerBonusMissed).toBeNull()
+    expect(r.nuggetsEarned).toBe(r.stake + r.bonus + 400)
+    expect(save.mons[0].bonusClaimedAt).toBe(NOW)
+
+    const again = finish(save, NOW + HOUR)
+    expect(again.partnerBonus).toBe(0)
+    expect(again.partnerBonusMissed).toBe('cooldown')
+  })
+
+  it('recharges at local midnight', () => {
+    const save = freshSave()
+    finish(save, NOW)
+    const midnight = new Date(NOW)
+    midnight.setHours(24, 0, 0, 0)
+    expect(bonusReadyAt(save.mons[0])).toBe(midnight.getTime())
+    expect(isBonusReady(save.mons[0], midnight.getTime() - 1)).toBe(false)
+    const level = save.mons[0].level
+    expect(finish(save, midnight.getTime()).partnerBonus).toBe(100 * level)
+  })
+
+  it('needs enough focus, and is never paid for an unfinished session', () => {
+    const save = freshSave()
+    const short = finish(save, NOW, BALANCE.partnerBonusMinFocusMinutes * 60 - 1)
+    expect(short.partnerBonusMissed).toBe('too-short')
+    expect(save.mons[0].bonusClaimedAt).toBeNull()
+
+    const s = beginSession(save, 25, NOW, 'quit')
+    const r = finishSession(
+      save,
+      { ...s, focusedSeconds: 1500, elapsedSeconds: 1500 },
+      'gave-up',
+      NOW,
+      uidFactory()
+    )
+    expect(r.partnerBonus).toBe(0)
+    expect(r.partnerBonusMissed).toBeNull()
+    expect(save.mons[0].bonusClaimedAt).toBeNull()
   })
 })

@@ -453,6 +453,14 @@
   color: var(--loss);
 }
 
+.bonusLine {
+  font-weight: 700;
+}
+
+.heroBonus {
+  align-self: flex-start;
+}
+
 .giveUp {
   font-variant-numeric: tabular-nums;
 }

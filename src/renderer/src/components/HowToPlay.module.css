@@ -36,7 +36,7 @@
 /* Wide enough that each step takes two or three lines, so the guide fits the smallest window
    without scrolling. */
 .dialog {
-  width: min(600px, 100%);
+  width: min(660px, 100%);
   align-items: stretch;
   gap: 18px;
   padding: 24px 28px;
@@ -130,6 +130,18 @@
 @media (max-height: 640px) {
   .dialog {
     gap: 12px;
+  }
+
+  .steps {
+    gap: 10px;
+  }
+}
+
+/* Six steps: tighter on short windows so the guide still fits without scrolling. */
+@media (max-height: 760px) {
+  .dialog {
+    gap: 12px;
+    padding: 18px 26px;
   }
 
   .steps {

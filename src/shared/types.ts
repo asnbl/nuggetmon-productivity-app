@@ -25,6 +25,11 @@ export interface OwnedMon {
   xp: number
   /** Focused time spent together in every session that wasn't cancelled, finished or not. */
   focusSeconds: number
+  /**
+   * When its daily partner bonus was last paid (ms), or null if never. It is ready again from
+   * the next local midnight.
+   */
+  bonusClaimedAt: number | null
   /** Favourites are protected from being released. */
   favorite: boolean
   /** Set when the Nuggetmon dies. Death is permanent. */
@@ -139,6 +144,8 @@ export interface MonRef {
   speciesId: string
 }
 
+export type PartnerBonusMiss = 'cooldown' | 'too-short'
+
 /** Summary shown to the player after a session ends. */
 export interface SessionResult {
   sessionId: string
@@ -151,7 +158,11 @@ export interface SessionResult {
   bonus: number
   /** The partner had to warn you at least once, which voids the perfect-focus bonus. */
   warned: boolean
-  /** stake + bonus when completed, otherwise 0. */
+  /** The partner's daily bonus: 100 × its level, once a day per Nuggetmon. */
+  partnerBonus: number
+  /** Why a completed session didn't pay the partner bonus, or null. */
+  partnerBonusMissed: PartnerBonusMiss | null
+  /** stake + bonus + partnerBonus when completed, otherwise 0. */
   nuggetsEarned: number
   partner: MonRef
   /** Total HP lost: off-task damage plus any give-up penalty. */

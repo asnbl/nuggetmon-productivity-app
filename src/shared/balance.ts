@@ -20,6 +20,14 @@ export const BALANCE = {
   nuggetsPerDrop: 5,
   /** Extra share of the stake paid out if the partner never had to warn you. */
   perfectFocusBonus: 0.25,
+  /**
+   * Once a day, the first completed session with each Nuggetmon pays `partnerBonusPerLevel ×
+   * its level` on top (Lv X = 1,000). It recharges at local midnight, and only a session with
+   * at least `partnerBonusMinFocusMinutes` of focus counts, so one-minute sessions with the whole
+   * team can't farm it.
+   */
+  partnerBonusPerLevel: 100,
+  partnerBonusMinFocusMinutes: 10,
   /** HP the partner recovers when a session is completed. */
   healOnComplete: 20,
 

@@ -81,3 +81,25 @@ export function releaseBlocker(
   if (mon.favorite) return `${name} is a favourite. Unfavourite them first to release them.`
   return null
 }
+
+/** Nuggets a Nuggetmon's daily bonus is worth at this level. */
+export function partnerBonusFor(level: number): number {
+  return BALANCE.partnerBonusPerLevel * level
+}
+
+/** When its daily bonus is ready again: the local midnight after it was last paid (0 if never). */
+export function bonusReadyAt(mon: Pick<OwnedMon, 'bonusClaimedAt'>): number {
+  if (mon.bonusClaimedAt === null) return 0
+  const next = new Date(mon.bonusClaimedAt)
+  next.setHours(24, 0, 0, 0)
+  return next.getTime()
+}
+
+export function isBonusReady(mon: Pick<OwnedMon, 'bonusClaimedAt'>, now: number): boolean {
+  return now >= bonusReadyAt(mon)
+}
+
+/** Whether a session with this much focus is long enough to pay the daily bonus. */
+export function earnsPartnerBonus(focusedSeconds: number): boolean {
+  return focusedSeconds >= BALANCE.partnerBonusMinFocusMinutes * 60
+}

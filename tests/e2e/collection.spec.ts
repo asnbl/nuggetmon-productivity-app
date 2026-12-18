@@ -348,3 +348,29 @@ test('stats, an empty Memorial and the partner lock during a session', async () 
     await run.close()
   }
 })
+
+/** Each card says whether its daily bonus is ready, or counts down to midnight. */
+test('daily partner bonus on the cards', async () => {
+  const save = {
+    ...SAVE,
+    mons: SAVE.mons.map((m) => (m.uid === 'nug' ? { ...m, bonusClaimedAt: Date.now() } : m))
+  }
+  const run = await launch({}, { save })
+  const { win } = run
+
+  try {
+    await win.getByTestId('nav-collection').click()
+    const cards = win.getByTestId('mon-card')
+    // The Lv 4 partner used today's bonus; Kirby (Lv 1) still has its own.
+    await expect(cards.nth(0).getByTestId('bonus-cooldown')).toHaveText(
+      /^Bonus in \d+:\d\d(:\d\d)?$/
+    )
+    await expect(cards.nth(1).getByTestId('bonus-ready')).toHaveText('Bonus +100')
+
+    // The Focus page says the same about the partner, and leaves it out of the earn line.
+    await win.getByTestId('nav-focus').click()
+    await expect(win.getByTestId('bonus-cooldown')).toBeVisible()
+  } finally {
+    await run.close()
+  }
+})

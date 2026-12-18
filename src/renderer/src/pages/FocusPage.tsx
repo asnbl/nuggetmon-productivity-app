@@ -7,7 +7,7 @@ import {
   secondsUntilHurt,
   secondsUntilNextHit
 } from '@shared/danger'
-import { findMon, isAlive, monName } from '@shared/mons'
+import { findMon, isAlive, monName, partnerBonusFor } from '@shared/mons'
 import type { GameView, LiveSession, OwnedMon } from '@shared/types'
 import { formatClock, formatDuration, plural } from '@shared/util'
 import { AppPicker } from '../components/AppPicker'
@@ -18,9 +18,11 @@ import { HpBar } from '../components/HpBar'
 import { LevelBadge } from '../components/LevelBadge'
 import { Modal } from '../components/Modal'
 import { MonPortrait, type PortraitMood } from '../components/MonPortrait'
+import { BonusStatus } from '../components/PartnerBonus'
 import { PartnerPicker } from '../components/PartnerPicker'
 import { cx, giveUpIsFatal, healthiestSpare, partnerOf, secondsOffTaskToFaint } from '../lib/game'
 import { act, showToast } from '../lib/toast'
+import { useBonusWait } from '../lib/useNow'
 import { useShortWindow, useTinyWindow } from '../lib/useMediaQuery'
 import styles from './FocusPage.module.css'
 
@@ -47,6 +49,7 @@ function useCatchFocus(): React.RefObject<HTMLHeadingElement | null> {
 // ---------------------------------------------------------------------------------------
 
 const PRESETS = [15, 25, 50]
+const NO_CLAIM = { bonusClaimedAt: null }
 const limits = { min: BALANCE.minFocusMinutes, max: BALANCE.maxFocusMinutes }
 
 function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
@@ -79,6 +82,12 @@ function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
   const maxStake = Math.floor((minutes * 60) / BALANCE.secondsPerDrop) * BALANCE.nuggetsPerDrop
   const maxBonus = Math.round(maxStake * BALANCE.perfectFocusBonus)
   const heal = partner ? Math.min(BALANCE.healOnComplete, partner.maxHp - partner.hp) : 0
+  const bonusWait = useBonusWait(partner ?? NO_CLAIM)
+  // The daily bonus counts toward what this session can pay only if it's ready and long enough.
+  const partnerBonus =
+    partner && bonusWait === 0 && minutes >= BALANCE.partnerBonusMinFocusMinutes
+      ? partnerBonusFor(partner.level)
+      : 0
   const note = partnerChangeNote(view, partner)
   const needsApps = view.allowlist.length === 0
 
@@ -168,6 +177,7 @@ function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
                   </button>
                 </div>
                 <HpBar name={monName(partner)} hp={partner.hp} maxHp={partner.maxHp} size="sm" />
+                <BonusStatus mon={partner} className={styles.heroBonus} />
               </div>
             </>
           ) : (
@@ -209,6 +219,10 @@ function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
 
           <p className={styles.earn}>
             Earn <Coins amount={maxStake} size="sm" /> · +{maxBonus} for perfect focus
+            {partnerBonus > 0 && <> · +{partnerBonus} partner bonus</>}
+            {partner && bonusWait === 0 && partnerBonus === 0 && (
+              <> · partner bonus needs {BALANCE.partnerBonusMinFocusMinutes}+&nbsp;min</>
+            )}
             {heal > 0 && <> · +{heal}&nbsp;HP</>}
           </p>
 
@@ -444,6 +458,15 @@ function RunningSession({
   const fatal = giveUpIsFatal(session.partnerHp)
   const hpNow = Math.ceil(session.partnerHp)
   const progress = session.elapsedSeconds / session.plannedSeconds
+  const bonusWait = useBonusWait(partner ?? NO_CLAIM)
+  const bonusLeft = Math.max(0, BALANCE.partnerBonusMinFocusMinutes * 60 - session.focusedSeconds)
+  const bonusLine = !partner
+    ? null
+    : bonusWait > 0
+      ? `${name}'s daily bonus is on cooldown · back in ${formatClock(bonusWait)}`
+      : bonusLeft > 0
+        ? `+${partnerBonusFor(partner.level)} partner bonus after ${formatClock(bonusLeft)} more focus`
+        : `+${partnerBonusFor(partner.level)} partner bonus when you finish`
 
   const mood: PortraitMood =
     status === 'hurting' ? 'hurt' : status === 'warning' || status === 'off' ? 'worried' : 'happy'
@@ -569,6 +592,14 @@ function RunningSession({
             <span className="muted small">
               Focused {formatClock(session.focusedSeconds)} · paid out only if you finish
             </span>
+            {bonusLine && (
+              <span
+                className={cx('small', bonusWait > 0 ? 'muted' : styles.bonusLine)}
+                data-testid="session-partner-bonus"
+              >
+                {bonusLine}
+              </span>
+            )}
           </div>
         </div>
 

@@ -1,0 +1,40 @@
+.status {
+  composes: px1 from global;
+  --px-u: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+/* The machine art's green, like a capsule ready to open. */
+.ready {
+  --px-fill: #cfe5d6;
+  --px-edge: #98c4a9;
+  --px-corner: transparent;
+  color: var(--ink);
+}
+
+.cooldown {
+  --px-fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  --px-edge: transparent;
+  --px-corner: transparent;
+  color: var(--ink-soft);
+}
+
+.clock {
+  font-variant-numeric: tabular-nums;
+}
+
+.check {
+  width: 10px;
+  height: auto;
+}
+
+.ink {
+  fill: currentColor;
+}

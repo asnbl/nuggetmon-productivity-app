@@ -116,6 +116,24 @@ function Completed({ result, view, dismiss, go }: Props & { view: GameView }): R
                 +0
               </Row>
             )}
+            {result.partnerBonus > 0 && (
+              <Row label={`${name}'s daily bonus (${levelLabel(result.levelBefore)})`}>
+                +{result.partnerBonus}
+              </Row>
+            )}
+            {result.partnerBonusMissed === 'cooldown' && (
+              <Row label="Partner bonus on cooldown" tone="missed">
+                +0
+              </Row>
+            )}
+            {result.partnerBonusMissed === 'too-short' && (
+              <Row
+                label={`Partner bonus needs ${BALANCE.partnerBonusMinFocusMinutes} min focus`}
+                tone="missed"
+              >
+                +0
+              </Row>
+            )}
           </dl>
           {pullsReady === 0 && (
             <p className={styles.nextCapsule} data-testid="result-next-capsule">

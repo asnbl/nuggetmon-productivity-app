@@ -76,15 +76,16 @@ test('a new player can pull a capsule, focus, and get paid', async () => {
     await expect(win.getByTestId('session-status')).toContainText('On task')
     await shot(win, '6-session-running')
 
-    // 60 focused seconds = 4 nuggets, +1 perfect-focus bonus.
+    // 60 focused seconds = 20 nuggets, +5 perfect-focus bonus. Too short for the partner bonus.
     await expect(win.getByTestId('result-modal')).toBeVisible({ timeout: 20_000 })
-    await expect(win.getByTestId('result-earned')).toHaveText('+5')
+    await expect(win.getByTestId('result-earned')).toHaveText('+25')
     await expect(win.getByTestId('result-next-capsule')).toHaveText(
-      '95 more nuggets to your next capsule'
+      '75 more nuggets to your next capsule'
     )
+    await expect(win.getByTestId('result-modal')).toContainText('Partner bonus needs 10 min focus')
     await shot(win, '7-session-complete')
     await win.getByTestId('result-done').click()
-    await expect(win.getByTestId('balance')).toHaveText('5')
+    await expect(win.getByTestId('balance')).toHaveText('25')
 
     // The save file on disk reflects it (writes are debounced, so poll briefly).
     await expect

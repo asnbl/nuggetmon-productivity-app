@@ -229,6 +229,8 @@ function normalizeMon(raw: unknown, now: number): OwnedMon | null {
   const hp = int(raw.hp, maxHp, 0, maxHp)
   let diedAt = raw.diedAt === null || raw.diedAt === undefined ? null : num(raw.diedAt, now)
   if (hp <= 0 && diedAt === null) diedAt = now
+  // A claim can't be in the future: if the clock went back, it counts from now.
+  const claimed = num(raw.bonusClaimedAt, 0)
   const nickname = str(raw.nickname)?.trim().slice(0, MAX_NICKNAME_LENGTH) || null
   return {
     uid,
@@ -241,6 +243,7 @@ function normalizeMon(raw: unknown, now: number): OwnedMon | null {
     level,
     xp,
     focusSeconds: Math.max(0, num(raw.focusSeconds, 0)),
+    bonusClaimedAt: claimed > 0 ? Math.min(claimed, now) : null,
     favorite: raw.favorite === true,
     diedAt,
     fate: diedAt === null ? null : normalizeFate(raw.fate)

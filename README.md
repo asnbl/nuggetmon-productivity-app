@@ -9,7 +9,7 @@
 1. **Pick your productive apps.** Nuggetmon lists the apps you have open. Tick the ones that count as work. Installed web apps (like Netflix or Instagram from the Microsoft Store) show up as their own apps, with their own icons, not as the browser behind them. Any app can be narrowed to windows whose title contains certain words (for example `docs, github`).
 2. **Start a focus session** with your partner Nuggetmon: 25 minutes by default, or pick 15 or 50, or type your own length. The setup screen sums up the rules in one line, and warns you when your partner is too weak to survive giving up.
 3. **Stay on task.** Every 15 seconds in an allowed app puts 5 nuggets _at stake_. A fully focused 25 minutes is about 500 nuggets, enough for five capsules.
-4. **Finish the session to get paid.** The stake is paid out only if you complete the session, plus a **+25% perfect-focus bonus** if your partner never had to warn you. Your partner also heals 20 HP and earns XP.
+4. **Finish the session to get paid.** The stake is paid out only if you complete the session, plus a **+25% perfect-focus bonus** if your partner never had to warn you. Your partner also heals 20 HP and earns XP. Once a day, each Nuggetmon also pays a **partner bonus** of 100 nuggets × its level (1,000 at Lv X) for a session you finish together with at least 10 minutes of focus. It recharges at midnight; each Collection card shows a check while it's ready, or a countdown until it is.
 5. **Spend nuggets at the capsule machine.** Each pull is 100 nuggets and gives you one of 64 Nuggetmon, rated Common, Rare, Epic or Legendary. The rarer the capsule, the bigger the build-up. The red **×1** button pulls one; with nuggets saved up, the gold **×N** button opens up to 10 at once. Duplicates are separate friends with their own HP, so they double as spare lives.
 6. **Grow your team.** Every focused minute and finished session earns your partner XP. Each level adds 10 max HP and heals a quarter of it, up to level 10, shown as a rainbow **Lv X**. In the Collection you can sort your team, mark favourites, nickname anyone (you're offered a nickname as soon as you catch one), open a card with each Nuggetmon's history, and release spares for a few nuggets, one at a time or several at once. Your partner and favourites are never released by accident. Open any species in the Nuggetdex to see its art up close, when you first registered it and how many you've caught.
 
@@ -95,7 +95,7 @@ src/
 ├─ shared/            Shared by main and renderer
 │  ├─ balance.ts      Every tuning number
 │  ├─ roster.ts       The 64 Nuggetmon and their rarities
-│  ├─ mons.ts         Names, partner order, XP and release rules for owned Nuggetmon
+│  ├─ mons.ts         Names, partner order, XP, daily bonus and release rules
 │  ├─ danger.ts       Countdowns to the next HP loss and to calm again
 │  ├─ types.ts        Save file, session and view types
 │  ├─ ipc.ts          IPC channel names and the window.nuggetmon API

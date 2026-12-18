@@ -23,6 +23,7 @@ test('how to play: the ? button, F1, and closing', async () => {
       'Start a session',
       'Stay on task',
       'Finish to get paid',
+      'Cash in partner bonuses',
       'Open capsules'
     ])
     // The numbers come from the game's own balance.

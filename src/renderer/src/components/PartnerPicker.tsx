@@ -7,6 +7,7 @@ import { HeartIcon } from './Icons'
 import { LevelBadge } from './LevelBadge'
 import { Modal } from './Modal'
 import { MonPortrait } from './MonPortrait'
+import { BonusStatus } from './PartnerBonus'
 import styles from './PartnerPicker.module.css'
 
 /**
@@ -40,7 +41,9 @@ export function PartnerPicker({
   return (
     <Modal label="Choose a partner" onClose={onClose} className={styles.dialog}>
       <h2 className={styles.title}>Who keeps watch?</h2>
-      <p className="muted small">Your partner takes the damage if you wander off.</p>
+      <p className="muted small">
+        Your partner takes the damage if you wander off. Each one pays a bonus once a day.
+      </p>
       <ul className={cx(styles.list, 'scroll')}>
         {living.map((mon, i) => {
           const current = mon.uid === view.partnerUid
@@ -70,6 +73,7 @@ export function PartnerPicker({
                       </span>
                     )}
                     {fragile && <span className={styles.fragile}>Fragile</span>}
+                    <BonusStatus mon={mon} />
                   </span>
                   {mon.nickname && (
                     <span className="muted small">{speciesName(mon.speciesId)}</span>

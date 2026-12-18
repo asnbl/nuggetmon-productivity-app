@@ -12,6 +12,7 @@ import { LevelBadge } from '../components/LevelBadge'
 import { Modal } from '../components/Modal'
 import { MonDetails } from '../components/MonDetails'
 import { MonPortrait } from '../components/MonPortrait'
+import { BonusStatus } from '../components/PartnerBonus'
 import { artPastel, cx, epitaph, formatDay, levelLabel, rarityOf, speciesName } from '../lib/game'
 import { act, showToast } from '../lib/toast'
 import { useTabs } from '../lib/useTabs'
@@ -696,6 +697,7 @@ function MonCard({
           <HpBar name={name} hp={mon.hp} maxHp={mon.maxHp} size="sm" />
         )}
       </span>
+      <BonusStatus mon={mon} />
     </article>
   )
 }

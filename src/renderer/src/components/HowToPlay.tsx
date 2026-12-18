@@ -70,7 +70,7 @@ const unit = (n: number, what: string): string => `${n}\u00a0${what}`
 const nuggets = (n: number): string => unit(n, n === 1 ? 'nugget' : 'nuggets')
 
 /**
- * The whole game in five steps. The numbers come from BALANCE, so the guide can't drift from
+ * The whole game in six steps. The numbers come from BALANCE, so the guide can't drift from
  * the rules. Focus lands on the dialog itself, so a screen reader starts from the top.
  */
 function Guide({ onClose }: { onClose: () => void }): React.JSX.Element {
@@ -102,7 +102,12 @@ function Guide({ onClose }: { onClose: () => void }): React.JSX.Element {
           Giving up after the first {unit(BALANCE.freeCancelSeconds, 's')} costs{' '}
           {unit(BALANCE.giveUpDamage, 'HP')}, and closing the app counts as giving up.
         </Step>
-        <Step n={5} title="Open capsules">
+        <Step n={5} title="Cash in partner bonuses">
+          Once a day, each Nuggetmon pays {nuggets(BALANCE.partnerBonusPerLevel)} × its level for a
+          session you finish together (at least {unit(BALANCE.partnerBonusMinFocusMinutes, 'min')}{' '}
+          of focus). A check on its card means it&apos;s ready.
+        </Step>
+        <Step n={6} title="Open capsules">
           Each capsule costs {nuggets(BALANCE.pullCost)} and holds one of {ROSTER.length} Nuggetmon.
           Your team and the Nuggetdex are in the Collection.
         </Step>

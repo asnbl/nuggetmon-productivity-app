@@ -1,10 +1,13 @@
 import { BALANCE, DEFAULT_SETTINGS } from '@shared/balance'
 import {
+  earnsPartnerBonus,
   findMon,
   healthiestFirst,
   isAlive,
+  isBonusReady,
   isMaxLevel,
   monName,
+  partnerBonusFor,
   releaseBlocker,
   releaseValue,
   xpForNextLevel,
@@ -15,6 +18,7 @@ import type {
   AllowedApp,
   MonRef,
   OwnedMon,
+  PartnerBonusMiss,
   SaveData,
   SessionOutcome,
   SessionRecord,
@@ -50,6 +54,7 @@ export function newMon(speciesId: string, now: number, uid: string): OwnedMon {
     level: 1,
     xp: 0,
     focusSeconds: 0,
+    bonusClaimedAt: null,
     favorite: false,
     diedAt: null,
     fate: null
@@ -236,7 +241,6 @@ export function finishSession(
 
   const stake = stakeFor(session.focusedSeconds)
   const bonus = completed ? bonusFor(stake, session.warned) : 0
-  const nuggetsEarned = completed ? stake + bonus : 0
 
   let hpLost = session.hpLost
   let giveUpPenalty = 0
@@ -246,6 +250,8 @@ export function finishSession(
   const levelBefore = mon?.level ?? 1
   let xpGained = 0
   let levelUpHealed = 0
+  let partnerBonus = 0
+  let partnerBonusMissed: PartnerBonusMiss | null = null
 
   if (mon) {
     let hp = Math.min(mon.hp, session.partnerHp)
@@ -263,6 +269,13 @@ export function finishSession(
       const gain = applyXp(mon, xpForSession(session.focusedSeconds))
       xpGained = gain.xp
       levelUpHealed = gain.healed
+      // Paid at the level the session started at, which is what the screens promised.
+      if (!isBonusReady(mon, now)) partnerBonusMissed = 'cooldown'
+      else if (!earnsPartnerBonus(session.focusedSeconds)) partnerBonusMissed = 'too-short'
+      else {
+        partnerBonus = partnerBonusFor(levelBefore)
+        mon.bonusClaimedAt = now
+      }
     }
     // Time together counts whether or not the session was finished, just like the stats do.
     if (outcome !== 'cancelled') mon.focusSeconds += session.focusedSeconds
@@ -274,6 +287,7 @@ export function finishSession(
     }
   }
 
+  const nuggetsEarned = completed ? stake + bonus + partnerBonus : 0
   const stats = save.stats
   stats.totalFocusSeconds += session.focusedSeconds
   if (completed) {
@@ -325,6 +339,8 @@ export function finishSession(
     stake,
     bonus,
     warned: session.warned,
+    partnerBonus,
+    partnerBonusMissed,
     nuggetsEarned,
     partner: partnerRef,
     hpLost,
