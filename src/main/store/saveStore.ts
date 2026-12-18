@@ -16,6 +16,7 @@ import type {
   Stats
 } from '@shared/types'
 import { MAX_KEYWORDS, MAX_KEYWORD_LENGTH, MAX_NICKNAME_LENGTH, clamp } from '@shared/util'
+import { normalizeAppKey } from '../game/classify'
 import { createInitialSave, emptyStats, ensurePartner, type UidFactory } from '../game/rules'
 
 export type LoadOutcome = 'fresh' | 'loaded' | 'recovered-corrupt'
@@ -230,15 +231,30 @@ function normalizeFate(raw: unknown): MonFate | null {
   return { outcome, app }
 }
 
-function normalizeAllowedApp(raw: unknown): AllowedApp | null {
-  if (!isObj(raw)) return null
-  const key = str(raw.key)
-  if (!key) return null
-  const keywords = (Array.isArray(raw.keywords) ? raw.keywords : [])
-    .filter((k): k is string => typeof k === 'string')
-    .map((k) => k.trim().toLowerCase().slice(0, MAX_KEYWORD_LENGTH))
-    .filter(Boolean)
-    .slice(0, MAX_KEYWORDS)
+/**
+ * Keys from older saves still carry version folders, so they are migrated with
+ * `normalizeAppKey`. Two versions of one app then share a key; this runs from `Array.map`
+ * and sees the whole list, so the first of them takes the others' keywords too. Before, any
+ * one entry matching was enough, so an entry without keywords still allows every window.
+ */
+function normalizeAllowedApp(raw: unknown, index: number, list: unknown[]): AllowedApp | null {
+  const keyOf = (entry: unknown): string =>
+    isObj(entry) ? normalizeAppKey(str(entry.key) ?? '') : ''
+  const key = keyOf(raw)
+  if (!isObj(raw) || !key) return null
+  if (list.slice(0, index).some((earlier) => keyOf(earlier) === key)) return null
+  const keywordsOf = (entry: Record<string, unknown>): string[] =>
+    (Array.isArray(entry.keywords) ? entry.keywords : [])
+      .filter((k): k is string => typeof k === 'string')
+      .map((k) => k.trim().toLowerCase().slice(0, MAX_KEYWORD_LENGTH))
+      .filter(Boolean)
+  const lists = list
+    .filter((entry) => keyOf(entry) === key)
+    .filter(isObj)
+    .map(keywordsOf)
+  const keywords = lists.some((words) => words.length === 0)
+    ? []
+    : [...new Set(lists.flat())].slice(0, MAX_KEYWORDS)
   return { key, name: str(raw.name) || key, path: str(raw.path), keywords }
 }
 

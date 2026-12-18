@@ -167,6 +167,8 @@ export interface LiveSession extends SessionState {
   freeCancelRemaining: number
   currentApp: string | null
   currentTitle: string | null
+  /** Off task only because the title misses the keywords of an app that is on the list. */
+  keywordMiss: boolean
 }
 
 export interface LiveBreak extends BreakState {
@@ -216,6 +218,8 @@ export interface OverlayView {
   hp: number
   maxHp: number
   appName: string | null
+  /** The app is on the list, but this window's title misses its keywords. */
+  keywordMiss: boolean
   /** Warning only: off-task seconds left before HP loss starts. */
   secondsToHurt: number | null
   /** Hurting only: seconds until the next hit. */

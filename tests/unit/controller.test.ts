@@ -136,6 +136,29 @@ describe('SessionController', () => {
     expect(controller.view().session?.bonusIntact).toBe(false)
   })
 
+  it("says when a listed app's window misses its keywords, rather than calling it unlisted", async () => {
+    store.update((d) => {
+      d.allowlist = [{ ...CODE_APP, keywords: ['nuggetmon'] }]
+    })
+    const controller = makeController()
+    controller.startSession(25)
+    foreground = { ...CODE, title: 'notes.md - Visual Studio Code' }
+
+    await vi.advanceTimersByTimeAsync(BALANCE.suspicionWarnAt * 1000)
+    expect(lastOverlay()?.keywordMiss).toBe(true)
+    expect(controller.view().session?.keywordMiss).toBe(true)
+    expect(notify).toHaveBeenCalledWith(
+      'Nugget is watching you!!',
+      "This Visual Studio Code window doesn't match your keywords. HP loss in 0:10.",
+      { silent: true }
+    )
+
+    foreground = GAME
+    await vi.advanceTimersByTimeAsync(500)
+    expect(lastOverlay()?.appName).toBe('Game')
+    expect(lastOverlay()?.keywordMiss).toBe(false)
+  })
+
   it('sends at most one warning notification while you flick in and out', async () => {
     const controller = makeController()
     controller.startSession(25)

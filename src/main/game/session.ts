@@ -55,8 +55,8 @@ export function alertFor(activity: Activity, suspicion: number, tuning: Tuning =
  *
  * Suspicion rises while off-task, falls while on-task and is frozen while neutral, so
  * flicking back to work for a second doesn't wipe the slate clean. The partner only
- * reacts while you're actually off-task, so returning to work stops the overlay and the
- * damage immediately.
+ * hurts while you're actually off-task, so returning to work stops the overlay and the
+ * damage immediately; neutral time pauses both where they are.
  */
 export function advance(
   state: SessionState,
@@ -80,11 +80,17 @@ export function advance(
     next.suspicion += dt
   }
 
-  next.alert = alertFor(next.activity, next.suspicion, tuning)
+  // Neutral time (the taskbar, Start, Nuggetmon itself) freezes the partner's reaction along
+  // with suspicion, so clicking the taskbar between two off-task apps doesn't reset the alert
+  // and re-enter the hurt zone with a fresh hit.
+  next.alert =
+    input.activity === 'neutral' ? state.alert : alertFor(next.activity, next.suspicion, tuning)
   if (next.alert !== state.alert) events.push({ type: 'alert', from: state.alert, to: next.alert })
   if (next.alert !== 'none') next.warned = true
 
-  if (next.alert === 'hurting') {
+  if (input.activity === 'neutral') {
+    next.hurtSeconds = state.hurtSeconds
+  } else if (next.alert === 'hurting') {
     // Only the part of this tick spent past the threshold counts toward damage.
     const overThreshold = Math.min(dt, next.suspicion - tuning.suspicionHurtAt)
     // Entering the hurt zone lands a hit straight away; after that, one every secondsPerHit.

@@ -5,7 +5,7 @@ import { BALANCE } from '@shared/balance'
 import { IPC } from '@shared/ipc'
 import { findMon, isAlive, monName } from '@shared/mons'
 import { clamp } from '@shared/util'
-import type { WindowSnapshot } from './game/classify'
+import { normalizeAppKey, type WindowSnapshot } from './game/classify'
 import { mulberry32 } from './game/gacha'
 import { createInitialSave } from './game/rules'
 import { registerIpc } from './ipc'
@@ -59,7 +59,7 @@ function start(): void {
     const rng = rngSeed && Number.isInteger(+rngSeed) ? mulberry32(+rngSeed) : Math.random
     const windows = fakeApp ? createFakeWindowSource(fakeApp) : createSystemWindowSource()
 
-    const selfExe = process.execPath.toLowerCase()
+    const selfExe = normalizeAppKey(process.execPath)
     const isSelf = (win: WindowSnapshot): boolean =>
       win.processId === process.pid || win.appKey === selfExe
 

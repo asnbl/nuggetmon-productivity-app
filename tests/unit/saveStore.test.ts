@@ -135,3 +135,84 @@ describe('normalizeSave', () => {
     expect(() => normalizeSave({ version: 2 }, NOW, uidFactory())).toThrow(/version/)
   })
 })
+
+describe('normalizeSave allowlist keys', () => {
+  const DISCORD = 'c:\\users\\me\\appdata\\local\\discord\\discord.exe'
+  const SPOTIFY =
+    'c:\\program files\\windowsapps\\spotifyab.spotifymusic__zpdnekdrzrea0\\spotify.exe'
+
+  it('drops version folders, so apps saved before an update still match', () => {
+    const save = normalizeSave(
+      {
+        version: 1,
+        allowlist: [
+          {
+            key: 'c:\\users\\me\\appdata\\local\\discord\\app-1.0.9273\\discord.exe',
+            name: 'Discord',
+            path: 'C:\\Users\\me\\AppData\\Local\\Discord\\app-1.0.9273\\Discord.exe',
+            keywords: []
+          },
+          {
+            key: 'c:\\program files\\windowsapps\\spotifyab.spotifymusic_1.2.3.0_x64__zpdnekdrzrea0\\spotify.exe',
+            name: 'Spotify',
+            path: null,
+            keywords: ['podcast']
+          },
+          { key: 'c:\\program files\\vscode\\code.exe', name: 'Code', path: null, keywords: [] }
+        ]
+      },
+      NOW,
+      uidFactory()
+    )
+    expect(save.allowlist.map((a) => a.key)).toEqual([
+      DISCORD,
+      SPOTIFY,
+      'c:\\program files\\vscode\\code.exe'
+    ])
+    expect(save.allowlist[1].keywords).toEqual(['podcast'])
+  })
+
+  it('merges two versions of an app into one entry that still allows what either did', () => {
+    const save = normalizeSave(
+      {
+        version: 1,
+        allowlist: [
+          {
+            key: 'c:\\users\\me\\appdata\\local\\discord\\app-1.0.9273\\discord.exe',
+            name: 'Discord',
+            path: null,
+            keywords: ['study']
+          },
+          'garbage',
+          {
+            key: 'c:\\users\\me\\appdata\\local\\discord\\app-1.0.9301\\discord.exe',
+            name: 'Discord',
+            path: null,
+            keywords: []
+          }
+        ]
+      },
+      NOW,
+      uidFactory()
+    )
+    // The newer entry had no keywords, so every Discord window was allowed; it still is.
+    expect(save.allowlist).toEqual([{ key: DISCORD, name: 'Discord', path: null, keywords: [] }])
+  })
+
+  it('unions keywords when every collapsed entry has some', () => {
+    const entry = (version: string, keywords: string[]): Record<string, unknown> => ({
+      key: `c:\\users\\me\\appdata\\local\\discord\\app-${version}\\discord.exe`,
+      name: 'Discord',
+      path: null,
+      keywords
+    })
+    const save = normalizeSave(
+      { version: 1, allowlist: [entry('1.0.1', ['study']), entry('1.0.2', ['study', 'work'])] },
+      NOW,
+      uidFactory()
+    )
+    expect(save.allowlist).toEqual([
+      { key: DISCORD, name: 'Discord', path: null, keywords: ['study', 'work'] }
+    ])
+  })
+})
