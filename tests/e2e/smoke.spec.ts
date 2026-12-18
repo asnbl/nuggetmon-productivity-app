@@ -103,7 +103,7 @@ test('a typed custom length starts a session of that length', async () => {
     // Start can be reached and explains itself before any app is ticked.
     const start = win.getByTestId('start-button')
     await expect(start).toHaveAttribute('aria-disabled', 'true')
-    await expect(start).toHaveAccessibleDescription('Tick an app on the right →')
+    await expect(start).toHaveAccessibleDescription('Tick an app on the right :)')
     await allowFakeFocusApp(win)
     await expect(start).toHaveAttribute('aria-disabled', 'false')
 

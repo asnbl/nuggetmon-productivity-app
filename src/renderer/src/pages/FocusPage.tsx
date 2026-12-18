@@ -83,7 +83,7 @@ function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
   const needsApps = view.allowlist.length === 0
 
   const blockers: string[] = []
-  if (needsApps) blockers.push('Tick an app on the right →')
+  if (needsApps) blockers.push('Tick an app on the right :)')
   if (!partner) blockers.push('Choose a partner Nuggetmon.')
   const canStart = blockers.length === 0 && !starting
 
@@ -107,7 +107,7 @@ function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
     if (starting) return
     // Say why instead of doing nothing (the button explains it too, but a shortcut can't).
     if (!canStart) {
-      if (blockers[0]) showToast(blockers[0].replace(' →', ''))
+      if (blockers[0]) showToast(blockers[0])
       return
     }
     setStarting(true)
@@ -271,7 +271,7 @@ function partnerLine({
   minutes: number
   hasApps: boolean
 }): string {
-  if (!hasApps) return 'Tick your work apps on the right →'
+  if (!hasApps) return 'Tick your work apps on the right :)'
   if (fragile) return "I'm not feeling great… please don't wander off."
   return `Ready when you are! ${plural(minutes, 'minute')}?`
 }
