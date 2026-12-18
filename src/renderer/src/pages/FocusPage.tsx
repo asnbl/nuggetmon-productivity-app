@@ -461,22 +461,25 @@ function RunningSession({
   // headline already names the partner where it matters, so the detail doesn't repeat it.
   const lingerLine =
     session.suspicion >= BALANCE.suspicionHurtAt
-      ? 'Still furious: slip now and you lose HP straight away.'
+      ? 'Still furious: slip now and you lose HP at once.'
       : session.suspicion >= BALANCE.suspicionWarnAt
-        ? 'Still suspicious: slip now and you get warned at once.'
+        ? "Still suspicious: slip now and you're warned at once."
         : `${name} is calming down.`
   // An allowed app whose window misses its title filter is off task too, but for a different
   // reason than an app that isn't listed at all.
   const why = session.keywordMiss
-    ? `This ${app} window doesn't match your keywords.`
+    ? `${app}: this window misses your keywords.`
     : `${app} isn't on your list.`
   const detail: Record<Status, string> = {
-    starting: `Checking which app is in front. ${name} is on watch.`,
-    on: lingering ? lingerLine : (session.currentApp ?? ''),
-    neutral:
-      "You're in Nuggetmon, on the taskbar or away. This time doesn't earn nuggets, and it doesn't hurt.",
-    off: `${why} ${name} noticed…`,
-    warning: `${why} Get back before it hurts.`,
+    starting: 'Checking which app is in front…',
+    on: lingering
+      ? lingerLine
+      : session.currentApp
+        ? `Working in ${session.currentApp}. +5 nuggets every 15 s.`
+        : `+5 nuggets every 15 s while you work.`,
+    neutral: 'Nuggetmon, the taskbar or away: no nuggets earned, no HP lost.',
+    off: why,
+    warning: `${why} Back to work!`,
     hurting: `${app} is costing HP. Hurry back!`
   }
 
@@ -569,11 +572,12 @@ function RunningSession({
           </div>
         </div>
 
-        {/* Stays quiet even once it costs HP: the confirm dialog carries the weight. The price
-            sits right under it, so the countdown and what follows it are read together. */}
+        {/* A plain pixel button, red-framed once it costs HP; the confirm dialog carries the
+            weight. The price sits right under it, so the countdown and what follows it are read
+            together. */}
         <div className={styles.quit}>
           <button
-            className={cx('btn btn-quiet', styles.giveUp, !free && styles.giveUpCosts)}
+            className={cx('btn', styles.giveUp, !free && styles.giveUpCosts)}
             onClick={() => (free ? void giveUp(true) : setConfirming(true))}
             aria-describedby={costId}
             data-testid="give-up"
@@ -607,10 +611,16 @@ function RunningSession({
           {status === 'hurting' ? `${headline.hurting} ${detail.hurting}` : ''}
         </p>
 
+        {/* The name leads, over the portrait and what it says. */}
+        <span className={styles.bigNameRow}>
+          <h2 className={styles.bigName}>{name}</h2>
+          {partner && <LevelBadge level={partner.level} />}
+        </span>
+
         <div className={styles.watch}>
           <MonPortrait
             speciesId={partner?.speciesId ?? 'nugget'}
-            size={short ? 104 : 136}
+            size={short ? 124 : 168}
             mood={mood}
           />
           <div className={styles.watchInfo}>
@@ -636,10 +646,6 @@ function RunningSession({
                 </div>
               )}
             </div>
-            <span className={styles.bigNameRow}>
-              <h2 className={styles.bigName}>{name}</h2>
-              {partner && <LevelBadge level={partner.level} />}
-            </span>
           </div>
         </div>
 

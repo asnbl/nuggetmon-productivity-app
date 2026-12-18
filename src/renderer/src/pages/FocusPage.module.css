@@ -265,7 +265,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 8px;
 }
 
 .quitCost {
@@ -291,16 +291,13 @@
 /* The partner beside what it's saying, laid out like the setup card's hero. */
 .watch {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 18px;
   width: 100%;
 }
 
 .watchInfo {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   min-width: 0;
 }
 
@@ -311,9 +308,14 @@
   composes: px1 from global;
   --px-fill: var(--white);
   position: relative;
+  align-self: flex-start;
+  width: min(100%, 300px);
   margin-left: 10px;
-  min-height: 122px;
-  padding: 10px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 14px;
 }
 
 .statusSpeech::before {
@@ -332,7 +334,7 @@
   display: block;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 18px;
+  font-size: 21px;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -358,7 +360,8 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 13px;
+  font-size: 15px;
+  line-height: 1.3;
   color: var(--ink-soft);
   overflow-wrap: anywhere;
   text-wrap: pretty;
@@ -367,6 +370,7 @@
 .bigNameRow {
   display: flex;
   align-items: center;
+  align-self: flex-start;
   gap: 10px;
   min-width: 0;
 }
@@ -454,6 +458,8 @@
 }
 
 .giveUpCosts {
+  --px-edge: var(--loss);
+  --px-drop: color-mix(in srgb, var(--loss) 30%, transparent);
   color: var(--loss);
 }
 
