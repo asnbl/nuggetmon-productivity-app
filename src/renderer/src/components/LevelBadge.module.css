@@ -27,7 +27,9 @@
 /* The level cap: a rainbow tag, so a maxed Nuggetmon stands out anywhere it appears. */
 .max {
   --px-edge: var(--ink);
-  --px-fill: linear-gradient(90deg, #ff7a7a, #ffb86b, #ffe45e, #7be08d, #6fc3ff, #a98bff, #f78bd8);
+  --px-fill: transparent;
+  /* --px-fill only takes a colour, so the rainbow goes on the art layer. */
+  --px-art: linear-gradient(90deg, #ff7a7a, #ffb86b, #ffe45e, #7be08d, #6fc3ff, #a98bff, #f78bd8);
   color: var(--ink);
   text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
 }
