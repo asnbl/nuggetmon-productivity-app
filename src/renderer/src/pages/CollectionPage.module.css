@@ -9,15 +9,27 @@
 .stats {
   composes: px1 px-flat from global;
   --px-fill: color-mix(in srgb, var(--card) 40%, transparent);
+  /* The same height with or without numbers, so the page doesn't jump after a first session. */
   display: flex;
+  align-items: center;
+  min-height: 62px;
   padding: 8px 0;
 }
 
+.statList {
+  display: flex;
+  flex: 1;
+  margin: 0;
+}
+
+/* The label comes first in the markup for screen readers; the number reads first on screen. */
 .stat {
   flex: 1 1 0;
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
   align-items: center;
+  min-width: 0;
   padding: 0 10px;
   text-align: center;
 }
@@ -26,10 +38,70 @@
   border-left: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
+.stat dt,
+.stat dd {
+  margin: 0;
+}
+
 .statValue {
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.statsEmpty {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+/* Sticks to the top of the scrolling page, so the tabs and the sort never scroll away. The
+   negative top cancels the page's top padding (see App.module.css), so the bar meets the header
+   and nothing shows through above it. */
+.bar {
+  container-type: scroll-state;
+  position: sticky;
+  top: -28px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  /* Room around the tabs once stuck, taken back in flow so the page's spacing stays even. Less
+     below: the partner badge pokes 14px above its card, and the fill mustn't cover it. */
+  margin: -10px 0 -4px;
+  padding: 10px 0 4px;
+  background: var(--bg);
+  /* Widens the fill sideways so card frames and drop shadows, which reach past the page's
+     edges, can't peek out beside the stuck bar. */
+  box-shadow:
+    -12px 0 0 var(--bg),
+    12px 0 0 var(--bg);
+}
+
+@media (max-height: 760px) {
+  .bar {
+    top: -20px;
+  }
+}
+
+/* A hairline under the bar only while it is stuck over the list. */
+.bar::after {
+  content: '';
+  position: absolute;
+  inset: auto -12px 0;
+  height: 2px;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+
+@container scroll-state(stuck: top) {
+  .bar::after {
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+  }
 }
 
 .tabs {
@@ -37,7 +109,6 @@
   --px-fill: color-mix(in srgb, var(--card) 60%, transparent);
   display: flex;
   gap: 10px;
-  align-self: flex-start;
   padding: 6px;
 }
 
@@ -69,6 +140,51 @@
   font-size: 12px;
 }
 
+/* ---------- My Nuggetmon ---------- */
+
+.team {
+  /* The machine art's pink: favourites wear it. */
+  --fav: #e9b3bc;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* Same height in both modes, so the bar doesn't jump when select mode starts. */
+  min-height: 36px;
+  margin-left: auto;
+}
+
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* The native arrow is replaced by a stepped one drawn with the frame. */
+.select {
+  --px-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 3' shape-rendering='crispEdges'%3E%3Cpath fill='%23380606' d='M0 0h5v1H0zM1 1h3v1H1zM2 2h1v1H2z'/%3E%3C/svg%3E")
+    right 10px center / 10px 6px no-repeat;
+  appearance: none;
+  min-width: 128px;
+  padding: 5px 30px 5px 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.selectTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
@@ -89,96 +205,307 @@
   text-align: center;
 }
 
+/* Lifts as one piece when the pointer is anywhere on it, since anywhere opens it. */
+.card {
+  transition:
+    transform 0.12s ease,
+    --px-dy 0.12s ease,
+    --px-dx 0.12s ease,
+    opacity 0.15s ease;
+}
+
+.card:has(.stretch:hover) {
+  --px-dx: 7px;
+  --px-dy: 8px;
+  transform: translateY(-2px);
+}
+
+.card:has(.stretch:focus-visible) {
+  outline: 3px solid var(--header);
+  outline-offset: 10px;
+}
+
+/* A real button whose hit area is stretched over the card. The heart or checkbox in the corner
+   sits above it, so it stays clickable on its own. */
+.stretch {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.stretch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.stretch:focus-visible {
+  outline: none;
+}
+
+/* Top-right: the favourite heart, or the checkbox in select mode. */
+.corner {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+}
+
+input.corner {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  pointer-events: none;
+  --px-art: none;
+}
+
+/* Lilac like the picked card, not the global checkbox's green. Doubled class: it has to beat
+   the global checkbox rule. */
+input.corner.corner:checked {
+  --px-fill: var(--header);
+  --px-edge: var(--header-dark);
+  --px-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 6' shape-rendering='crispEdges'%3E%3Cpath fill='%23fffaf6' d='M0 2h1v2H0zM1 3h1v2H1zM2 4h1v2H2zM3 3h1v2H3zM4 2h1v2H4zM5 1h1v2H5z'/%3E%3C/svg%3E")
+    center / 12px 12px no-repeat;
+}
+
+input.corner:disabled {
+  --px-edge: color-mix(in srgb, var(--ink) 35%, transparent);
+  --px-fill: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.fav {
+  composes: px1 from global;
+  --px-u: 2px;
+  --px-fill: transparent;
+  --px-edge: transparent;
+  --px-corner: transparent;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition:
+    --px-fill 0.15s ease,
+    color 0.15s ease;
+}
+
+.fav:hover {
+  --px-fill: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--loss);
+}
+
+/* The text colour is the heart's outline; its fill is always red. */
+.fav[aria-pressed='true'] {
+  --px-fill: var(--fav);
+  --px-edge: var(--ink);
+  --px-corner: var(--ink);
+  color: var(--ink);
+}
+
+.fav[aria-pressed='true'] .heart {
+  animation: beat 0.3s ease-out;
+}
+
+@keyframes beat {
+  50% {
+    transform: scale(1.3);
+  }
+}
+
+/* The app's lilac, not green: picked means "chosen", not "good", and releasing is for good. */
+.cardPicked {
+  --px-edge: var(--header-dark);
+  --px-fill: color-mix(in srgb, var(--header) 16%, var(--card));
+  transform: translateY(-2px);
+}
+
+.cardBlocked {
+  opacity: 0.6;
+}
+
+.cardBlocked .stretch {
+  cursor: not-allowed;
+}
+
+/* Black and white, never gold: a gold partner card kept being mistaken for a legendary. */
 .partnerCard {
-  --px-edge: var(--coin-dark);
-  --px-fill: color-mix(in srgb, var(--coin) 14%, var(--card));
+  --px-u: 4px;
+  --px-fill: var(--white);
+  --px-drop: var(--ink);
 }
 
 .partnerBadge {
   composes: px1 from global;
   --px-u: 2px;
-  --px-fill: var(--coin);
+  --px-fill: var(--ink);
   position: absolute;
   top: -12px;
   left: 50%;
   transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 2px 10px;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 12px;
+  color: var(--white);
   white-space: nowrap;
 }
 
 .name {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   max-width: 100%;
-  padding: 0;
-  border: none;
-  background: none;
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 700;
-  cursor: pointer;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
-.pencil {
+/* Holds its line when empty, so a nicknamed card doesn't sit lower than its neighbours. */
+.species {
+  min-height: 1lh;
+  margin-top: -4px;
   font-size: 13px;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.name:hover .pencil,
-.name:focus-visible .pencil {
-  opacity: 0.75;
-}
-
-.nameEdit {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  width: 100%;
-}
-
-.nameInput {
-  width: 100%;
-  text-align: center;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 16px;
-}
-
-.nameCount {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
   color: var(--ink-soft);
 }
 
-.nameCountFull {
-  color: var(--loss);
-  font-weight: 600;
-}
-
-/* Quiet so a row of cards isn't a row of identical heavy buttons; still a clear target. */
-.makePartner {
+/* Level on the left, HP (or in select mode, what releasing pays) filling the rest. */
+.cardFoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: stretch;
+  min-height: 30px;
   margin-top: 2px;
-  padding: 4px 12px;
+  text-align: left;
+}
+
+.cardNote {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
   font-size: 13px;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--ink) 30%, transparent);
-  text-underline-offset: 3px;
+  font-weight: 600;
+  color: var(--ink-soft);
 }
 
-.makePartner:hover:not(:disabled) {
-  color: var(--ink);
-  text-decoration-color: currentColor;
+/* Stays on screen at the bottom of the page however far the grid scrolls. */
+.releaseBar {
+  composes: px2 from global;
+  --px-drop: var(--ink);
+  --px-dx: 6px;
+  --px-dy: 6px;
+  position: sticky;
+  bottom: 6px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 6px 6px 0 0;
+  padding: 10px 12px 10px 22px;
+  animation: rise 0.2s ease-out;
 }
 
-.rarity {
-  --px-fill: var(--rarity);
-  color: var(--rarity-on);
+.releaseText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Coins in a button read at the button's size, not the smaller running-text size. */
+.btnCoins.btnCoins {
+  font-size: inherit;
+}
+
+.releaseCount {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* ---------- Release confirmation ---------- */
+
+.confirm {
+  gap: 16px;
+  width: min(440px, 100%);
+}
+
+.confirmList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: stretch;
+  max-height: 252px;
+  margin: 0;
+  padding: 2px 6px 2px 2px;
+  overflow-y: auto;
+  /* The coins' hidden "nuggets" text stays inside the scroller rather than in the dialog. */
+  position: relative;
+  overscroll-behavior: contain;
+  list-style: none;
+  text-align: left;
+}
+
+.confirmItem {
+  composes: px1 px-flat from global;
+  --px-fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px 6px 6px;
+}
+
+.confirmName {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.confirmName strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.confirmFlags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 3px;
+}
+
+.lastOne {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--loss);
+}
+
+.confirm p {
+  text-wrap: balance;
+}
+
+.confirmActions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
 }
 
 .dexGrid {
@@ -201,14 +528,65 @@
   --px-fill: var(--card);
   --px-edge: color-mix(in srgb, var(--rarity) 55%, var(--card));
   --px-corner: var(--px-edge);
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    --px-edge 0.12s ease;
+}
+
+/* Lifts like the team cards, since it opens up too. */
+.dexFound:hover {
+  --px-edge: var(--rarity);
+  transform: translateY(-2px);
+}
+
+.dexFound:focus-visible {
+  outline: 3px solid var(--header);
+}
+
+/* Unfound slots recede so the found ones carry the grid: a fainter cell and a faded capsule. */
+.dexUnfound {
+  --px-fill: color-mix(in srgb, var(--card) 22%, transparent);
+}
+
+.dexHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  align-self: stretch;
+  padding: 0 2px;
 }
 
 .dexNumber {
-  align-self: flex-start;
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--ink-soft);
+}
+
+.dexUnfound .dexNumber {
+  color: var(--ink-soft);
+}
+
+.dexRarity {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* The cell's tinted frame already says the rarity, so the portrait drops its own frame and
+   keeps just its soft backdrop. Doubled class: it has to beat the portrait's own rule. */
+.dexArt.dexArt > * {
+  --px-edge: var(--px-fill);
+  --px-corner: transparent;
 }
 
 .dexCapsule {
@@ -222,15 +600,15 @@
 .dexCapsule > * {
   width: 64px;
   height: 64px;
-  filter: drop-shadow(0 4px 0 color-mix(in srgb, var(--ink) 12%, transparent));
+  opacity: 0.5;
+  filter: saturate(0.6);
 }
 
 .dexQuestion {
   font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 800;
-  color: color-mix(in srgb, var(--ink) 40%, transparent);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+  font-size: 24px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--ink) 30%, transparent);
 }
 
 .dexName {
@@ -242,11 +620,9 @@
   min-height: 2.4em;
 }
 
-.empty {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.dexUnfound .dexName {
+  font-weight: 600;
+  color: var(--ink-soft);
 }
 
 /* The Memorial is a quiet place: stone-toned plaques instead of the bright collection cards. */
@@ -255,6 +631,29 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.memorialEmpty {
+  align-items: center;
+  /* Clears the headstone's stepped top. */
+  padding-top: 40px;
+}
+
+.plaqueEmpty {
+  width: min(260px, 100%);
+  padding: 14px 20px 20px;
+  gap: 2px;
+}
+
+.plaqueEmpty .plaqueName {
+  margin: 0;
+}
+
+.plaqueEmpty .epitaph {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  text-wrap: balance;
 }
 
 .memorialIntro {
@@ -274,6 +673,7 @@
 }
 
 .plaque {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -288,11 +688,32 @@
   text-align: center;
 }
 
+/* The stone lifts a little under the pointer, since a click anywhere opens it. */
+.plaque {
+  transition: transform 0.12s ease;
+}
+
+.plaque:has(.stretch:hover) {
+  transform: translateY(-3px);
+}
+
+/* A box outline would cut through the stepped top, so focus tints the whole stone instead and
+   rings the name. */
+.plaque:has(.stretch:focus-visible) {
+  --stone: color-mix(in srgb, var(--header) 22%, var(--card));
+}
+
+.plaqueName.stretch:focus-visible {
+  outline: 3px solid var(--header);
+  outline-offset: 2px;
+}
+
 .plaque > :first-child {
   margin-bottom: 6px;
 }
 
 .plaqueName {
+  color: inherit;
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 700;

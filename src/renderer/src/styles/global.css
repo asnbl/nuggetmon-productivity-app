@@ -267,17 +267,20 @@ input {
   white-space: nowrap;
 }
 
-.btn:hover:not(:disabled) {
+.btn:hover:not(:disabled, [aria-disabled='true']) {
   --px-dy: 4px;
   transform: translateY(-1px);
 }
 
-.btn:active:not(:disabled) {
+.btn:active:not(:disabled, [aria-disabled='true']) {
   --px-dy: 1px;
   transform: translateY(2px);
 }
 
-.btn:disabled {
+/* aria-disabled looks the same but stays focusable, so keyboard and screen-reader users can
+   still reach the button and hear why it won't work yet (via aria-describedby). */
+.btn:disabled,
+.btn[aria-disabled='true'] {
   cursor: not-allowed;
   opacity: 0.45;
 }
@@ -286,7 +289,7 @@ input {
   --px-fill: var(--coin);
 }
 
-.btn-primary:hover:not(:disabled) {
+.btn-primary:hover:not(:disabled, [aria-disabled='true']) {
   --px-fill: #f8cf5f;
 }
 
@@ -302,7 +305,7 @@ input {
   color: var(--ink-soft);
 }
 
-.btn-quiet:hover:not(:disabled) {
+.btn-quiet:hover:not(:disabled, [aria-disabled='true']) {
   --px-fill: color-mix(in srgb, var(--ink) 6%, transparent);
   --px-edge: color-mix(in srgb, var(--ink) 6%, transparent);
   transform: none;
