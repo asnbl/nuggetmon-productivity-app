@@ -219,10 +219,23 @@ describe('SessionController', () => {
     const controller = makeController()
     controller.startSession(25)
     await vi.advanceTimersByTimeAsync(5000)
-    controller.giveUp()
+    expect(controller.giveUp(true)).toBe('cancelled')
     expect(controller.view().lastResult).toBeNull()
     expect(partner().hp).toBe(BALANCE.maxHp)
     expect(store.get().activeSession).toBeNull()
+  })
+
+  it('asks for a confirm when a free cancel arrives after the free window closed', async () => {
+    const controller = makeController()
+    controller.startSession(25)
+    await vi.advanceTimersByTimeAsync((BALANCE.freeCancelSeconds + 1) * 1000)
+    // The button still said "free" when it was clicked; nothing may happen without the confirm.
+    expect(controller.giveUp(true)).toBe('needs-confirm')
+    expect(controller.isSessionActive).toBe(true)
+    expect(partner().hp).toBe(BALANCE.maxHp)
+    // The confirmed give-up then costs HP as usual.
+    expect(controller.giveUp()).toBe('gave-up')
+    expect(partner().hp).toBe(BALANCE.maxHp - BALANCE.giveUpDamage)
   })
 
   it('runs faster with a dev time scale', async () => {

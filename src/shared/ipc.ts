@@ -4,6 +4,7 @@ import type {
   BreakKind,
   CommandResult,
   GameView,
+  GiveUpReply,
   OverlayView,
   PullResult,
   Settings
@@ -39,7 +40,8 @@ export interface NuggetmonApi {
   setAllowlist(apps: AllowedApp[]): Promise<CommandResult>
   updateSettings(patch: Partial<Settings>): Promise<CommandResult>
   startSession(minutes: number): Promise<CommandResult>
-  giveUp(): Promise<CommandResult>
+  /** `onlyIfFree`: cancel only if it's still free; otherwise resolve to `needs-confirm`. */
+  giveUp(onlyIfFree?: boolean): Promise<CommandResult<GiveUpReply>>
   startBreak(kind: BreakKind): Promise<CommandResult>
   skipBreak(): Promise<CommandResult>
   pull(): Promise<CommandResult<PullResult>>

@@ -504,7 +504,9 @@ function RunningSession({
   const toCalm = secondsUntilCalm(session)
   const lingering = status === 'on' && toCalm > 0
   const free = session.freeCancelRemaining > 0
-  const fatal = !free && giveUpIsFatal(session.partnerHp)
+  // Only read inside the confirm, which only opens once giving up costs HP. (Main can send
+  // it back even while this snapshot still says "free", so it doesn't check `free`.)
+  const fatal = giveUpIsFatal(session.partnerHp)
   const hpNow = Math.ceil(session.partnerHp)
   const progress = session.elapsedSeconds / session.plannedSeconds
 
@@ -582,11 +584,17 @@ function RunningSession({
   // Never the ticking clock: only the status, and what a slip would cost right now.
   const announcement = lingering ? `${headline.on}. ${lingerLine}` : headline[status]
 
-  const giveUp = async (): Promise<void> => {
+  /**
+   * `onlyIfFree` is the Cancel button's request: if the free window closed while the click was
+   * on its way, main sends back `needs-confirm` and the confirm opens instead of HP being lost.
+   */
+  const giveUp = async (onlyIfFree: boolean): Promise<void> => {
     setConfirming(false)
-    const result = await act(window.nuggetmon.giveUp())
+    const result = await act(window.nuggetmon.giveUp(onlyIfFree))
+    if (!result.ok) return
+    if (result.value === 'needs-confirm') setConfirming(true)
     // A free cancel goes straight back to setup with no result screen, so acknowledge it.
-    if (result.ok && free) showToast('Session cancelled. No HP lost.')
+    else if (result.value === 'cancelled') showToast('Session cancelled. No HP lost.')
   }
   // The stake keeps growing while the confirm is open, so it's quoted as "so far".
   const stakeLost =
@@ -631,7 +639,7 @@ function RunningSession({
         <div className={styles.quit}>
           <button
             className={cx('btn btn-quiet', styles.giveUp, !free && styles.giveUpCosts)}
-            onClick={() => (free ? void giveUp() : setConfirming(true))}
+            onClick={() => (free ? void giveUp(true) : setConfirming(true))}
             aria-describedby={costId}
             data-testid="give-up"
           >
@@ -771,7 +779,7 @@ function RunningSession({
               Keep going
             </button>
             {/* The title already names who is lost; a name here could be too long to fit. */}
-            <button className="btn btn-danger" onClick={() => void giveUp()}>
+            <button className="btn btn-danger" onClick={() => void giveUp(false)}>
               {fatal ? 'Give up anyway' : 'Give up'}
             </button>
           </div>

@@ -113,7 +113,9 @@ export function registerIpc(deps: IpcDeps): void {
     run(() => controller.startSession(minutes))
   )
 
-  ipcMain.handle(IPC.giveUp, () => run(() => controller.giveUp()))
+  ipcMain.handle(IPC.giveUp, (_e, onlyIfFree: unknown) =>
+    run(() => controller.giveUp(onlyIfFree === true))
+  )
 
   ipcMain.handle(IPC.startBreak, (_e, kind: unknown) =>
     run(() => {

@@ -1,6 +1,7 @@
 import { BALANCE } from '@shared/balance'
 import type {
   BreakKind,
+  GiveUpReply,
   BreakState,
   LiveBreak,
   LiveSession,
@@ -126,9 +127,17 @@ export class SessionController {
     this.deps.hooks.changed()
   }
 
-  giveUp(): void {
+  /**
+   * Ends the session early. `onlyIfFree` is for the free Cancel button: the window it showed
+   * may have closed while the click was on its way, and a paid give-up (which can kill) must
+   * never happen without the player seeing the confirm first.
+   */
+  giveUp(onlyIfFree = false): GiveUpReply {
     if (!this.session) throw new GameError('There is no session to give up.')
-    this.finish(giveUpOutcome(this.session))
+    const outcome = giveUpOutcome(this.session)
+    if (onlyIfFree && outcome !== 'cancelled') return 'needs-confirm'
+    this.finish(outcome)
+    return outcome
   }
 
   startBreak(kind: BreakKind): void {
