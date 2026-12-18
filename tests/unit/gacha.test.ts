@@ -9,11 +9,11 @@ import { mulberry32, pull, pullMany, rollRarity, rollSpecies } from '../../src/m
 import { NOW, freshSave, uidFactory } from './helpers'
 
 describe('roster', () => {
-  it('has 64 unique Nuggetmon split 30/20/10/4 by rarity', () => {
+  it('has 64 unique Nuggetmon split 30/20/9/5 by rarity', () => {
     expect(ROSTER).toHaveLength(64)
     expect(new Set(ROSTER.map((s) => s.id)).size).toBe(64)
     const counts = Object.fromEntries(RARITY_ORDER.map((r) => [r, speciesOfRarity(r).length]))
-    expect(counts).toEqual({ common: 30, rare: 20, epic: 10, legendary: 4 })
+    expect(counts).toEqual({ common: 30, rare: 20, epic: 9, legendary: 5 })
   })
 
   it('has an image on disk for every species', () => {

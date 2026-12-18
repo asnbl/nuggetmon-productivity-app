@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { BALANCE, DEFAULT_SETTINGS } from '@shared/balance'
 import { maxHpForLevel, xpForNextLevel, xpForSession } from '@shared/mons'
-import { getSpecies } from '@shared/roster'
+import { RENAMED_SPECIES, getSpecies } from '@shared/roster'
 import type {
   Activity,
   AllowedApp,
@@ -167,8 +167,9 @@ const OUTCOMES: SessionOutcome[] = ['completed', 'failed', 'gave-up', 'cancelled
 const ACTIVITIES: Activity[] = ['on', 'off', 'neutral']
 const ALERTS: Alert[] = ['none', 'warning', 'hurting']
 
-export function normalizeSave(raw: unknown, now: number, makeUid: UidFactory): SaveData {
-  if (!isObj(raw)) throw new Error('Save data is not an object')
+export function normalizeSave(input: unknown, now: number, makeUid: UidFactory): SaveData {
+  if (!isObj(input)) throw new Error('Save data is not an object')
+  const raw = renameSpecies(input)
   if (raw.version !== undefined && raw.version !== 1) {
     throw new Error(`Unsupported save version ${String(raw.version)}`)
   }
@@ -215,6 +216,39 @@ export function normalizeSave(raw: unknown, now: number, makeUid: UidFactory): S
 
   ensurePartner(save, now, makeUid)
   return save
+}
+
+/**
+ * Moves everything a save holds about a swapped-out species to its replacement (see
+ * `RENAMED_SPECIES`), so the player's copies, Nuggetdex entry and catch count carry over instead
+ * of being dropped as unknown.
+ */
+function renameSpecies(raw: Obj): Obj {
+  const to = (id: unknown): unknown => (typeof id === 'string' ? (RENAMED_SPECIES[id] ?? id) : id)
+  const withSpecies = (list: unknown): unknown =>
+    Array.isArray(list)
+      ? list.map((item) => (isObj(item) ? { ...item, speciesId: to(item.speciesId) } : item))
+      : list
+  const byId = (record: unknown, merge: (a: number, b: number) => number): unknown => {
+    if (!isObj(record)) return record
+    const out: Obj = {}
+    for (const [id, value] of Object.entries(record)) {
+      const key = to(id) as string
+      out[key] =
+        key in out && typeof value === 'number' && typeof out[key] === 'number'
+          ? merge(out[key] as number, value)
+          : value
+    }
+    return out
+  }
+  return {
+    ...raw,
+    mons: withSpecies(raw.mons),
+    history: withSpecies(raw.history),
+    discovered: Array.isArray(raw.discovered) ? raw.discovered.map(to) : raw.discovered,
+    caught: byId(raw.caught, (a, b) => a + b),
+    discoveredAt: byId(raw.discoveredAt, Math.min)
+  }
 }
 
 function normalizeMon(raw: unknown, now: number): OwnedMon | null {

@@ -401,3 +401,23 @@ describe('Lv X max HP migration', () => {
     expect(save.mons[1]).toMatchObject({ maxHp: 200, hp: 0 })
   })
 })
+
+describe('swapped species', () => {
+  it('turns an old Chill Guy into a Poop Spike, keeping the dex entry and catch count', () => {
+    const save = normalizeSave(
+      {
+        mons: [{ uid: 'c', speciesId: 'chill-guy', nickname: 'Chillin', level: 3 }],
+        discovered: ['nugget', 'chill-guy'],
+        caught: { nugget: 1, 'chill-guy': 2 },
+        discoveredAt: { 'chill-guy': 5 }
+      },
+      NOW,
+      uidFactory()
+    )
+    expect(save.mons[0]).toMatchObject({ speciesId: 'poop-spike', nickname: 'Chillin', level: 3 })
+    expect(save.discovered).toContain('poop-spike')
+    expect(save.discovered).not.toContain('chill-guy')
+    expect(save.caught['poop-spike']).toBe(2)
+    expect(save.discoveredAt['poop-spike']).toBe(5)
+  })
+})

@@ -13,12 +13,17 @@ const species = (
   ...extra
 })
 
+/** Species that were swapped for another in the same Nuggetdex slot: old id → new id. */
+export const RENAMED_SPECIES: Readonly<Record<string, string>> = {
+  'chill-guy': 'poop-spike'
+}
+
 /** Every Nuggetmon that can be pulled, in Nuggetdex order. Images live in src/renderer/public/nuggetmon. */
 export const ROSTER: readonly Species[] = [
   // The mascot, and the only Nuggetmon drawn as pixel art.
   species('nugget', 'Nugget', 'common', { pixel: true }),
   species('kai', 'Kai', 'epic'),
-  species('chill-guy', 'Chill Guy', 'epic'),
+  species('lightning-mcqueen', 'Lightning McQueen', 'epic'),
   species('kirby', 'Kirby', 'epic'),
   species('bandana-dee', 'Bandana Dee', 'rare'),
   species('chao', 'Chao', 'common'),
@@ -77,7 +82,7 @@ export const ROSTER: readonly Species[] = [
   species('pablo', 'Pablo', 'common'),
   species('toopy-and-binoo', 'Toopy and Binoo', 'common'),
   species('pusheen', 'Pusheen', 'rare'),
-  species('lightning-mcqueen', 'Lightning McQueen', 'epic'),
+  species('poop-spike', 'Poop Spike', 'legendary'),
   species('goku', 'Goku', 'legendary'),
   species('lebron', 'LeBron', 'legendary')
 ]
