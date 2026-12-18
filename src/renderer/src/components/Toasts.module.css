@@ -6,9 +6,21 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+.region {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Both regions stay in the accessibility tree even when empty (a hidden one isn't announced),
+   so only the gap between two filled ones is added. */
+.region:not(:empty) + .region:not(:empty) {
+  margin-top: 8px;
 }
 
 .toast {
@@ -21,6 +33,21 @@
   font-weight: 600;
   font-size: 14px;
   animation: rise 0.22s ease-out;
+}
+
+/* Same plate, with a loss-red edge so a failure reads differently at a glance. */
+.error {
+  --px-edge: var(--loss);
+  --px-corner: var(--loss);
+}
+
+/* Leaves the way it came, a little quicker. The global reduced-motion rule makes it instant. */
+.leaving {
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.24s ease-in,
+    transform 0.24s ease-in;
 }
 
 @keyframes rise {
