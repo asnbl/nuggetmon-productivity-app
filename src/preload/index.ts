@@ -25,6 +25,8 @@ const api: NuggetmonApi = {
   pullMany: (count) => ipcRenderer.invoke(IPC.pullMany, count),
   setPartner: (uid) => ipcRenderer.invoke(IPC.setPartner, uid),
   rename: (uid, nickname) => ipcRenderer.invoke(IPC.rename, uid, nickname),
+  setFavorite: (uid, favorite) => ipcRenderer.invoke(IPC.setFavorite, uid, favorite),
+  release: (uids) => ipcRenderer.invoke(IPC.release, uids),
   dismissResult: () => ipcRenderer.invoke(IPC.dismissResult)
 }
 

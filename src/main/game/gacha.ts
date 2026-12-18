@@ -2,7 +2,7 @@ import { BALANCE } from '@shared/balance'
 import { RARITY_ORDER, speciesOfRarity } from '@shared/roster'
 import type { PullResult, Rarity, SaveData, Species } from '@shared/types'
 import { GameError } from './errors'
-import { discover, newMon } from './rules'
+import { newMon, obtain } from './rules'
 
 /** Returns a float in [0, 1). `Math.random` in production, seeded in tests. */
 export type Rng = () => number
@@ -45,8 +45,7 @@ export function pull(save: SaveData, rng: Rng, now: number, uid: string): PullRe
   save.nuggets -= BALANCE.pullCost
   const species = rollSpecies(rng, rollRarity(rng))
   const mon = newMon(species.id, now, uid)
-  save.mons.push(mon)
-  const isNew = discover(save, species.id)
+  const isNew = obtain(save, mon)
   save.stats.pulls += 1
   return { mon, isNew }
 }

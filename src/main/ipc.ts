@@ -11,7 +11,15 @@ import type {
 import { MAX_NICKNAME_LENGTH, parseKeywords } from '@shared/util'
 import { GameError } from './game/errors'
 import { pull, pullMany, type Rng } from './game/gacha'
-import { renameMon, setAllowlist, setPartner, updateSettings } from './game/rules'
+import {
+  MAX_RELEASE_BATCH,
+  releaseMons,
+  renameMon,
+  setAllowlist,
+  setFavorite,
+  setPartner,
+  updateSettings
+} from './game/rules'
 import type { SessionController } from './session/controller'
 import type { SaveStore } from './store/saveStore'
 
@@ -39,6 +47,17 @@ function run<T>(fn: () => T): CommandResult<T> {
 function requireString(value: unknown, what: string, maxLength: number): string {
   if (typeof value !== 'string' || value.length > maxLength) throw new GameError(`Invalid ${what}.`)
   return value
+}
+
+/** Uids are short; anything longer than this can't be one. */
+const MAX_UID_LENGTH = 100
+
+function parseUids(value: unknown): string[] {
+  if (!Array.isArray(value)) throw new GameError('Invalid selection.')
+  if (value.length > MAX_RELEASE_BATCH) {
+    throw new GameError(`You can release up to ${MAX_RELEASE_BATCH} Nuggetmon at a time.`)
+  }
+  return value.map((uid) => requireString(uid, 'Nuggetmon', MAX_UID_LENGTH))
 }
 
 function parseAllowlist(value: unknown): AllowedApp[] {
@@ -118,16 +137,31 @@ export function registerIpc(deps: IpcDeps): void {
 
   ipcMain.handle(IPC.setPartner, (_e, uid: unknown) =>
     run(() => {
-      const id = requireString(uid, 'Nuggetmon', 100)
+      const id = requireString(uid, 'Nuggetmon', MAX_UID_LENGTH)
       store.update((d) => setPartner(d, id))
     })
   )
 
   ipcMain.handle(IPC.rename, (_e, uid: unknown, nickname: unknown) =>
     run(() => {
-      const id = requireString(uid, 'Nuggetmon', 100)
+      const id = requireString(uid, 'Nuggetmon', MAX_UID_LENGTH)
       const name = requireString(nickname, 'nickname', MAX_NICKNAME_LENGTH * 4)
       store.update((d) => renameMon(d, id, name))
+    })
+  )
+
+  ipcMain.handle(IPC.setFavorite, (_e, uid: unknown, favorite: unknown) =>
+    run(() => {
+      const id = requireString(uid, 'Nuggetmon', MAX_UID_LENGTH)
+      if (typeof favorite !== 'boolean') throw new GameError('Invalid favourite.')
+      store.update((d) => setFavorite(d, id, favorite))
+    })
+  )
+
+  ipcMain.handle(IPC.release, (_e, uids: unknown) =>
+    run(() => {
+      const ids = parseUids(uids)
+      return store.update((d) => releaseMons(d, ids))
     })
   )
 

@@ -2,6 +2,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { BALANCE } from '@shared/balance'
+import { xpForNextLevel } from '@shared/mons'
 import { SaveStore, normalizeSave } from '../../src/main/store/saveStore'
 import { NOW, uidFactory } from './helpers'
 
@@ -129,6 +131,120 @@ describe('normalizeSave', () => {
       null,
       null
     ])
+  })
+
+  it('fills in levels, favourites and counts, and repairs junk', () => {
+    const save = normalizeSave(
+      {
+        version: 1,
+        caught: { kirby: 4, elmo: 'lots', bogus: 9, chao: -2 },
+        stats: { released: 'many' },
+        mons: [
+          { uid: 'a', speciesId: 'kirby', hp: 100 },
+          {
+            uid: 'b',
+            speciesId: 'elmo',
+            level: 'high',
+            xp: -5,
+            focusSeconds: 'forever',
+            favorite: 'yes'
+          },
+          { uid: 'c', speciesId: 'kirby', level: 999, xp: 50, hp: 999, maxHp: 1e9 },
+          { uid: 'd', speciesId: 'chao', level: 3.4, xp: 10_000, favorite: true },
+          { uid: 'e', speciesId: 'nugget', level: 5 }
+        ]
+      },
+      NOW,
+      uidFactory()
+    )
+    const [a, b, c, d, e] = save.mons
+    expect(a).toMatchObject({ level: 1, xp: 0, focusSeconds: 0, favorite: false, maxHp: 100 })
+    expect(b).toMatchObject({ level: 1, xp: 0, focusSeconds: 0, favorite: false })
+    // At the cap there is no next level to save XP toward.
+    expect(c).toMatchObject({ level: BALANCE.maxLevel, xp: 0 })
+    // XP is progress into the current level, so it stops one short of the next.
+    expect(d).toMatchObject({ level: 3, xp: xpForNextLevel(3) - 1, favorite: true })
+    // Missing max HP is worked out from the level.
+    expect(e).toMatchObject({ level: 5, maxHp: 140, hp: 140 })
+    expect(save.stats.released).toBe(0)
+    // Junk counts go; a species is never counted fewer times than it is owned.
+    expect(save.caught).toEqual({ kirby: 4, elmo: 1, chao: 1, nugget: 1 })
+  })
+
+  describe('saves from before levels', () => {
+    const record = (
+      id: string,
+      partnerUid: string,
+      outcome: string,
+      focusedSeconds: number
+    ): Record<string, unknown> => ({ id, partnerUid, outcome, focusedSeconds, endedAt: NOW })
+
+    const legacy = (): Record<string, unknown> => ({
+      version: 1,
+      partnerUid: 'a',
+      discovered: ['nugget', 'kirby', 'goku'],
+      mons: [
+        { uid: 'a', speciesId: 'nugget', hp: 60, sessionsCompleted: 2 },
+        { uid: 'b', speciesId: 'kirby', hp: 100 },
+        { uid: 'c', speciesId: 'kirby', hp: 0, diedAt: NOW - 1000 }
+      ],
+      history: [
+        record('1', 'a', 'completed', 1500),
+        record('2', 'a', 'gave-up', 600),
+        record('3', 'a', 'completed', 1500),
+        record('4', 'c', 'failed', 300),
+        record('5', 'b', 'completed', 60 * 60),
+        record('6', 'a', 'cancelled', 900),
+        record('7', 'gone', 'completed', 1500)
+      ]
+    })
+
+    it('earns back the XP and time together that their history shows, without healing', () => {
+      const save = normalizeSave(legacy(), NOW, uidFactory())
+      const [a, b, c] = save.mons
+      // Two completed 25-minute sessions: 70 XP, so level 2 with 40 toward level 3.
+      expect(a).toMatchObject({ level: 2, xp: 40, maxHp: 110, hp: 60, focusSeconds: 3600 })
+      // One completed hour: 70 XP too, and a full HP bar that doesn't grow to the new max.
+      expect(b).toMatchObject({ level: 2, xp: 40, maxHp: 110, hp: 100, focusSeconds: 3600 })
+      // A failed session still counts as time together, but earns no XP.
+      expect(c).toMatchObject({ level: 1, xp: 0, focusSeconds: 300, hp: 0 })
+    })
+
+    it('counts catches from the collection and the Nuggetdex', () => {
+      const save = normalizeSave(legacy(), NOW, uidFactory())
+      expect(save.caught).toEqual({ nugget: 1, kirby: 2, goku: 1 })
+    })
+
+    it('only does it once', () => {
+      const once = normalizeSave(legacy(), NOW, uidFactory())
+      const twice = normalizeSave(JSON.parse(JSON.stringify(once)), NOW, uidFactory())
+      expect(twice).toEqual(once)
+    })
+
+    it('counts a Nugget that wanders in while loading', () => {
+      const save = normalizeSave(
+        { version: 1, mons: [{ uid: 'a', speciesId: 'nugget', hp: 0, diedAt: NOW }] },
+        NOW,
+        uidFactory('new')
+      )
+      expect(save.partnerUid).toBe('new-1')
+      expect(save.caught).toEqual({ nugget: 2 })
+    })
+  })
+
+  it('keeps catch counts and levels through a save and reload', () => {
+    const store = makeStore()
+    store.load()
+    store.update((d) => {
+      d.caught.nugget = 3
+      d.mons[0].level = 4
+      d.mons[0].xp = 7
+      d.mons[0].favorite = true
+    })
+    const reloaded = makeStore()
+    reloaded.load()
+    expect(reloaded.get().caught).toEqual({ nugget: 3 })
+    expect(reloaded.get().mons[0]).toMatchObject({ level: 4, xp: 7, favorite: true })
   })
 
   it('rejects data from a newer, unknown save version', () => {

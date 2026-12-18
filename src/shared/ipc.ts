@@ -25,6 +25,8 @@ export const IPC = {
   pullMany: 'gacha:pull-many',
   setPartner: 'mon:set-partner',
   rename: 'mon:rename',
+  setFavorite: 'mon:set-favorite',
+  release: 'mon:release',
   dismissResult: 'result:dismiss'
 } as const
 
@@ -44,5 +46,8 @@ export interface NuggetmonApi {
   pullMany(count: number): Promise<CommandResult<PullResult[]>>
   setPartner(uid: string): Promise<CommandResult>
   rename(uid: string, nickname: string): Promise<CommandResult>
+  setFavorite(uid: string, favorite: boolean): Promise<CommandResult>
+  /** Releases every listed Nuggetmon or none of them. Resolves to the nuggets gained. */
+  release(uids: string[]): Promise<CommandResult<number>>
   dismissResult(): Promise<CommandResult>
 }

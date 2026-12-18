@@ -15,6 +15,7 @@ export function buildView(
     mons: save.mons,
     partnerUid: save.partnerUid,
     discovered: save.discovered,
+    caught: save.caught,
     allowlist: save.allowlist,
     settings: save.settings,
     stats: save.stats,

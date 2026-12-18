@@ -45,3 +45,21 @@ export function isSameLocalDay(a: number, b: number): boolean {
     da.getDate() === db.getDate()
   )
 }
+
+/** (1, 'nugget') → "1 nugget", (3, 'app') → "3 apps". Regular English plurals only. */
+export function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`
+}
+
+/**
+ * 1234 → "1,234", 120000 → "120K". Grouped in full below 100,000 and compact from there, so
+ * a big balance still fits the header at the smallest window. Show the exact figure in a
+ * tooltip or screen-reader text wherever this is used.
+ */
+export function formatCount(n: number, locale?: string): string {
+  const options: Intl.NumberFormatOptions =
+    Math.abs(n) >= 100_000
+      ? { notation: 'compact', maximumSignificantDigits: 3 }
+      : { maximumFractionDigits: 0 }
+  return new Intl.NumberFormat(locale, options).format(n)
+}
