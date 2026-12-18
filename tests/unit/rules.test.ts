@@ -42,6 +42,7 @@ describe('new player', () => {
     expect(save.nuggets).toBe(BALANCE.pullCost)
     expect(save.discovered).toEqual(['nugget'])
     expect(save.caught).toEqual({ nugget: 1 })
+    expect(save.discoveredAt).toEqual({ nugget: NOW })
     expect(save.mons[0]).toMatchObject({ level: 1, xp: 0, focusSeconds: 0, favorite: false })
     expect(save.stats.released).toBe(0)
   })
@@ -483,5 +484,22 @@ describe('catch counts', () => {
     const { wanderedIn } = ensurePartner(save, NOW, uidFactory('w'))
     expect(wanderedIn).toBe(true)
     expect(save.caught).toEqual({ nugget: 2 })
+  })
+})
+
+describe('Nuggetdex dates', () => {
+  it('dates a species the first time it is obtained and never moves the date', () => {
+    const save = freshSave()
+    expect(obtain(save, newMon('kirby', NOW + 1000, 'k1'))).toBe(true)
+    expect(obtain(save, newMon('kirby', NOW + 5000, 'k2'))).toBe(false)
+    expect(save.discoveredAt).toEqual({ nugget: NOW, kirby: NOW + 1000 })
+  })
+
+  it('keeps the first date when a Nugget wanders in later', () => {
+    const save = freshSave()
+    save.mons[0].diedAt = NOW
+    save.mons[0].hp = 0
+    ensurePartner(save, NOW + 60_000, uidFactory('w'))
+    expect(save.discoveredAt).toEqual({ nugget: NOW })
   })
 })

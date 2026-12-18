@@ -123,6 +123,11 @@ export interface SaveData {
    * levels, so the one-off backfill from history never runs twice.
    */
   caught: Record<string, number>
+  /**
+   * When each species first entered the Nuggetdex, by species id (ms). Older saves only know it
+   * for species still on hand, so an entry can be missing.
+   */
+  discoveredAt: Record<string, number>
   allowlist: AllowedApp[]
   settings: Settings
   stats: Stats
@@ -207,6 +212,8 @@ export interface GameView {
   discovered: string[]
   /** Times each species was ever obtained, by species id (see `SaveData.caught`). */
   caught: Record<string, number>
+  /** When each species first entered the Nuggetdex (see `SaveData.discoveredAt`). */
+  discoveredAt: Record<string, number>
   allowlist: AllowedApp[]
   settings: Settings
   stats: Stats
@@ -253,3 +260,9 @@ export interface OverlayView {
 }
 
 export type CommandResult<T = void> = { ok: true; value: T } | { ok: false; error: string }
+
+/**
+ * How a give-up request ended. `needs-confirm`: it was sent as a free cancel, but the free
+ * window had closed by the time it arrived, so nothing happened and the UI should ask first.
+ */
+export type GiveUpReply = 'cancelled' | 'gave-up' | 'needs-confirm'

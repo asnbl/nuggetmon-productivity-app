@@ -203,6 +203,7 @@ export function normalizeSave(raw: unknown, now: number, makeUid: UidFactory): S
     partnerUid: str(raw.partnerUid),
     discovered: [...discovered],
     caught,
+    discoveredAt: normalizeDiscoveredAt(raw.discoveredAt, raw.mons, discovered),
     allowlist: (Array.isArray(raw.allowlist) ? raw.allowlist : [])
       .map(normalizeAllowedApp)
       .filter((a): a is AllowedApp => a !== null),
@@ -288,6 +289,36 @@ function normalizeCaught(
   for (const [id, n] of owned) caught[id] = Math.max(caught[id] ?? 0, n)
   for (const id of discovered) caught[id] = Math.max(caught[id] ?? 0, 1)
   return caught
+}
+
+/**
+ * When each Nuggetdex species was first found. A save from before dates were kept gets, once, the
+ * oldest `obtainedAt` among the copies still on hand (fallen ones included). A species with none
+ * left stays undated rather than being stamped with today, which would be wrong. The backfill only
+ * runs while `discoveredAt` is missing, so a copy whose date was filled in on load never counts.
+ */
+function normalizeDiscoveredAt(
+  raw: unknown,
+  rawMons: unknown,
+  discovered: ReadonlySet<string>
+): Record<string, number> {
+  const dates: Record<string, number> = {}
+  if (raw !== undefined) {
+    for (const [id, at] of Object.entries(isObj(raw) ? raw : {})) {
+      const t = num(at, 0)
+      if (t > 0 && discovered.has(id)) dates[id] = t
+    }
+    return dates
+  }
+  // Read from the stored mons: `normalizeMon` stamps a missing `obtainedAt` with today.
+  for (const mon of Array.isArray(rawMons) ? rawMons : []) {
+    if (!isObj(mon)) continue
+    const id = str(mon.speciesId)
+    const at = num(mon.obtainedAt, 0)
+    if (!id || !discovered.has(id) || at <= 0) continue
+    dates[id] = Math.min(dates[id] ?? Infinity, at)
+  }
+  return dates
 }
 
 function normalizeFate(raw: unknown): MonFate | null {

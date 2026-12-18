@@ -81,6 +81,7 @@ export function createInitialSave(now: number, makeUid: UidFactory): SaveData {
     partnerUid: starter.uid,
     discovered: [STARTER_SPECIES_ID],
     caught: { [STARTER_SPECIES_ID]: 1 },
+    discoveredAt: { [STARTER_SPECIES_ID]: now },
     allowlist: [],
     settings: { ...DEFAULT_SETTINGS },
     stats: emptyStats(),
@@ -93,10 +94,11 @@ export function monRef(mon: OwnedMon): MonRef {
   return { uid: mon.uid, name: monName(mon), speciesId: mon.speciesId }
 }
 
-/** Records a species in the Nuggetdex. Returns true if it was new. */
-export function discover(save: SaveData, speciesId: string): boolean {
+/** Records a species in the Nuggetdex, dated `now`. Returns true if it was new. */
+export function discover(save: SaveData, speciesId: string, now: number): boolean {
   if (save.discovered.includes(speciesId)) return false
   save.discovered.push(speciesId)
+  save.discoveredAt[speciesId] = now
   return true
 }
 
@@ -108,7 +110,7 @@ export function discover(save: SaveData, speciesId: string): boolean {
 export function obtain(save: SaveData, mon: OwnedMon): boolean {
   save.mons.push(mon)
   save.caught[mon.speciesId] = (save.caught[mon.speciesId] ?? 0) + 1
-  return discover(save, mon.speciesId)
+  return discover(save, mon.speciesId, mon.obtainedAt)
 }
 
 export interface XpGain {

@@ -232,6 +232,57 @@ describe('normalizeSave', () => {
     })
   })
 
+  describe('Nuggetdex dates', () => {
+    it('keeps valid dates and drops junk or species not in the Nuggetdex', () => {
+      const save = normalizeSave(
+        {
+          version: 1,
+          discovered: ['nugget', 'kirby', 'elmo', 'chao'],
+          discoveredAt: { nugget: NOW - 9000, kirby: 'yesterday', elmo: -5, goku: NOW, bogus: 1 },
+          mons: [{ uid: 'a', speciesId: 'nugget', obtainedAt: NOW - 1000 }]
+        },
+        NOW,
+        uidFactory()
+      )
+      expect(save.discoveredAt).toEqual({ nugget: NOW - 9000 })
+    })
+
+    it('dates older saves by the oldest copy still owned, fallen ones included', () => {
+      const save = normalizeSave(
+        {
+          version: 1,
+          discovered: ['nugget', 'kirby', 'goku', 'elmo'],
+          mons: [
+            { uid: 'a', speciesId: 'nugget', obtainedAt: NOW - 5000 },
+            { uid: 'b', speciesId: 'kirby', obtainedAt: NOW - 2000 },
+            { uid: 'c', speciesId: 'kirby', hp: 0, diedAt: NOW, obtainedAt: NOW - 4000 },
+            // No date of its own, so it says nothing about when elmo was found.
+            { uid: 'd', speciesId: 'elmo' }
+          ]
+        },
+        NOW,
+        uidFactory()
+      )
+      // goku was released long ago and elmo's only copy is undated: neither gets today's date.
+      expect(save.discoveredAt).toEqual({ nugget: NOW - 5000, kirby: NOW - 4000 })
+      // Only once: elmo's copy was given today's date on load, which must not date elmo later.
+      const again = normalizeSave(JSON.parse(JSON.stringify(save)), NOW + 1000, uidFactory())
+      expect(again.discoveredAt).toEqual(save.discoveredAt)
+    })
+
+    it('keeps dates through a save and reload', () => {
+      const store = makeStore()
+      store.load()
+      store.update((d) => {
+        d.discovered.push('kirby')
+        d.discoveredAt.kirby = NOW + 1234
+      })
+      const reloaded = makeStore()
+      reloaded.load()
+      expect(reloaded.get().discoveredAt).toEqual({ nugget: NOW, kirby: NOW + 1234 })
+    })
+  })
+
   it('keeps catch counts and levels through a save and reload', () => {
     const store = makeStore()
     store.load()

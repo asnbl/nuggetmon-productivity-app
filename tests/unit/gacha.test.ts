@@ -31,6 +31,7 @@ describe('pull', () => {
     expect(save.mons).toContainEqual(result.mon)
     expect(result.mon.hp).toBe(BALANCE.maxHp)
     expect(save.discovered).toContain(result.mon.speciesId)
+    expect(save.discoveredAt[result.mon.speciesId]).toBe(NOW)
     expect(save.stats.pulls).toBe(1)
     expect(result.mon).toMatchObject({ level: 1, xp: 0, focusSeconds: 0, favorite: false })
   })
@@ -60,6 +61,17 @@ describe('pull', () => {
       seen.add(mon.speciesId)
     }
     expect(save.mons).toHaveLength(101)
+  })
+
+  it('dates each species by the pull that first found it', () => {
+    const save = freshSave({ nuggets: 10_000 })
+    const rng = mulberry32(7)
+    const first: Record<string, number> = { nugget: NOW }
+    for (let i = 1; i <= 40; i++) {
+      const { mon } = pull(save, rng, NOW + i, `p${i}`)
+      first[mon.speciesId] ??= NOW + i
+    }
+    expect(save.discoveredAt).toEqual(first)
   })
 })
 
