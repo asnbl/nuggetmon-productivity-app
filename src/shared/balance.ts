@@ -33,8 +33,8 @@ export const BALANCE = {
   hpPerLevel: 10,
   /** Each level gained heals this share of the new max HP. */
   levelUpHealShare: 0.25,
-  /** Highest level a Nuggetmon can reach. Reaching it takes about 370 25-minute sessions. */
-  maxLevel: 30,
+  /** Highest level a Nuggetmon can reach, shown as "Lv X". About 40 25-minute sessions. */
+  maxLevel: 10,
 
   /** Nuggets refunded for releasing a Nuggetmon, by rarity. A fraction of a pull, on purpose. */
   releaseNuggets: {

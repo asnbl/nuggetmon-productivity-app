@@ -3,7 +3,7 @@ import { BALANCE } from '@shared/balance'
 import { findMon, levelProgress } from '@shared/mons'
 import type { GameView, OwnedMon, SessionResult } from '@shared/types'
 import { formatClock } from '@shared/util'
-import { cx, epitaph, formatDay } from '../lib/game'
+import { cx, epitaph, formatDay, levelLabel } from '../lib/game'
 import { act } from '../lib/toast'
 import { useCountUp } from '../lib/useCountUp'
 import { useTinyWindow } from '../lib/useMediaQuery'
@@ -299,7 +299,10 @@ function Row({
  */
 function LevelUp({ result }: { result: SessionResult }): React.JSX.Element | null {
   if (result.levelAfter <= result.levelBefore) return null
-  const details = [`Lv ${result.levelBefore} → ${result.levelAfter}`, `Max HP ${result.maxHp}`]
+  const details = [
+    `${levelLabel(result.levelBefore)} → ${levelLabel(result.levelAfter)}`,
+    `Max HP ${result.maxHp}`
+  ]
   if (result.levelUpHealed > 0) details.push(`+${result.levelUpHealed} HP`)
   return (
     <p className={styles.levelUp} data-testid="result-level-up">
@@ -347,7 +350,8 @@ function HpLeft({ result, mon }: { result: SessionResult; mon?: OwnedMon }): Rea
       />
       {mon && progress && (
         <span className={styles.level} data-testid="result-level">
-          Lv {mon.level} · {progress.maxed ? 'max' : `${progress.xp}/${progress.needed} XP`}
+          {levelLabel(mon.level)} ·{' '}
+          {progress.maxed ? 'max' : `${progress.xp}/${progress.needed} XP`}
         </span>
       )}
     </div>

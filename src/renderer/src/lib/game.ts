@@ -29,6 +29,11 @@ export function artPastel(key: string): string {
   return ART_PASTELS[hash % ART_PASTELS.length]
 }
 
+/** "Lv 4", or "Lv X" once a Nuggetmon reaches the level cap. */
+export function levelLabel(level: number): string {
+  return `Lv ${level >= BALANCE.maxLevel ? 'X' : level}`
+}
+
 export function cx(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(' ')
 }

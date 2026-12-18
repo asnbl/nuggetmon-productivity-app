@@ -12,7 +12,7 @@ import { LevelBadge } from '../components/LevelBadge'
 import { Modal } from '../components/Modal'
 import { MonDetails } from '../components/MonDetails'
 import { MonPortrait } from '../components/MonPortrait'
-import { artPastel, cx, epitaph, formatDay, rarityOf, speciesName } from '../lib/game'
+import { artPastel, cx, epitaph, formatDay, levelLabel, rarityOf, speciesName } from '../lib/game'
 import { act, showToast } from '../lib/toast'
 import { useTabs } from '../lib/useTabs'
 import styles from './CollectionPage.module.css'
@@ -472,7 +472,7 @@ function ConfirmRelease({
               <span className={styles.confirmName}>
                 <strong>{monName(mon)}</strong>
                 <span className="muted small">
-                  Lv {mon.level}
+                  {levelLabel(mon.level)}
                   {mon.nickname && ` · ${species}`}
                   {mon.sessionsCompleted > 0 &&
                     ` · ${plural(mon.sessionsCompleted, 'session')} together`}

@@ -316,7 +316,11 @@ describe('levels', () => {
     expect(first).toMatchObject({ xpGained: 10, levelAfter: BALANCE.maxLevel })
     expect(mon).toMatchObject({ level: BALANCE.maxLevel, xp: 0 })
     const second = completed(save, 1500)
-    expect(second).toMatchObject({ xpGained: 0, levelBefore: 30, levelAfter: 30 })
+    expect(second).toMatchObject({
+      xpGained: 0,
+      levelBefore: BALANCE.maxLevel,
+      levelAfter: BALANCE.maxLevel
+    })
     expect(mon.xp).toBe(0)
     expect(levelProgress(mon)).toEqual({ xp: 0, needed: 0, ratio: 1, maxed: true })
   })
