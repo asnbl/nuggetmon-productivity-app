@@ -140,7 +140,7 @@ export function applyXp(mon: OwnedMon, amount: number, heal = true): XpGain {
 
     mon.level += 1
     mon.xp = 0
-    mon.maxHp += BALANCE.hpPerLevel
+    mon.maxHp += BALANCE.hpPerLevel + (isMaxLevel(mon) ? BALANCE.maxLevelHpBonus : 0)
     gain.levelsGained += 1
     if (heal && mon.hp > 0) {
       const healed = Math.min(Math.round(mon.maxHp * BALANCE.levelUpHealShare), mon.maxHp - mon.hp)

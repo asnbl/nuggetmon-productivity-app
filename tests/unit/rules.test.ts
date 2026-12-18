@@ -4,6 +4,7 @@ import {
   bonusReadyAt,
   isBonusReady,
   levelProgress,
+  maxHpForLevel,
   releaseBlocker,
   releaseValue,
   xpForNextLevel,
@@ -561,5 +562,16 @@ describe('partner bonus', () => {
     expect(r.partnerBonus).toBe(0)
     expect(r.partnerBonusMissed).toBeNull()
     expect(save.mons[0].bonusClaimedAt).toBeNull()
+  })
+})
+
+describe('Lv X max HP', () => {
+  it('jumps from 180 at Lv 9 to 200 at Lv X', () => {
+    const mon = newMon('nugget', NOW, 'm')
+    applyXp(mon, 100_000)
+    expect(mon.level).toBe(BALANCE.maxLevel)
+    expect(mon.maxHp).toBe(200)
+    expect(maxHpForLevel(9)).toBe(180)
+    expect(maxHpForLevel(BALANCE.maxLevel)).toBe(200)
   })
 })

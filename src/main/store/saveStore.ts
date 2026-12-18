@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { BALANCE, DEFAULT_SETTINGS } from '@shared/balance'
-import { xpForNextLevel, xpForSession } from '@shared/mons'
+import { maxHpForLevel, xpForNextLevel, xpForSession } from '@shared/mons'
 import { getSpecies } from '@shared/roster'
 import type {
   Activity,
@@ -225,8 +225,13 @@ function normalizeMon(raw: unknown, now: number): OwnedMon | null {
   const level = int(raw.level, 1, 1, BALANCE.maxLevel)
   // XP is progress into the current level, so it can't reach the next one (and is 0 at the cap).
   const xp = level >= BALANCE.maxLevel ? 0 : int(raw.xp, 0, 0, xpForNextLevel(level) - 1)
-  const maxHp = int(raw.maxHp, BALANCE.maxHp + BALANCE.hpPerLevel * (level - 1), 1)
-  const hp = int(raw.hp, maxHp, 0, maxHp)
+  let maxHp = int(raw.maxHp, maxHpForLevel(level), 1)
+  let hp = int(raw.hp, maxHp, 0, maxHp)
+  // Lv X once stopped at 190. Older maxed Nuggetmon get the extra max HP, and the living the HP.
+  if (level >= BALANCE.maxLevel && maxHp < maxHpForLevel(level)) {
+    if (hp > 0) hp += maxHpForLevel(level) - maxHp
+    maxHp = maxHpForLevel(level)
+  }
   let diedAt = raw.diedAt === null || raw.diedAt === undefined ? null : num(raw.diedAt, now)
   if (hp <= 0 && diedAt === null) diedAt = now
   // A claim can't be in the future: if the clock went back, it counts from now.

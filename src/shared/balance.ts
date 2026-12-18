@@ -40,6 +40,8 @@ export const BALANCE = {
   xpPerLevel: 30,
   /** Max HP gained on every level up. */
   hpPerLevel: 10,
+  /** Extra max HP for reaching Lv X, so a maxed Nuggetmon tops out at a round 200. */
+  maxLevelHpBonus: 10,
   /** Each level gained heals this share of the new max HP. */
   levelUpHealShare: 0.25,
   /** Highest level a Nuggetmon can reach, shown as "Lv X". About 40 25-minute sessions. */

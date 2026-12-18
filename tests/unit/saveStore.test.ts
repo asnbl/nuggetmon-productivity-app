@@ -383,3 +383,21 @@ describe('normalizeSave allowlist keys', () => {
     ])
   })
 })
+
+describe('Lv X max HP migration', () => {
+  it('raises a maxed Nuggetmon from the old 190 to 200, and its HP with it', () => {
+    const save = normalizeSave(
+      {
+        mons: [
+          { uid: 'a', speciesId: 'nugget', level: 10, maxHp: 190, hp: 150 },
+          { uid: 'b', speciesId: 'kirby', level: 10, maxHp: 190, hp: 0, diedAt: 1 }
+        ],
+        caught: {}
+      },
+      NOW,
+      uidFactory()
+    )
+    expect(save.mons[0]).toMatchObject({ maxHp: 200, hp: 160 })
+    expect(save.mons[1]).toMatchObject({ maxHp: 200, hp: 0 })
+  })
+})

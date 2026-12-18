@@ -44,6 +44,12 @@ export function xpForSession(focusedSeconds: number): number {
   return minutes > 0 ? minutes + BALANCE.xpCompletionBonus : 0
 }
 
+/** Max HP at a level: 100, +10 a level, and +10 more at Lv X (180 at Lv 9, 200 at Lv X). */
+export function maxHpForLevel(level: number): number {
+  const bonus = level >= BALANCE.maxLevel ? BALANCE.maxLevelHpBonus : 0
+  return BALANCE.maxHp + BALANCE.hpPerLevel * (level - 1) + bonus
+}
+
 export function isMaxLevel(mon: Pick<OwnedMon, 'level'>): boolean {
   return mon.level >= BALANCE.maxLevel
 }
