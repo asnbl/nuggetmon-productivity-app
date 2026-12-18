@@ -1,0 +1,25 @@
+/* The app's lilac, so a level reads as part of the frame around a Nuggetmon rather than another
+   rarity colour. */
+.badge {
+  composes: px1 from global;
+  --px-u: 2px;
+  --px-fill: var(--header);
+  --px-edge: var(--header-dark);
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 0 7px;
+  color: var(--white);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lg {
+  padding: 1px 10px;
+  font-size: 14px;
+  line-height: 20px;
+}

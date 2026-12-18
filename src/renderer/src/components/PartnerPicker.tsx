@@ -3,11 +3,16 @@ import type { GameView } from '@shared/types'
 import { cx, giveUpIsFatal, joinedLine, speciesName } from '../lib/game'
 import { act } from '../lib/toast'
 import { HpBar } from './HpBar'
+import { HeartIcon } from './Icons'
+import { LevelBadge } from './LevelBadge'
 import { Modal } from './Modal'
 import { MonPortrait } from './MonPortrait'
 import styles from './PartnerPicker.module.css'
 
-/** Pick who keeps watch next, without leaving the Focus page. */
+/**
+ * Pick who keeps watch next, without leaving the Focus page. Favourites come right after the
+ * current partner, since they're the ones you'd reach for.
+ */
 export function PartnerPicker({
   view,
   onClose
@@ -20,6 +25,7 @@ export function PartnerPicker({
     .sort(
       (a, b) =>
         Number(b.uid === view.partnerUid) - Number(a.uid === view.partnerUid) ||
+        Number(b.favorite) - Number(a.favorite) ||
         healthiestFirst(a, b)
     )
 
@@ -56,6 +62,13 @@ export function PartnerPicker({
                 <span className={styles.info}>
                   <span className={styles.nameRow}>
                     <strong>{monName(mon)}</strong>
+                    <LevelBadge level={mon.level} />
+                    {mon.favorite && (
+                      <span className={styles.favorite} title="Favourite">
+                        <HeartIcon filled />
+                        <span className="sr-only">Favourite</span>
+                      </span>
+                    )}
                     {fragile && <span className={styles.fragile}>Fragile</span>}
                   </span>
                   {mon.nickname && (
