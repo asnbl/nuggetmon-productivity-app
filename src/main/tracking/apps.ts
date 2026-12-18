@@ -2,6 +2,7 @@ import { app } from 'electron'
 import type { AllowedApp, AppCandidate } from '@shared/types'
 import { isWebAppKey, type WindowSnapshot } from '../game/classify'
 import { isShellSurface } from './shell'
+import { webAppIcon } from './webAppIcons'
 import type { WindowSource } from './windowSource'
 
 const iconCache = new Map<string, Promise<string | null>>()
@@ -70,8 +71,9 @@ export async function listAppCandidates(
   const candidates = [...byKey.values()]
   await Promise.all(
     candidates.map(async (c) => {
-      // A web app's path is its browser's, and Edge's icon would mislabel Netflix.
-      c.icon = await iconFor(isWebAppKey(c.key) ? null : c.path)
+      // A web app's path is its browser's, and Edge's icon would mislabel Netflix, so its own
+      // is looked up by name. If none turns up the picker shows a letter tile instead.
+      c.icon = isWebAppKey(c.key) ? await webAppIcon(c.name) : await iconFor(c.path)
     })
   )
   return candidates.sort(
