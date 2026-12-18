@@ -1,6 +1,7 @@
 import { BALANCE } from '@shared/balance'
 import type {
   BreakKind,
+  GiveUpReply,
   BreakState,
   LiveBreak,
   LiveSession,
@@ -12,7 +13,7 @@ import type {
 import { secondsUntilHurt, secondsUntilNextHit } from '@shared/danger'
 import { findMon, monName } from '@shared/mons'
 import { clamp, formatClock } from '@shared/util'
-import { classify, type WindowSnapshot } from '../game/classify'
+import { classify, missesKeywords, type WindowSnapshot } from '../game/classify'
 import { GameError } from '../game/errors'
 import {
   beginBreak,
@@ -52,14 +53,26 @@ export interface ControllerDeps {
   hooks: ControllerHooks
 }
 
-/** Persist the running session every N ticks (and immediately whenever HP changes). */
-const PERSIST_EVERY_TICKS = 5
+/** How often to look at the foreground window. Quick enough to name the app you just opened. */
+const TICK_MS = 500
+/** Persist the running session this often (and immediately whenever HP changes). */
+const PERSIST_EVERY_MS = 5000
 const DIED_OVERLAY_MS = 5000
 /** At most one warning notification per this many session seconds, so flicking doesn't spam. */
 const WARNING_NOTICE_COOLDOWN = 30
 
+/** The window in front at the last tick, as notifications and the overlay describe it. */
+interface Foreground {
+  app: string | null
+  title: string | null
+  /** The app is on the list, but this window's title misses its keywords. */
+  keywordMiss: boolean
+}
+
+const NO_FOREGROUND: Foreground = { app: null, title: null, keywordMiss: false }
+
 /**
- * Runs focus sessions and breaks: polls the foreground window once a second, feeds it to
+ * Runs focus sessions and breaks: polls the foreground window twice a second, feeds it to
  * the pure session reducer, and turns the resulting events into saves, overlays and
  * notifications.
  */
@@ -67,12 +80,12 @@ export class SessionController {
   private session: SessionState | null = null
   private breakState: BreakState | null = null
   private lastResult: SessionResult | null = null
-  private foreground: { app: string | null; title: string | null } = { app: null, title: null }
+  private foreground: Foreground = NO_FOREGROUND
   private timer: ReturnType<typeof setInterval> | null = null
   private overlayTimer: ReturnType<typeof setTimeout> | null = null
   private lastTickAt = 0
   private ticking = false
-  private ticksSincePersist = 0
+  private lastPersistAt = 0
   private lastWarningNoticeAt = -Infinity
   private loggedWindowError = false
 
@@ -104,8 +117,8 @@ export class SessionController {
     this.session = this.deps.store.update((d) => beginSession(d, minutes, now, id))
     this.breakState = null
     this.lastResult = null
-    this.foreground = { app: null, title: null }
-    this.ticksSincePersist = 0
+    this.foreground = NO_FOREGROUND
+    this.lastPersistAt = now
     this.lastWarningNoticeAt = -Infinity
     this.clearOverlayTimer()
     this.deps.hooks.overlay(null)
@@ -114,9 +127,17 @@ export class SessionController {
     this.deps.hooks.changed()
   }
 
-  giveUp(): void {
+  /**
+   * Ends the session early. `onlyIfFree` is for the free Cancel button: the window it showed
+   * may have closed while the click was on its way, and a paid give-up (which can kill) must
+   * never happen without the player seeing the confirm first.
+   */
+  giveUp(onlyIfFree = false): GiveUpReply {
     if (!this.session) throw new GameError('There is no session to give up.')
-    this.finish(giveUpOutcome(this.session))
+    const outcome = giveUpOutcome(this.session)
+    if (onlyIfFree && outcome !== 'cancelled') return 'needs-confirm'
+    this.finish(outcome)
+    return outcome
   }
 
   startBreak(kind: BreakKind): void {
@@ -169,7 +190,8 @@ export class SessionController {
             bonusIntact: !s.warned,
             freeCancelRemaining: Math.max(0, BALANCE.freeCancelSeconds - s.elapsedSeconds),
             currentApp: this.foreground.app,
-            currentTitle: this.foreground.title
+            currentTitle: this.foreground.title,
+            keywordMiss: this.foreground.keywordMiss
           }
         : null,
       break: b
@@ -190,7 +212,7 @@ export class SessionController {
   private startLoop(): void {
     if (this.timer) return
     this.lastTickAt = this.deps.now()
-    this.timer = setInterval(() => void this.tick(), this.deps.tickMs ?? 1000)
+    this.timer = setInterval(() => void this.tick(), this.deps.tickMs ?? TICK_MS)
   }
 
   private stopLoopIfIdle(): void {
@@ -238,7 +260,11 @@ export class SessionController {
     const { system } = this.deps
     if (system.isLocked() || system.idleSeconds() >= BALANCE.idleNeutralSeconds)
       activity = 'neutral'
-    this.foreground = { app: win?.appName ?? null, title: win?.title ?? null }
+    this.foreground = {
+      app: win?.appName ?? null,
+      title: win?.title ?? null,
+      keywordMiss: activity === 'off' && missesKeywords(win, allowlist)
+    }
 
     const { state, events } = advance(session, { activity, dt })
     this.session = state
@@ -257,12 +283,17 @@ export class SessionController {
       return
     }
 
-    this.ticksSincePersist += 1
-    if (hpChanged || this.ticksSincePersist >= PERSIST_EVERY_TICKS) this.persist(state)
+    if (hpChanged || this.deps.now() - this.lastPersistAt >= PERSIST_EVERY_MS) this.persist(state)
 
     this.deps.hooks.overlay(this.overlayView())
     const mode: ProgressMode =
-      state.alert === 'hurting' ? 'error' : state.alert === 'warning' ? 'paused' : 'normal'
+      state.activity !== 'off'
+        ? 'normal'
+        : state.alert === 'hurting'
+          ? 'error'
+          : state.alert === 'warning'
+            ? 'paused'
+            : 'normal'
     this.deps.hooks.progress(state.elapsedSeconds / state.plannedSeconds, mode)
   }
 
@@ -282,7 +313,7 @@ export class SessionController {
   }
 
   private persist(state: SessionState): void {
-    this.ticksSincePersist = 0
+    this.lastPersistAt = this.deps.now()
     this.deps.store.update((d) => {
       d.activeSession = state
       const mon = findMon(d, state.partnerUid)
@@ -309,8 +340,9 @@ export class SessionController {
         name: result.partner.name,
         speciesId: result.partner.speciesId,
         hp: 0,
-        maxHp: BALANCE.maxHp,
+        maxHp: result.maxHp,
         appName: culprit,
+        keywordMiss: false,
         secondsToHurt: null,
         secondsToNextHit: null
       })
@@ -338,7 +370,8 @@ export class SessionController {
 
   private overlayView(): OverlayView | null {
     const s = this.session
-    if (!s || s.alert === 'none') return null
+    // Neutral time pauses the alert without ending it; the popup only shows while it applies.
+    if (!s || s.alert === 'none' || s.activity !== 'off') return null
     const mon = findMon(this.deps.store.get(), s.partnerUid)
     return {
       kind: s.alert === 'hurting' ? 'hurting' : 'warning',
@@ -347,6 +380,7 @@ export class SessionController {
       hp: s.partnerHp,
       maxHp: mon?.maxHp ?? BALANCE.maxHp,
       appName: this.foreground.app,
+      keywordMiss: this.foreground.keywordMiss,
       secondsToHurt: secondsUntilHurt(s),
       secondsToNextHit: secondsUntilNextHit(s)
     }
@@ -364,7 +398,7 @@ export class SessionController {
     const left = formatClock(secondsUntilHurt(state) ?? 0)
     this.deps.hooks.notify(
       `${name} is watching you!!`,
-      `${this.foreground.app ?? 'That app'} isn't on your list. HP loss in ${left}.`,
+      `${this.offTaskReason()} HP loss in ${left}.`,
       { silent: true }
     )
   }
@@ -377,10 +411,15 @@ export class SessionController {
     this.deps.hooks.escalated()
     const mon = findMon(this.deps.store.get(), state.partnerUid)
     const name = mon ? monName(mon) : 'Your partner'
-    this.deps.hooks.notify(
-      `${name} is losing HP!`,
-      `${this.foreground.app ?? 'That app'} isn't on your list. Get back to work!`
-    )
+    this.deps.hooks.notify(`${name} is losing HP!`, `${this.offTaskReason()} Get back to work!`)
+  }
+
+  /** Why the window in front counts against you. */
+  private offTaskReason(): string {
+    const app = this.foreground.app ?? 'That app'
+    return this.foreground.keywordMiss
+      ? `This ${app} window doesn't match your keywords.`
+      : `${app} isn't on your list.`
   }
 
   private clearOverlayTimer(): void {

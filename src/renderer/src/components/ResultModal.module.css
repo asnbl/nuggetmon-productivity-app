@@ -1,29 +1,169 @@
-.title {
-  margin: 14px 0 6px;
-  font-size: 26px;
+/* Room for a two-column ledger and three actions on one row, so the payout reads across
+   rather than down and still fits the smallest window. */
+.wide {
+  width: min(600px, 100%);
 }
+
+.title {
+  margin: 12px 0 2px;
+  font-size: 26px;
+  text-wrap: balance;
+}
+
+/* ---------- The payout ---------- */
 
 .earned {
   display: flex;
   justify-content: center;
-  margin: 6px 0 4px;
+  margin: 2px 0 0;
   animation: grow 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) 0.15s both;
 }
 
-.breakdown {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
+/* The biggest number in the app: the 11×13 coin at 4× and a 44px amount, wide enough for the
+   final figure from the first frame so the count-up doesn't jiggle the coin. */
+.earned .bigCoins {
+  --k: 4;
+  gap: 8px;
+  font-size: 44px;
+  line-height: 1;
+}
+
+/* --digits is the final amount's length, set in ResultModal.tsx. */
+.bigCoins span:first-of-type {
+  min-width: calc(var(--digits) * 1ch);
+  text-align: left;
+}
+
+/* The count lands with a little bump. */
+.earnedDone .bigCoins span:first-of-type {
+  animation: land 0.25s steps(3, end);
+}
+
+/* ---------- The ledger: nuggets on the left, the partner on the right ---------- */
+
+.ledger {
+  composes: px1 px-flat from global;
+  --px-fill: color-mix(in srgb, var(--ink) 5%, transparent);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 28px;
+  row-gap: 10px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px 16px;
+  text-align: left;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* A hairline between the columns. */
+.column + .column {
+  position: relative;
+}
+
+.column + .column::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: -14px;
+  width: 1px;
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+.columnHead {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--ink-soft);
+}
+
+.clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
   font-size: 14px;
 }
 
-.breakdown li + li {
-  margin-top: 2px;
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
 }
 
-.missed {
+.row dt {
+  min-width: 0;
+  color: var(--ink-soft);
+}
+
+.row dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.missed,
+.missed dt {
   color: var(--loss);
+}
+
+/* Forward-looking, so it sits apart from what was earned. */
+.nextCapsule {
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+/* A level up: a little green banner across the ledger that pops in just after the payout. */
+.levelUp {
+  composes: px1 from global;
+  --px-fill: var(--ok-soft);
+  --px-edge: color-mix(in srgb, var(--ok) 45%, var(--ok-soft));
+  grid-column: 1 / -1;
+  justify-self: center;
+  padding: 3px 12px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  animation: grow 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) 0.6s both;
+}
+
+.levelUp strong {
+  margin-right: 4px;
+  font-weight: 800;
+  color: var(--ok-strong);
+}
+
+/* ---------- The partner ---------- */
+
+/* The portrait sits above the burst that flies out from behind it. */
+.hero {
+  position: relative;
+}
+
+.hero > :last-child {
+  position: relative;
+  z-index: 1;
 }
 
 /* The partner talks first; the system summary follows. */
@@ -31,12 +171,13 @@
   composes: px1 from global;
   --px-fill: var(--white);
   position: relative;
-  max-width: 320px;
-  margin-top: 18px;
-  padding: 8px 14px;
+  max-width: 380px;
+  margin-top: 16px;
+  padding: 7px 14px;
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 15px;
+  text-wrap: balance;
 }
 
 .speech::before {
@@ -79,15 +220,39 @@
   flex-direction: column;
   gap: 4px;
   width: min(260px, 100%);
-  margin-top: 14px;
+  margin-top: 12px;
   text-align: left;
 }
 
-.gone {
-  margin-bottom: 6px;
+/* In the ledger column the bar takes the column's width and its spare height. */
+.column .hpLeft {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.level {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+/* ---------- A death ---------- */
+
+/* Quieter than a payout title: lighter, and the colour of the stone. */
+.solemnTitle {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.rest {
   font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 /* The plaque the partner will have in the Memorial: a headstone with a stepped top. */
@@ -115,6 +280,7 @@
   font-weight: 600;
   font-size: 18px;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .epitaph {
@@ -135,8 +301,36 @@
 
 .farewell {
   max-width: 340px;
-  margin-top: 8px;
+  margin-top: 6px;
   font-style: italic;
+  color: var(--ink-soft);
+  text-wrap: balance;
+}
+
+/* Who keeps watch now: the hand-over, on a quiet strip below the goodbye. */
+.successor {
+  composes: px1 px-flat from global;
+  --px-fill: color-mix(in srgb, var(--white) 55%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 380px;
+  margin-top: 14px;
+  padding: 6px 14px 6px 6px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.successor > :first-child {
+  flex: none;
+}
+
+.stakeLost {
+  margin-top: 8px;
+  font-size: 13px;
   color: var(--ink-soft);
 }
 
@@ -144,23 +338,50 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
-  margin-top: 22px;
+  /* Wider than the focus ring reaches past a button, so it never touches the next one. */
+  gap: 12px 14px;
+  margin-top: 20px;
 }
 
-/* A little burst of nugget-coloured squares behind the portrait. */
-.confetti {
+/* ---------- The burst ---------- */
+
+/* Nugget gold and the capsule colours from the machine art. */
+.burst {
+  --burst-0: var(--coin);
+  --burst-1: #78a2d0;
+  --burst-2: #9282c6;
+  --burst-3: #ff8a8a;
+  --burst-4: var(--hp-high);
   position: absolute;
-  inset: 0;
+  top: 50%;
+  left: 50%;
   pointer-events: none;
-  background:
-    linear-gradient(var(--coin) 0 0) 18% 22% / 9px 9px no-repeat,
-    linear-gradient(var(--anger) 0 0) 82% 18% / 6px 6px no-repeat,
-    linear-gradient(var(--rarity-rare) 0 0) 70% 36% / 6px 6px no-repeat,
-    linear-gradient(var(--header) 0 0) 28% 40% / 6px 6px no-repeat,
-    linear-gradient(var(--coin) 0 0) 88% 44% / 6px 6px no-repeat,
-    linear-gradient(var(--hp-high) 0 0) 12% 50% / 6px 6px no-repeat;
-  animation: float 3s ease-in-out infinite;
+}
+
+/* Each square pops out at the portrait's edge, jumps outwards in whole steps the way the art
+   moves, then winks out. */
+.burst span {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  background: var(--c);
+  opacity: 0;
+  animation: burst 0.8s steps(8, end) 0.2s both;
+}
+
+@keyframes burst {
+  0% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.6), calc(var(--dy) * 0.6));
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy));
+  }
 }
 
 @keyframes grow {
@@ -170,9 +391,15 @@
   }
 }
 
-@keyframes float {
+@keyframes land {
   50% {
-    transform: translateY(-6px);
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burst {
+    display: none;
   }
 }
 
@@ -182,8 +409,8 @@
     margin-top: 10px;
   }
 
-  .hpLeft {
-    margin-top: 10px;
+  .ledger {
+    margin-top: 12px;
   }
 
   .actions {
@@ -194,19 +421,36 @@
 /* The smallest window: tighter still, with smaller portraits (see ResultModal.tsx). */
 @media (max-height: 640px) {
   .speech {
-    margin-top: 10px;
+    margin-top: 12px;
   }
 
-  .title,
-  .hpLeft {
+  .title {
     margin-top: 6px;
+    font-size: 24px;
+  }
+
+  .earned .bigCoins {
+    font-size: 40px;
+  }
+
+  .ledger {
+    margin-top: 10px;
+    padding-block: 10px;
+  }
+
+  .hpLeft {
+    margin-top: 8px;
   }
 
   .plaque {
     margin-top: 12px;
   }
 
-  .actions {
+  .successor {
     margin-top: 10px;
+  }
+
+  .actions {
+    margin-top: 12px;
   }
 }

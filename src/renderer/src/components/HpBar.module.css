@@ -45,3 +45,14 @@
 .lg .label {
   font-size: 14px;
 }
+
+/* What a session just changed: healed blocks shine a little brighter, lost ones leave a red
+   ghost where the HP used to be. */
+.track .gained {
+  background: color-mix(in srgb, var(--hp-high) 65%, var(--white));
+  box-shadow: inset 0 -2px 0 var(--ok-strong);
+}
+
+.track .lost {
+  background: color-mix(in srgb, var(--anger) 35%, transparent);
+}

@@ -18,13 +18,15 @@ const api: NuggetmonApi = {
   setAllowlist: (apps) => ipcRenderer.invoke(IPC.setAllowlist, apps),
   updateSettings: (patch) => ipcRenderer.invoke(IPC.updateSettings, patch),
   startSession: (minutes) => ipcRenderer.invoke(IPC.startSession, minutes),
-  giveUp: () => ipcRenderer.invoke(IPC.giveUp),
+  giveUp: (onlyIfFree) => ipcRenderer.invoke(IPC.giveUp, onlyIfFree === true),
   startBreak: (kind) => ipcRenderer.invoke(IPC.startBreak, kind),
   skipBreak: () => ipcRenderer.invoke(IPC.skipBreak),
   pull: () => ipcRenderer.invoke(IPC.pull),
   pullMany: (count) => ipcRenderer.invoke(IPC.pullMany, count),
   setPartner: (uid) => ipcRenderer.invoke(IPC.setPartner, uid),
   rename: (uid, nickname) => ipcRenderer.invoke(IPC.rename, uid, nickname),
+  setFavorite: (uid, favorite) => ipcRenderer.invoke(IPC.setFavorite, uid, favorite),
+  release: (uids) => ipcRenderer.invoke(IPC.release, uids),
   dismissResult: () => ipcRenderer.invoke(IPC.dismissResult)
 }
 

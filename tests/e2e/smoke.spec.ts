@@ -36,11 +36,15 @@ test('a new player can pull a capsule, focus, and get paid', async () => {
 
     // --- Collection -------------------------------------------------------------------
     await win.getByTestId('nav-collection').click()
+    // Renaming happens on the details card, a click away from the collection card.
+    await win.getByRole('button', { name: 'Details for Totoro' }).click()
     await win.getByRole('button', { name: 'Rename Totoro' }).click()
     await win.keyboard.type('Toto')
     await expect(win.getByTestId('nickname-count')).toHaveText('4/24')
     await win.keyboard.press('Enter')
     await expect(win.getByRole('button', { name: 'Rename Toto' })).toBeVisible()
+    await win.keyboard.press('Escape')
+    await expect(win.getByRole('button', { name: 'Details for Toto' })).toBeFocused()
     await win.mouse.move(0, 0)
     await shot(win, '4-collection')
     await win.getByTestId('dex-tab').click()
@@ -50,10 +54,13 @@ test('a new player can pull a capsule, focus, and get paid', async () => {
     // --- Focus session ----------------------------------------------------------------
     await win.getByTestId('nav-focus').click()
     await allowFakeFocusApp(win)
-    // Each ticked app gets an optional, labelled title filter.
-    await expect(
-      win.getByRole('textbox', { name: 'Title keywords for Fake Focus App' })
-    ).toBeVisible()
+    // Each ticked app gets an optional, labelled title filter, tucked behind a small link.
+    await win.getByRole('button', { name: 'Title filter for Fake Focus App' }).click()
+    const keywords = win.getByRole('textbox', { name: 'Title keywords for Fake Focus App' })
+    await expect(keywords).toBeFocused()
+    await keywords.fill('pretend')
+    await keywords.press('Enter')
+    await expect(win.getByRole('button', { name: /Only: pretend/ })).toBeVisible()
 
     // The partner can be swapped right here, without leaving the Focus page.
     await win.getByTestId('change-partner').click()
@@ -83,6 +90,28 @@ test('a new player can pull a capsule, focus, and get paid', async () => {
     await expect
       .poll(() => run.readSave<{ stats: { sessionsCompleted: number } }>().stats.sessionsCompleted)
       .toBe(1)
+  } finally {
+    await run.close()
+  }
+})
+
+/** A typed length is the length you get, even when you click Start without leaving the box. */
+test('a typed custom length starts a session of that length', async () => {
+  const run = await launch({})
+  const { win } = run
+  try {
+    // Start can be reached and explains itself before any app is ticked.
+    const start = win.getByTestId('start-button')
+    await expect(start).toHaveAttribute('aria-disabled', 'true')
+    await expect(start).toHaveAccessibleDescription('Tick an app on the right →')
+    await allowFakeFocusApp(win)
+    await expect(start).toHaveAttribute('aria-disabled', 'false')
+
+    await win.getByTestId('minutes-input').fill('37')
+    await expect(start).toHaveText('Start 37 min focus →')
+    await start.click()
+    await expect(win.getByTestId('session-clock')).toHaveText(/^(37:00|36:5\d)$/)
+    await expect(win.getByText('of 37:00 focus')).toBeVisible()
   } finally {
     await run.close()
   }
@@ -121,7 +150,7 @@ test('tall art stays inside its portrait frame', async () => {
     await expect(win.getByTestId('partner-name')).toHaveText('Ted')
     expect(Math.max(...(await overflow()))).toBeLessThanOrEqual(0)
     await win.getByTestId('nav-collection').click()
-    await expect(win.getByRole('button', { name: 'Rename Goku' })).toBeVisible()
+    await expect(win.getByRole('button', { name: 'Details for Goku' })).toBeVisible()
     const team = await overflow()
     expect(team.length).toBeGreaterThanOrEqual(2)
     expect(Math.max(...team)).toBeLessThanOrEqual(0)

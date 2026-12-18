@@ -19,6 +19,14 @@ export interface OwnedMon {
   maxHp: number
   obtainedAt: number
   sessionsCompleted: number
+  /** Starts at 1. Completing sessions together earns XP, and each level adds max HP. */
+  level: number
+  /** XP earned toward the next level. Starts over at 0 on every level up, and stays 0 at the cap. */
+  xp: number
+  /** Focused time spent together in every session that wasn't cancelled, finished or not. */
+  focusSeconds: number
+  /** Favourites are protected from being released. */
+  favorite: boolean
   /** Set when the Nuggetmon dies. Death is permanent. */
   diedAt: number | null
   /** How it died, for the Memorial. Null while alive, and for deaths from older saves. */
@@ -55,6 +63,8 @@ export interface Stats {
   pulls: number
   nuggetsEarned: number
   completedSinceLongBreak: number
+  /** Nuggetmon released back into the wild for nuggets. */
+  released: number
 }
 
 /** What the foreground window means for the session right now. */
@@ -107,6 +117,17 @@ export interface SaveData {
   partnerUid: string | null
   /** Species ids ever obtained (the Nuggetdex). */
   discovered: string[]
+  /**
+   * Times each species was ever obtained, by species id: pulls, the starter and any Nugget that
+   * wandered in. Releasing doesn't lower it. Its presence also marks a save that has been given
+   * levels, so the one-off backfill from history never runs twice.
+   */
+  caught: Record<string, number>
+  /**
+   * When each species first entered the Nuggetdex, by species id (ms). Older saves only know it
+   * for species still on hand, so an entry can be missing.
+   */
+  discoveredAt: Record<string, number>
   allowlist: AllowedApp[]
   settings: Settings
   stats: Stats
@@ -151,8 +172,16 @@ export interface SessionResult {
   hpLostOffTask: number
   /** HP taken for giving up (or quitting the app) after the free-cancel window. */
   giveUpPenalty: number
+  /** HP recovered for completing the session (level-up healing is in `levelUpHealed`). */
   healed: number
+  /** XP the partner actually gained: 0 unless completed, and 0 once it is at the level cap. */
+  xpGained: number
+  levelBefore: number
+  levelAfter: number
+  /** HP recovered from levelling up, on top of `healed`. */
+  levelUpHealed: number
   hpAfter: number
+  /** The partner's max HP after the session, including any level-up gains. */
   maxHp: number
   died: boolean
   /** Who took over after the partner died (or a Nugget that wandered in). */
@@ -167,6 +196,8 @@ export interface LiveSession extends SessionState {
   freeCancelRemaining: number
   currentApp: string | null
   currentTitle: string | null
+  /** Off task only because the title misses the keywords of an app that is on the list. */
+  keywordMiss: boolean
 }
 
 export interface LiveBreak extends BreakState {
@@ -179,6 +210,10 @@ export interface GameView {
   mons: OwnedMon[]
   partnerUid: string | null
   discovered: string[]
+  /** Times each species was ever obtained, by species id (see `SaveData.caught`). */
+  caught: Record<string, number>
+  /** When each species first entered the Nuggetdex (see `SaveData.discoveredAt`). */
+  discoveredAt: Record<string, number>
   allowlist: AllowedApp[]
   settings: Settings
   stats: Stats
@@ -216,6 +251,8 @@ export interface OverlayView {
   hp: number
   maxHp: number
   appName: string | null
+  /** The app is on the list, but this window's title misses its keywords. */
+  keywordMiss: boolean
   /** Warning only: off-task seconds left before HP loss starts. */
   secondsToHurt: number | null
   /** Hurting only: seconds until the next hit. */
@@ -223,3 +260,9 @@ export interface OverlayView {
 }
 
 export type CommandResult<T = void> = { ok: true; value: T } | { ok: false; error: string }
+
+/**
+ * How a give-up request ended. `needs-confirm`: it was sent as a free cancel, but the free
+ * window had closed by the time it arrived, so nothing happened and the UI should ask first.
+ */
+export type GiveUpReply = 'cancelled' | 'gave-up' | 'needs-confirm'

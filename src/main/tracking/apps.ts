@@ -1,16 +1,9 @@
 import { app } from 'electron'
 import type { AllowedApp, AppCandidate } from '@shared/types'
-import type { WindowSnapshot } from '../game/classify'
+import { isWebAppKey, type WindowSnapshot } from '../game/classify'
+import { isShellSurface } from './shell'
+import { webAppIcon } from './webAppIcons'
 import type { WindowSource } from './windowSource'
-
-/** Background helpers that own a "window" but are never something you work in. */
-const IGNORED_EXECUTABLES = new Set([
-  'textinputhost.exe',
-  'searchhost.exe',
-  'shellexperiencehost.exe',
-  'startmenuexperiencehost.exe',
-  'lockapp.exe'
-])
 
 const iconCache = new Map<string, Promise<string | null>>()
 
@@ -27,12 +20,8 @@ function iconFor(exePath: string | null): Promise<string | null> {
   return icon
 }
 
-function isIgnored(win: WindowSnapshot): boolean {
-  if (!win.title.trim()) return true
-  const exe = win.appPath?.split(/[\\/]/).pop()?.toLowerCase() ?? ''
-  if (IGNORED_EXECUTABLES.has(exe)) return true
-  return exe === 'explorer.exe' && win.title === 'Program Manager'
-}
+/** Untitled windows and the shell's own surfaces are never an app worth offering. */
+const isIgnored = (win: WindowSnapshot): boolean => !win.title.trim() || isShellSurface(win)
 
 /** Open apps (grouped from their windows) plus remembered apps that aren't running. */
 export async function listAppCandidates(
@@ -82,7 +71,9 @@ export async function listAppCandidates(
   const candidates = [...byKey.values()]
   await Promise.all(
     candidates.map(async (c) => {
-      c.icon = await iconFor(c.path)
+      // A web app's path is its browser's, and Edge's icon would mislabel Netflix, so its own
+      // is looked up by name. If none turns up the picker shows a letter tile instead.
+      c.icon = isWebAppKey(c.key) ? await webAppIcon(c.name) : await iconFor(c.path)
     })
   )
   return candidates.sort(

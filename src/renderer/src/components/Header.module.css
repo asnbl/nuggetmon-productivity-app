@@ -41,6 +41,7 @@
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .tabs {
@@ -62,11 +63,23 @@
   font-weight: 700;
   font-size: 17px;
   cursor: pointer;
-  transition: --px-fill 0.15s ease;
+  transition:
+    --px-fill 0.15s ease,
+    opacity 0.2s ease;
 }
 
-.tab:hover:not(.active) {
+.tab:hover:not(.active, :disabled) {
   --px-fill: var(--header-dark);
+}
+
+/* While a capsule comes out the other pages wait: their tabs fade back and stop responding.
+   The current tab stays as it is, joined to the page underneath. */
+.tab:disabled {
+  cursor: not-allowed;
+}
+
+.tab:disabled:not(.active) {
+  opacity: 0.4;
 }
 
 .active {
@@ -104,35 +117,105 @@
 
 .liveAlert {
   --px-fill: var(--loss);
-  animation: pulse 1s ease-in-out infinite;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
+/* The digits stay readable; a single pixel blinks beside them instead, on/off like an LED. */
+.liveDot {
+  width: 6px;
+  height: 6px;
+  background: var(--white);
+  animation: blink 1s steps(2, jump-none) infinite;
+}
+
+/* The balance opens the Capsules page. It keeps its white plate and lifts a step on hover. */
 .balance {
   composes: px1 from global;
   --px-fill: var(--white);
   --px-drop: var(--header-dark);
   --px-dy: 3px;
   align-self: center;
+  flex-shrink: 0;
   padding: 6px 16px 6px 10px;
+  border: none;
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    --px-dy 0.12s ease,
+    translate 0.12s ease,
+    opacity 0.2s ease;
 }
 
-/* Near the minimum window width everything has to fit on one row, live timer included. */
+.balance:hover:not(:disabled) {
+  --px-dy: 5px;
+  translate: 0 -2px;
+}
+
+.balance:active:not(:disabled) {
+  --px-dy: 1px;
+  translate: 0 2px;
+}
+
+.balance:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* Near the minimum window width everything has to fit on one row, including an hour-long live
+   timer beside a shortened balance (1.23M). */
 @media (max-width: 1080px) {
   .header {
-    gap: 16px;
+    gap: 12px;
+    padding-inline: 20px;
   }
 
   .title {
     font-size: 30px;
   }
 
+  .tabs {
+    gap: 6px;
+  }
+
   .tab {
-    padding-inline: 18px;
+    padding-inline: 14px;
+  }
+
+  .balance {
+    padding-inline: 8px 12px;
   }
 }
 
-@keyframes pulse {
-  50% {
-    opacity: 0.6;
+/* Short windows: a slimmer header leaves the page more room. */
+@media (max-height: 760px) {
+  .brand {
+    padding: 6px 0;
+  }
+
+  .title {
+    font-size: 28px;
+  }
+
+  .tab {
+    padding-block: 10px 12px;
+  }
+
+  /* Leaves a few pixels above and below the plate's frame and drop, which the header clips. */
+  .balance {
+    padding-block: 3px;
+  }
+}
+
+@keyframes blink {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liveDot {
+    animation: none;
   }
 }

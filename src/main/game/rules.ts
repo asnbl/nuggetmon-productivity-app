@@ -1,5 +1,15 @@
 import { BALANCE, DEFAULT_SETTINGS } from '@shared/balance'
-import { findMon, healthiestFirst, isAlive, monName } from '@shared/mons'
+import {
+  findMon,
+  healthiestFirst,
+  isAlive,
+  isMaxLevel,
+  monName,
+  releaseBlocker,
+  releaseValue,
+  xpForNextLevel,
+  xpForSession
+} from '@shared/mons'
 import { STARTER_SPECIES_ID, getSpecies } from '@shared/roster'
 import type {
   AllowedApp,
@@ -27,6 +37,8 @@ import { createSession } from './session'
 export type UidFactory = () => string
 
 export const MAX_ALLOWED_APPS = 50
+/** Most Nuggetmon one release can let go of, so a single command stays a sane size. */
+export const MAX_RELEASE_BATCH = 1000
 
 export function newMon(speciesId: string, now: number, uid: string): OwnedMon {
   return {
@@ -37,6 +49,10 @@ export function newMon(speciesId: string, now: number, uid: string): OwnedMon {
     maxHp: BALANCE.maxHp,
     obtainedAt: now,
     sessionsCompleted: 0,
+    level: 1,
+    xp: 0,
+    focusSeconds: 0,
+    favorite: false,
     diedAt: null,
     fate: null
   }
@@ -50,7 +66,8 @@ export function emptyStats(): Stats {
     sessionsAbandoned: 0,
     pulls: 0,
     nuggetsEarned: 0,
-    completedSinceLongBreak: 0
+    completedSinceLongBreak: 0,
+    released: 0
   }
 }
 
@@ -63,6 +80,8 @@ export function createInitialSave(now: number, makeUid: UidFactory): SaveData {
     mons: [starter],
     partnerUid: starter.uid,
     discovered: [STARTER_SPECIES_ID],
+    caught: { [STARTER_SPECIES_ID]: 1 },
+    discoveredAt: { [STARTER_SPECIES_ID]: now },
     allowlist: [],
     settings: { ...DEFAULT_SETTINGS },
     stats: emptyStats(),
@@ -75,11 +94,60 @@ export function monRef(mon: OwnedMon): MonRef {
   return { uid: mon.uid, name: monName(mon), speciesId: mon.speciesId }
 }
 
-/** Records a species in the Nuggetdex. Returns true if it was new. */
-export function discover(save: SaveData, speciesId: string): boolean {
+/** Records a species in the Nuggetdex, dated `now`. Returns true if it was new. */
+export function discover(save: SaveData, speciesId: string, now: number): boolean {
   if (save.discovered.includes(speciesId)) return false
   save.discovered.push(speciesId)
+  save.discoveredAt[speciesId] = now
   return true
+}
+
+/**
+ * Adds a Nuggetmon the player just got to the collection, the Nuggetdex and the catch counts.
+ * Every new Nuggetmon comes through here so `caught` can't miss one. Returns true if its species
+ * is new to the Nuggetdex.
+ */
+export function obtain(save: SaveData, mon: OwnedMon): boolean {
+  save.mons.push(mon)
+  save.caught[mon.speciesId] = (save.caught[mon.speciesId] ?? 0) + 1
+  return discover(save, mon.speciesId, mon.obtainedAt)
+}
+
+export interface XpGain {
+  /** XP actually added. Less than offered if the level cap was reached. */
+  xp: number
+  levelsGained: number
+  /** HP restored by the level ups. */
+  healed: number
+}
+
+/**
+ * Adds XP to a Nuggetmon, levelling it up as many times as it has earned. Each level raises max
+ * HP and, when `heal` is set and it is still alive, heals a share of the new max. At the level
+ * cap XP stops accumulating (it stays at 0), so the bar reads full instead of filling forever.
+ */
+export function applyXp(mon: OwnedMon, amount: number, heal = true): XpGain {
+  let remaining = Math.max(0, Math.floor(amount))
+  const gain: XpGain = { xp: 0, levelsGained: 0, healed: 0 }
+  while (remaining > 0 && !isMaxLevel(mon)) {
+    const step = Math.min(remaining, xpForNextLevel(mon.level) - mon.xp)
+    mon.xp += step
+    remaining -= step
+    gain.xp += step
+    if (mon.xp < xpForNextLevel(mon.level)) break
+
+    mon.level += 1
+    mon.xp = 0
+    mon.maxHp += BALANCE.hpPerLevel
+    gain.levelsGained += 1
+    if (heal && mon.hp > 0) {
+      const healed = Math.min(Math.round(mon.maxHp * BALANCE.levelUpHealShare), mon.maxHp - mon.hp)
+      mon.hp += healed
+      gain.healed += healed
+    }
+  }
+  if (isMaxLevel(mon)) mon.xp = 0
+  return gain
 }
 
 /**
@@ -101,8 +169,7 @@ export function ensurePartner(
   }
 
   const nugget = newMon(STARTER_SPECIES_ID, now, makeUid())
-  save.mons.push(nugget)
-  discover(save, STARTER_SPECIES_ID)
+  obtain(save, nugget)
   save.partnerUid = nugget.uid
   return { partner: nugget, changed: true, wanderedIn: true }
 }
@@ -152,8 +219,9 @@ export function giveUpOutcome(session: SessionState): 'cancelled' | 'gave-up' {
 }
 
 /**
- * Applies the end of a session to the save: payout, healing, penalties, death, history.
- * `culpritApp` is the app on screen when the session ended, remembered if the partner died to it.
+ * Applies the end of a session to the save: payout, healing, XP and levels, penalties, death,
+ * history. `culpritApp` is the app on screen when the session ended, remembered if the partner
+ * died to it.
  */
 export function finishSession(
   save: SaveData,
@@ -178,6 +246,9 @@ export function finishSession(
   let healed = 0
   let hpAfter = 0
   let died = false
+  const levelBefore = mon?.level ?? 1
+  let xpGained = 0
+  let levelUpHealed = 0
 
   if (mon) {
     let hp = Math.min(mon.hp, session.partnerHp)
@@ -186,14 +257,20 @@ export function finishSession(
       hp -= giveUpPenalty
       hpLost += giveUpPenalty
     }
+    mon.hp = hp
     if (completed && hp > 0) {
       healed = Math.min(BALANCE.healOnComplete, mon.maxHp - hp)
-      hp += healed
+      mon.hp += healed
       mon.sessionsCompleted += 1
+      // Levelling up comes after the completion heal, so its heal tops up from there.
+      const gain = applyXp(mon, xpForSession(session.focusedSeconds))
+      xpGained = gain.xp
+      levelUpHealed = gain.healed
     }
-    mon.hp = hp
-    hpAfter = hp
-    if (hp <= 0 && isAlive(mon)) {
+    // Time together counts whether or not the session was finished, just like the stats do.
+    if (outcome !== 'cancelled') mon.focusSeconds += session.focusedSeconds
+    hpAfter = mon.hp
+    if (hpAfter <= 0 && isAlive(mon)) {
       mon.diedAt = now
       mon.fate = { outcome, app: outcome === 'failed' ? culpritApp : null }
       died = true
@@ -258,6 +335,10 @@ export function finishSession(
     hpLostOffTask: session.hpLost,
     giveUpPenalty,
     healed,
+    xpGained,
+    levelBefore,
+    levelAfter: mon?.level ?? levelBefore,
+    levelUpHealed,
     hpAfter,
     maxHp: mon?.maxHp ?? BALANCE.maxHp,
     died,
@@ -279,12 +360,54 @@ export function beginBreak(save: SaveData, kind: BreakKind, now: number): BreakS
 }
 
 export function setPartner(save: SaveData, uid: string): void {
-  if (save.activeSession)
-    throw new GameError("You can't switch partners in the middle of a session.")
+  if (save.activeSession) throw new GameError("You can't switch partners during a session.")
   const mon = findMon(save, uid)
   if (!mon) throw new GameError('That Nuggetmon could not be found.')
   if (!isAlive(mon)) throw new GameError(`${monName(mon)} has passed on and can't be your partner.`)
   save.partnerUid = uid
+}
+
+/** Only the living can be made favourites, but a favourite that has fallen can be unmarked. */
+export function setFavorite(save: SaveData, uid: string, favorite: boolean): void {
+  const mon = findMon(save, uid)
+  if (!mon) throw new GameError('That Nuggetmon could not be found.')
+  if (favorite && !isAlive(mon)) {
+    throw new GameError(`${monName(mon)} has passed on and can't be made a favourite.`)
+  }
+  mon.favorite = favorite
+}
+
+/**
+ * Lets Nuggetmon go in exchange for a few nuggets each, by rarity. All or nothing: the whole
+ * batch is checked before anything changes, so one bad pick can't half-release a selection.
+ * The partner and favourites are protected, which is also what makes this safe mid-session.
+ * Returns the nuggets gained.
+ */
+export function releaseMons(save: SaveData, uids: readonly string[]): number {
+  if (uids.length === 0) throw new GameError('Pick at least one Nuggetmon to release.')
+  if (uids.length > MAX_RELEASE_BATCH) {
+    throw new GameError(`You can release up to ${MAX_RELEASE_BATCH} Nuggetmon at a time.`)
+  }
+  const picked = new Set<string>()
+  let nuggets = 0
+  for (const uid of uids) {
+    const mon = findMon(save, uid)
+    if (!mon) throw new GameError('That Nuggetmon could not be found.')
+    if (picked.has(uid)) throw new GameError(`${monName(mon)} was picked more than once.`)
+    const blocker = releaseBlocker(save, mon)
+    if (blocker) throw new GameError(blocker)
+    // Partners can't change mid-session, but never let go of the one a session is running with.
+    if (uid === save.activeSession?.partnerUid) {
+      throw new GameError(`${monName(mon)} is in the middle of a session with you.`)
+    }
+    picked.add(uid)
+    nuggets += releaseValue(mon.speciesId)
+  }
+
+  save.mons = save.mons.filter((m) => !picked.has(m.uid))
+  save.nuggets += nuggets
+  save.stats.released += picked.size
+  return nuggets
 }
 
 export function renameMon(save: SaveData, uid: string, nickname: string): void {

@@ -17,13 +17,18 @@ const TABS: { id: Page; label: string }[] = [
 export function Header({
   page,
   onNavigate,
-  view
+  view,
+  locked = false
 }: {
   page: Page
   onNavigate: (page: Page) => void
   view: GameView
+  /** A capsule is coming out: the pages wait until it's open. The sound button never does. */
+  locked?: boolean
 }): React.JSX.Element {
   const { session, break: brk } = view
+  // Neutral time pauses an alert without clearing it, so only off-task time shows red.
+  const alerting = session !== null && session.alert !== 'none' && session.activity === 'off'
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
@@ -42,15 +47,19 @@ export function Header({
             key={tab.id}
             className={cx(styles.tab, page === tab.id && styles.active)}
             onClick={() => onNavigate(tab.id)}
+            disabled={locked}
+            title={locked ? 'Watch the pull, or press Space to skip' : undefined}
             aria-current={page === tab.id ? 'page' : undefined}
             data-testid={`nav-${tab.id}`}
           >
             {tab.label}
             {tab.id === 'focus' && session && page !== 'focus' && (
               <span
-                className={cx(styles.live, session.alert !== 'none' && styles.liveAlert)}
-                title="Session in progress"
+                className={cx(styles.live, alerting && styles.liveAlert)}
+                title={alerting ? 'Your partner is in trouble' : 'Session in progress'}
+                data-testid="nav-live"
               >
+                {alerting && <span className={styles.liveDot} aria-hidden />}
                 {formatClock(session.remainingSeconds)}
               </span>
             )}
@@ -65,9 +74,16 @@ export function Header({
 
       <SoundControl />
 
-      <div className={styles.balance} title="Your nuggets">
+      {/* The balance is what capsules cost, so it takes you to them. */}
+      <button
+        className={styles.balance}
+        onClick={() => onNavigate('gacha')}
+        disabled={locked}
+        title={locked ? 'Watch the pull, or press Space to skip' : 'Spend nuggets on capsules'}
+        data-testid="balance-button"
+      >
         <Coins amount={view.nuggets} size="lg" testId="balance" />
-      </div>
+      </button>
     </header>
   )
 }

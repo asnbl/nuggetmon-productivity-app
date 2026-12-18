@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { BALANCE } from '@shared/balance'
+import { findMon, monName } from '@shared/mons'
 import { RARITY_LABEL, RARITY_ORDER, ROSTER, speciesOfRarity } from '@shared/roster'
 import type { GameView, PullResult, Rarity } from '@shared/types'
 import { CapsuleMachine, type MachinePhase } from '../components/CapsuleMachine'
@@ -7,18 +8,28 @@ import { Blocks } from '../components/Blocks'
 import { Coins } from '../components/Coins'
 import { Modal } from '../components/Modal'
 import { MonPortrait } from '../components/MonPortrait'
+import { MonDetails } from '../components/MonDetails'
+import { NicknamePrompt } from '../components/NicknamePrompt'
 import { raysImage } from '../lib/assets'
-import { cx, rarityOf, speciesName } from '../lib/game'
-import { STAGING, shakeMs } from '../lib/capsuleStaging'
-import { playCapsuleMachine, playCapsuleOpen, stopCapsuleMachine } from '../lib/sound'
+import { PARTNER_LOCKED, cx, rarityOf, speciesName } from '../lib/game'
+import { stageTimes } from '../lib/capsuleStaging'
+import {
+  playCapsuleMachine,
+  playCapsuleOpen,
+  preloadCapsuleSounds,
+  stopCapsuleMachine
+} from '../lib/sound'
 import { act } from '../lib/toast'
+import { useNickname } from '../lib/useNickname'
 import { useReducedMotion } from '../lib/useMediaQuery'
 import styles from './GachaPage.module.css'
 
-/** One press of PULL (or Pull ×N): what came out, and the Nuggetdex as it was before. */
+/** One press of ×1 (or ×N): what came out, and the Nuggetdex as it was before. */
 interface Batch {
   results: PullResult[]
   dexBefore: number
+  /** When the capsule hits the tray, in ms from the start of the shake. */
+  landMs: number
 }
 
 /**
@@ -34,31 +45,76 @@ function ownsKeys(target: EventTarget | null): boolean {
   return control !== null && control.getAttribute('aria-current') !== 'page'
 }
 
-export function GachaPage({ view }: { view: GameView }): React.JSX.Element {
+export function GachaPage({
+  view,
+  onCutscene
+}: {
+  view: GameView
+  /** Told when the pull's show starts and ends, so the rest of the app can wait for it. */
+  onCutscene?: (running: boolean) => void
+}): React.JSX.Element {
   const [phase, setPhase] = useState<MachinePhase>('idle')
   const [batch, setBatch] = useState<Batch | null>(null)
   // The Nuggetdex as it was when PULL was pressed. Main pushes the new state straight away;
   // showing it before the capsule opens would give away whether it holds a new species.
   const [frozenDex, setFrozenDex] = useState<string[] | null>(null)
   const pullRef = useRef<HTMLButtonElement>(null)
+  const machineRef = useRef<HTMLElement>(null)
   const reduceMotion = useReducedMotion()
 
   const rarity = batch ? bestRarity(batch.results) : null
+  // The show counts from the moment PULL is pressed: switching pages while the pull is still
+  // on its way would add a Nuggetmon without ever showing it.
+  const cutscene =
+    phase === 'shaking' ||
+    phase === 'dropped' ||
+    phase === 'opening' ||
+    (phase === 'idle' && frozenDex !== null)
+  // When the dropped capsule finished falling into the tray. Opening it mid-fall would cut the
+  // machine off just before its clunk.
+  const landedAt = useRef(0)
+  const queuedOpen = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const phaseNow = useRef(phase)
+  useEffect(() => {
+    phaseNow.current = phase
+  }, [phase])
+  useEffect(
+    () => () => {
+      if (queuedOpen.current) clearTimeout(queuedOpen.current)
+    },
+    []
+  )
 
-  // Advance the animation phases on a timer. Reduced motion keeps the beats but drops the wait.
+  useEffect(preloadCapsuleSounds, [])
+
+  // The machine starts up with the shake, lined up so its clunk lands with the capsule. Started
+  // here rather than in start() so it shares a moment with the shake's timer below. It stops
+  // with the batch, or if the page goes away mid-show.
+  useEffect(() => {
+    if (!batch) return
+    playCapsuleMachine(batch.landMs)
+    return stopCapsuleMachine
+  }, [batch])
+
+  // Advance the animation phases on a timer.
   useEffect(() => {
     if (!rarity || (phase !== 'shaking' && phase !== 'opening')) return
-    const ms =
-      phase === 'shaking'
-        ? reduceMotion
-          ? 250
-          : shakeMs(rarity)
-        : reduceMotion
-          ? 150
-          : STAGING[rarity].openMs
-    const timer = setTimeout(() => setPhase(phase === 'shaking' ? 'dropped' : 'revealed'), ms)
+    const times = stageTimes(rarity, reduceMotion)
+    const timer = setTimeout(
+      () => setPhase(phase === 'shaking' ? 'dropped' : 'revealed'),
+      phase === 'shaking' ? times.shakeMs : times.openMs
+    )
     return () => clearTimeout(timer)
   }, [phase, rarity, reduceMotion])
+
+  useEffect(() => {
+    if (phase !== 'dropped' || !rarity) return
+    const times = stageTimes(rarity, reduceMotion)
+    landedAt.current = performance.now() + (times.landMs - times.shakeMs)
+  }, [phase, rarity, reduceMotion])
+
+  useEffect(() => onCutscene?.(cutscene), [cutscene, onCutscene])
+  useEffect(() => () => onCutscene?.(false), [onCutscene])
 
   const affordable = Math.floor(view.nuggets / BALANCE.pullCost)
   const multiCount = Math.min(BALANCE.maxMultiPull, affordable)
@@ -77,8 +133,35 @@ export function GachaPage({ view }: { view: GameView }): React.JSX.Element {
       setFrozenDex(null)
       return
     }
-    setBatch({ results: Array.isArray(r.value) ? r.value : [r.value], dexBefore })
+    const results = Array.isArray(r.value) ? r.value : [r.value]
+    const { landMs } = stageTimes(bestRarity(results), reduceMotion)
+    setBatch({ results, dexBefore, landMs })
     setPhase('shaking')
+  }
+
+  /** Clicking the capsule: the machine stops, and the capsule bursts open with a pop. */
+  const open = (): void => {
+    if (phase !== 'dropped' || queuedOpen.current) return
+    const burst = (): void => {
+      stopCapsuleMachine()
+      playCapsuleOpen()
+      setPhase('opening')
+    }
+    const wait = landedAt.current - performance.now()
+    if (wait <= 0) return burst()
+    // Clicked mid-fall: it opens the moment it lands, after the clunk.
+    queuedOpen.current = setTimeout(() => {
+      queuedOpen.current = null
+      if (phaseNow.current === 'dropped') burst()
+    }, wait)
+  }
+
+  /** Straight to who came out: no more shaking, no burst, just the pop of the capsule opening. */
+  const skip = (): void => {
+    if (phase !== 'shaking' && phase !== 'dropped') return
+    stopCapsuleMachine()
+    playCapsuleOpen()
+    setPhase('revealed')
   }
 
   const close = (): void => {
@@ -93,26 +176,22 @@ export function GachaPage({ view }: { view: GameView }): React.JSX.Element {
     requestAnimationFrame(() => pullRef.current?.focus({ preventScroll: true }))
   }
 
-  // The machine whirs as the capsule comes out, then the capsule pops open with a sound
-  // however it gets opened (click, Space or Enter).
-  useEffect(() => {
-    if (phase === 'shaking') playCapsuleMachine()
-    if (phase === 'opening') {
-      stopCapsuleMachine()
-      playCapsuleOpen()
-    }
-  }, [phase])
-
-  // Space pulls; during the show, Space or Enter skips ahead or opens the capsule.
+  // Space pulls. During the show, Space or Enter skips to the reveal, wherever focus is on the
+  // machine (the capsule included). A control elsewhere that's still live, like the sound panel,
+  // keeps its own keys.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key !== ' ' && e.key !== 'Enter') return
-      if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || ownsKeys(e.target)) return
-      if (phase === 'shaking') setPhase('dropped')
-      else if (phase === 'dropped') setPhase('opening')
+      if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return
+      const onMachine = e.target instanceof Node && !!machineRef.current?.contains(e.target)
+      if (ownsKeys(e.target) && !(cutscene && onMachine)) return
+      if (phase === 'shaking' || phase === 'dropped') skip()
+      // The burst already popped; Space cuts its last moments short.
+      else if (phase === 'opening') setPhase('revealed')
       else if (phase === 'idle' && e.key === ' ' && affordable > 0 && frozenDex === null) {
         void start(1)
       } else return
+      // Also stops the focused capsule from clicking itself open behind the reveal.
       e.preventDefault()
     }
     window.addEventListener('keydown', onKey)
@@ -125,68 +204,79 @@ export function GachaPage({ view }: { view: GameView }): React.JSX.Element {
 
   return (
     <div className={styles.page}>
-      <section className={styles.machineCol}>
+      <section className={styles.machineCol} ref={machineRef}>
         <CapsuleMachine
           phase={phase}
           rarity={rarity}
-          cost={BALANCE.pullCost}
           canPull={affordable > 0 && idle}
-          shortBy={idle ? shortBy : 0}
+          manyCount={multiCount >= 2 ? multiCount : BALANCE.maxMultiPull}
+          canPullMany={multiCount >= 2 && idle}
           onPull={() => void start(1)}
-          onSkip={() => setPhase('dropped')}
-          onOpen={() => setPhase('opening')}
+          onPullMany={() => void start(multiCount)}
+          onSkip={skip}
+          onOpen={open}
           pullRef={pullRef}
         >
-          {idle && multiCount >= 2 && (
-            <button className="btn" onClick={() => void start(multiCount)} data-testid="pull-many">
-              Pull ×{multiCount}
-              <Coins amount={multiCount * BALANCE.pullCost} size="sm" />
-            </button>
-          )}
-          {idle && affordable > 0 && (
-            <p className={styles.keys}>
-              <kbd>Space</kbd> pulls, skips the shake and opens the capsule
-            </p>
-          )}
-          {idle && shortBy > 0 && (
-            <p className={styles.need}>
-              That&apos;s about {minutesNeeded} focused minute{minutesNeeded === 1 ? '' : 's'}.
-              Finish a session to earn nuggets.
-            </p>
+          {idle && (
+            <>
+              <div className={styles.offer}>
+                <span className={cx(styles.price, shortBy > 0 && styles.priceShort)}>
+                  <Coins amount={BALANCE.pullCost} size="md" />
+                  <span data-testid="pull-price-note">
+                    {shortBy > 0 ? `Need ${shortBy} more` : 'per pull'}
+                  </span>
+                </span>
+              </div>
+              {shortBy > 0 ? (
+                <p className={styles.need}>
+                  That&apos;s about {minutesNeeded} focused minute{minutesNeeded === 1 ? '' : 's'}.
+                  Finish a session to earn nuggets.
+                </p>
+              ) : (
+                <p className={styles.keys}>
+                  Press <kbd>Space</kbd> to pull
+                </p>
+              )}
+            </>
           )}
         </CapsuleMachine>
       </section>
 
-      <aside className={cx('card', styles.side)}>
-        <h2>Capsule machine</h2>
-        <p className="muted">
-          Every capsule holds one Nuggetmon. Duplicates are welcome: each one is a separate friend
-          with its own HP, so a spare can step in if your partner falls.
-        </p>
+      {/* Stays out of reach while a capsule comes out: the show is the only thing on. */}
+      <aside className={cx('card', styles.side, cutscene && styles.waiting)} inert={cutscene}>
+        <div className={styles.group}>
+          <h2>Capsule machine</h2>
+          <p className="muted">
+            Every capsule holds one Nuggetmon. Duplicates are welcome: each one is a separate friend
+            with its own HP, so a spare can step in if your partner falls.
+          </p>
+        </div>
 
-        <h3 className={styles.oddsTitle}>Odds</h3>
-        <table className={styles.odds}>
-          <tbody>
-            {RARITY_ORDER.map((r) => {
-              const pool = speciesOfRarity(r)
-              const found = pool.filter((s) => discovered.has(s.id)).length
-              return (
-                <tr key={r} className={`rarity-${r}`}>
-                  <td>
-                    <span className={styles.dot} />
-                    {RARITY_LABEL[r]}
-                  </td>
-                  <td className={styles.num}>
-                    {Math.round((BALANCE.rarityWeights[r] / weightTotal) * 100)}%
-                  </td>
-                  <td className={cx(styles.num, 'muted')}>
-                    {found}/{pool.length} found
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+        <div className={styles.group}>
+          <h3>Odds</h3>
+          <table className={styles.odds}>
+            <tbody>
+              {RARITY_ORDER.map((r) => {
+                const pool = speciesOfRarity(r)
+                const found = pool.filter((s) => discovered.has(s.id)).length
+                return (
+                  <tr key={r} className={`rarity-${r}`}>
+                    <td>
+                      <span className={styles.dot} />
+                      {RARITY_LABEL[r]}
+                    </td>
+                    <td className={styles.num}>
+                      {Math.round((BALANCE.rarityWeights[r] / weightTotal) * 100)}%
+                    </td>
+                    <td className={cx(styles.num, 'muted')}>
+                      {found}/{pool.length} found
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
 
         <div className={styles.dex}>
           <div className={styles.dexLabel}>
@@ -217,7 +307,7 @@ export function GachaPage({ view }: { view: GameView }): React.JSX.Element {
         ) : (
           <MultiReveal
             batch={batch}
-            nuggets={view.nuggets}
+            view={view}
             onClose={closeAndRefocus}
             onAgain={() => {
               const count = batch.results.length
@@ -292,8 +382,15 @@ function Reveal({
   const { mon, isNew } = result
   const rarity = rarityOf(mon.speciesId)
   const isPartner = view.partnerUid === mon.uid
+  const nickname = useNickname(mon)
+
+  // Every way out saves a name that was typed but not saved, rather than dropping it.
+  const leave = async (then: () => void): Promise<void> => {
+    if (await nickname.flush()) then()
+  }
 
   const makePartner = async (): Promise<void> => {
+    if (!(await nickname.flush())) return
     const r = await act(window.nuggetmon.setPartner(mon.uid))
     if (r.ok) onClose()
   }
@@ -301,13 +398,13 @@ function Reveal({
   return (
     <Modal
       label={`${speciesName(mon.speciesId)}, ${RARITY_LABEL[rarity]}${isNew ? ', new to your Nuggetdex' : ''}`}
-      onClose={onClose}
+      onClose={() => void leave(onClose)}
       className={styles.reveal}
       testId="reveal"
     >
       <Rays rarity={rarity} />
       <div className={styles.revealBody}>
-        <span className={cx('chip', styles.rarityChip, `rarity-${rarity}`)}>
+        <span className={cx('chip chip-rarity', styles.rarityChip, `rarity-${rarity}`)}>
           {RARITY_LABEL[rarity]}
         </span>
         <div className={cx(styles.revealPortrait, `rarity-${rarity}`)} data-rarity={rarity}>
@@ -322,22 +419,34 @@ function Reveal({
         ) : (
           <p className="muted">Another one! It joins your team as a separate friend.</p>
         )}
+        <NicknamePrompt nickname={nickname} />
+        {/* Done is the main way out; the rest are the side roads. Nothing takes focus, so the
+            Space or Enter that skipped the show can't close the reveal before it's seen. */}
         <div className={styles.revealActions}>
           {!isPartner && (
             <button
               className="btn"
               onClick={() => void makePartner()}
-              disabled={!!view.session}
-              title={view.session ? "You can't switch partners during a session" : undefined}
+              disabled={!!view.session || nickname.busy}
+              title={view.session ? PARTNER_LOCKED : undefined}
             >
               Make partner
             </button>
           )}
-          <button className="btn" onClick={onAgain} disabled={view.nuggets < BALANCE.pullCost}>
+          <button
+            className="btn"
+            onClick={() => void leave(onAgain)}
+            disabled={view.nuggets < BALANCE.pullCost || nickname.busy}
+          >
             Pull again
           </button>
-          <button className="btn btn-quiet" onClick={onClose} data-testid="reveal-close">
-            Close
+          <button
+            className="btn btn-primary"
+            onClick={() => void leave(onClose)}
+            disabled={nickname.busy}
+            data-testid="reveal-close"
+          >
+            Done
           </button>
         </div>
         <ShortNote nuggets={view.nuggets} cost={BALANCE.pullCost} what="pull again" />
@@ -366,12 +475,12 @@ function ShortNote({
 
 function MultiReveal({
   batch,
-  nuggets,
+  view,
   onClose,
   onAgain
 }: {
   batch: Batch
-  nuggets: number
+  view: GameView
   onClose: () => void
   onAgain: () => void
 }): React.JSX.Element {
@@ -379,68 +488,99 @@ function MultiReveal({
   const rarity = bestRarity(results)
   const best = bestPullIndex(results)
   const gained = results.filter((r) => r.isNew).length
+  const nuggets = view.nuggets
+  // Each catch opens its details card on top, to be named or made partner right here instead
+  // of hunting for it in the collection afterwards. By uid, so the card follows the live save.
+  const [openUid, setOpenUid] = useState<string | null>(null)
+  const openMon = findMon(view, openUid)
 
   return (
-    <Modal
-      label={`${results.length} capsules opened${
-        best === null ? '' : `, best: ${speciesName(results[best].mon.speciesId)}`
-      }`}
-      onClose={onClose}
-      className={styles.multiReveal}
-      testId="reveal"
-    >
-      <Rays rarity={rarity} />
-      <div className={styles.revealBody}>
-        <h2>{results.length} capsules opened</h2>
-        {gained > 0 ? (
-          <DexTick before={dexBefore} gained={gained} />
-        ) : (
-          <p className="muted">No new species this time, but every one is a new friend.</p>
-        )}
-        <ul
-          className={styles.pullGrid}
-          style={{ '--cols': Math.min(5, results.length) } as CSSProperties}
-        >
-          {results.map(({ mon, isNew }, i) => {
-            const r = rarityOf(mon.speciesId)
-            return (
-              <li
-                key={mon.uid}
-                className={cx(styles.pullCell, `rarity-${r}`, i === best && styles.bestCell)}
-                style={{ animationDelay: `${i * 70}ms` }}
-                data-testid="reveal-item"
-              >
-                {i === best && <span className={styles.bestLabel}>Best pull</span>}
-                <span className={styles.cellPortrait}>
-                  <MonPortrait speciesId={mon.speciesId} size={76} mood="happy" />
-                  {isNew && <span className={styles.newBadgeSmall}>NEW</span>}
-                </span>
-                <strong className={styles.cellName}>{speciesName(mon.speciesId)}</strong>
-                <span className={cx('chip', styles.rarityChip, styles.cellChip)}>
-                  {RARITY_LABEL[r]}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-        <div className={styles.revealActions}>
-          <button
-            className="btn"
-            onClick={onAgain}
-            disabled={nuggets < results.length * BALANCE.pullCost}
+    <>
+      <Modal
+        label={`${results.length} capsules opened${
+          best === null ? '' : `, best: ${speciesName(results[best].mon.speciesId)}`
+        }`}
+        onClose={onClose}
+        className={styles.multiReveal}
+        testId="reveal"
+      >
+        <Rays rarity={rarity} />
+        <div className={styles.revealBody}>
+          <h2>{results.length} capsules opened</h2>
+          {gained > 0 ? (
+            <DexTick before={dexBefore} gained={gained} />
+          ) : (
+            <p className="muted">No new species this time, but every one is a new friend.</p>
+          )}
+          <ul
+            className={styles.pullGrid}
+            style={{ '--cols': Math.min(5, results.length) } as CSSProperties}
           >
-            Pull ×{results.length} again
-          </button>
-          <button className="btn btn-quiet" onClick={onClose} data-testid="reveal-close">
-            Close
-          </button>
+            {results.map(({ mon, isNew }, i) => {
+              const r = rarityOf(mon.speciesId)
+              // The live copy, so a nickname given in the details card shows up here at once.
+              const live = findMon(view, mon.uid)
+              const name = live ? monName(live) : speciesName(mon.speciesId)
+              return (
+                <li
+                  key={mon.uid}
+                  className={styles.pullItem}
+                  style={{ animationDelay: `${i * 70}ms` }}
+                  data-testid="reveal-item"
+                >
+                  <button
+                    className={cx(styles.pullCell, `rarity-${r}`, i === best && styles.bestCell)}
+                    onClick={() => setOpenUid(mon.uid)}
+                    disabled={!live}
+                    aria-haspopup="dialog"
+                    aria-label={`${name}, ${RARITY_LABEL[r]}${isNew ? ', new' : ''}${
+                      i === best ? ', best pull' : ''
+                    }`}
+                  >
+                    {i === best && (
+                      <span className={styles.bestLabel} aria-hidden="true">
+                        Best pull
+                      </span>
+                    )}
+                    <span className={styles.cellPortrait}>
+                      <MonPortrait speciesId={mon.speciesId} size={76} mood="happy" decorative />
+                      {isNew && (
+                        <span className={styles.newBadgeSmall} aria-hidden="true">
+                          NEW
+                        </span>
+                      )}
+                    </span>
+                    <strong className={styles.cellName}>{name}</strong>
+                    <span className={cx('chip chip-rarity', styles.cellChip)} aria-hidden="true">
+                      {RARITY_LABEL[r]}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="muted small">Pick one to give it a nickname or make it your partner.</p>
+          <div className={styles.revealActions}>
+            <button
+              className="btn"
+              onClick={onAgain}
+              disabled={nuggets < results.length * BALANCE.pullCost}
+            >
+              Pull ×{results.length} again
+            </button>
+            <button className="btn btn-primary" onClick={onClose} data-testid="reveal-close">
+              Done
+            </button>
+          </div>
+          <ShortNote
+            nuggets={nuggets}
+            cost={results.length * BALANCE.pullCost}
+            what={`pull ×${results.length} again`}
+          />
         </div>
-        <ShortNote
-          nuggets={nuggets}
-          cost={results.length * BALANCE.pullCost}
-          what={`pull ×${results.length} again`}
-        />
-      </div>
-    </Modal>
+      </Modal>
+      {/* A sibling, not a child: the reveal's own box mustn't clip or move it. */}
+      {openMon && <MonDetails mon={openMon} view={view} onClose={() => setOpenUid(null)} />}
+    </>
   )
 }

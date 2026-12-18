@@ -8,13 +8,26 @@ const FOCUSABLE =
 /** Open dialogs, innermost last. Only the top one reacts to the keyboard. */
 const openDialogs: HTMLElement[] = []
 
+/**
+ * When what opened a dialog is gone by the time it closes (the screen changed under a session
+ * result, or the Nuggetmon was released), focus would drop to <body> and keyboard users would
+ * start over from the header. Land on the page's own heading instead.
+ */
+function catchStrayFocus(): void {
+  if (openDialogs.length > 0) return
+  if (document.activeElement && document.activeElement !== document.body) return
+  document.querySelector<HTMLElement>('[data-catch-focus]')?.focus({ preventScroll: true })
+}
+
 export function Modal({
   children,
   onClose,
   label,
   className,
   testId,
-  tone
+  tone,
+  describedBy,
+  dismissOnBackdrop = true
 }: {
   children: ReactNode
   onClose?: () => void
@@ -23,6 +36,13 @@ export function Modal({
   testId?: string
   /** `solemn`: for a death. A slow fade into a dimmer room instead of the playful pop. */
   tone?: 'solemn'
+  /** Ids of what a screen reader should read after the name, since focus lands on a button. */
+  describedBy?: string
+  /**
+   * Whether a click on the dimmed room closes the dialog. Off for anything that would be lost
+   * for good, like a session result: a stray click shouldn't cost the player their ending.
+   */
+  dismissOnBackdrop?: boolean
 }): React.JSX.Element {
   const dialogRef = useRef<HTMLDivElement>(null)
   // Captured during the first render, before autoFocus moves focus into the dialog.
@@ -39,6 +59,7 @@ export function Modal({
     return () => {
       openDialogs.splice(openDialogs.indexOf(dialog), 1)
       if (opener?.isConnected) opener.focus()
+      else requestAnimationFrame(catchStrayFocus)
     }
   }, [opener])
 
@@ -79,7 +100,7 @@ export function Modal({
   return (
     <div
       className={cx(styles.backdrop, tone === 'solemn' && styles.solemnBackdrop)}
-      onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}
+      onMouseDown={(e) => dismissOnBackdrop && e.target === e.currentTarget && onClose?.()}
     >
       <div
         ref={dialogRef}
@@ -87,6 +108,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={label}
+        aria-describedby={describedBy}
         tabIndex={-1}
         data-testid={testId}
       >

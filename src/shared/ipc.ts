@@ -4,6 +4,7 @@ import type {
   BreakKind,
   CommandResult,
   GameView,
+  GiveUpReply,
   OverlayView,
   PullResult,
   Settings
@@ -25,6 +26,8 @@ export const IPC = {
   pullMany: 'gacha:pull-many',
   setPartner: 'mon:set-partner',
   rename: 'mon:rename',
+  setFavorite: 'mon:set-favorite',
+  release: 'mon:release',
   dismissResult: 'result:dismiss'
 } as const
 
@@ -37,12 +40,16 @@ export interface NuggetmonApi {
   setAllowlist(apps: AllowedApp[]): Promise<CommandResult>
   updateSettings(patch: Partial<Settings>): Promise<CommandResult>
   startSession(minutes: number): Promise<CommandResult>
-  giveUp(): Promise<CommandResult>
+  /** `onlyIfFree`: cancel only if it's still free; otherwise resolve to `needs-confirm`. */
+  giveUp(onlyIfFree?: boolean): Promise<CommandResult<GiveUpReply>>
   startBreak(kind: BreakKind): Promise<CommandResult>
   skipBreak(): Promise<CommandResult>
   pull(): Promise<CommandResult<PullResult>>
   pullMany(count: number): Promise<CommandResult<PullResult[]>>
   setPartner(uid: string): Promise<CommandResult>
   rename(uid: string, nickname: string): Promise<CommandResult>
+  setFavorite(uid: string, favorite: boolean): Promise<CommandResult>
+  /** Releases every listed Nuggetmon or none of them. Resolves to the nuggets gained. */
+  release(uids: string[]): Promise<CommandResult<number>>
   dismissResult(): Promise<CommandResult>
 }

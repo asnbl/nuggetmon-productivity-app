@@ -136,6 +136,29 @@ describe('SessionController', () => {
     expect(controller.view().session?.bonusIntact).toBe(false)
   })
 
+  it("says when a listed app's window misses its keywords, rather than calling it unlisted", async () => {
+    store.update((d) => {
+      d.allowlist = [{ ...CODE_APP, keywords: ['nuggetmon'] }]
+    })
+    const controller = makeController()
+    controller.startSession(25)
+    foreground = { ...CODE, title: 'notes.md - Visual Studio Code' }
+
+    await vi.advanceTimersByTimeAsync(BALANCE.suspicionWarnAt * 1000)
+    expect(lastOverlay()?.keywordMiss).toBe(true)
+    expect(controller.view().session?.keywordMiss).toBe(true)
+    expect(notify).toHaveBeenCalledWith(
+      'Nugget is watching you!!',
+      "This Visual Studio Code window doesn't match your keywords. HP loss in 0:10.",
+      { silent: true }
+    )
+
+    foreground = GAME
+    await vi.advanceTimersByTimeAsync(500)
+    expect(lastOverlay()?.appName).toBe('Game')
+    expect(lastOverlay()?.keywordMiss).toBe(false)
+  })
+
   it('sends at most one warning notification while you flick in and out', async () => {
     const controller = makeController()
     controller.startSession(25)
@@ -196,10 +219,23 @@ describe('SessionController', () => {
     const controller = makeController()
     controller.startSession(25)
     await vi.advanceTimersByTimeAsync(5000)
-    controller.giveUp()
+    expect(controller.giveUp(true)).toBe('cancelled')
     expect(controller.view().lastResult).toBeNull()
     expect(partner().hp).toBe(BALANCE.maxHp)
     expect(store.get().activeSession).toBeNull()
+  })
+
+  it('asks for a confirm when a free cancel arrives after the free window closed', async () => {
+    const controller = makeController()
+    controller.startSession(25)
+    await vi.advanceTimersByTimeAsync((BALANCE.freeCancelSeconds + 1) * 1000)
+    // The button still said "free" when it was clicked; nothing may happen without the confirm.
+    expect(controller.giveUp(true)).toBe('needs-confirm')
+    expect(controller.isSessionActive).toBe(true)
+    expect(partner().hp).toBe(BALANCE.maxHp)
+    // The confirmed give-up then costs HP as usual.
+    expect(controller.giveUp()).toBe('gave-up')
+    expect(partner().hp).toBe(BALANCE.maxHp - BALANCE.giveUpDamage)
   })
 
   it('runs faster with a dev time scale', async () => {

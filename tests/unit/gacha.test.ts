@@ -31,7 +31,18 @@ describe('pull', () => {
     expect(save.mons).toContainEqual(result.mon)
     expect(result.mon.hp).toBe(BALANCE.maxHp)
     expect(save.discovered).toContain(result.mon.speciesId)
+    expect(save.discoveredAt[result.mon.speciesId]).toBe(NOW)
     expect(save.stats.pulls).toBe(1)
+    expect(result.mon).toMatchObject({ level: 1, xp: 0, focusSeconds: 0, favorite: false })
+  })
+
+  it('counts every catch of a species, duplicates included', () => {
+    const save = freshSave({ nuggets: 10_000 })
+    const rng = mulberry32(7)
+    const pulled = Array.from({ length: 30 }, (_, i) => pull(save, rng, NOW, `p${i}`).mon)
+    const expected: Record<string, number> = { nugget: 1 }
+    for (const mon of pulled) expected[mon.speciesId] = (expected[mon.speciesId] ?? 0) + 1
+    expect(save.caught).toEqual(expected)
   })
 
   it('refuses when you cannot afford it', () => {
@@ -51,6 +62,17 @@ describe('pull', () => {
     }
     expect(save.mons).toHaveLength(101)
   })
+
+  it('dates each species by the pull that first found it', () => {
+    const save = freshSave({ nuggets: 10_000 })
+    const rng = mulberry32(7)
+    const first: Record<string, number> = { nugget: NOW }
+    for (let i = 1; i <= 40; i++) {
+      const { mon } = pull(save, rng, NOW + i, `p${i}`)
+      first[mon.speciesId] ??= NOW + i
+    }
+    expect(save.discoveredAt).toEqual(first)
+  })
 })
 
 describe('pullMany', () => {
@@ -69,6 +91,7 @@ describe('pullMany', () => {
     const results = pullMany(save, 3, () => 0.5, NOW, uidFactory())
     expect(new Set(results.map((r) => r.mon.speciesId)).size).toBe(1)
     expect(results.map((r) => r.isNew)).toEqual([true, false, false])
+    expect(save.caught[results[0].mon.speciesId]).toBe(3)
   })
 
   it('pulls nothing unless it can pay for every capsule', () => {
@@ -76,6 +99,7 @@ describe('pullMany', () => {
     expect(() => pullMany(save, 3, Math.random, NOW, uidFactory())).toThrow(/1 more nuggets/)
     expect(save.nuggets).toBe(BALANCE.pullCost * 3 - 1)
     expect(save.mons).toHaveLength(1)
+    expect(save.caught).toEqual({ nugget: 1 })
   })
 
   it('rejects counts outside 1 to the multi-pull limit', () => {

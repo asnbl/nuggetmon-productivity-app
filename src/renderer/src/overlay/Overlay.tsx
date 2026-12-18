@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { BALANCE } from '@shared/balance'
 import { dangerCountdown } from '@shared/danger'
 import type { OverlayView } from '@shared/types'
@@ -24,18 +24,7 @@ export function Overlay(): React.JSX.Element | null {
         ? `${view.name} is losing HP!`
         : `${view.name} is watching you!!`
 
-  const sub =
-    view.kind === 'died'
-      ? view.appName
-        ? `Lost to ${view.appName}.`
-        : 'Their HP ran out.'
-      : view.kind === 'hurting'
-        ? view.appName
-          ? `${view.appName} is costing HP. Back to work!`
-          : 'Get back to work, quick!'
-        : view.appName
-          ? `${view.appName} isn't on your list…`
-          : 'Get back to work!'
+  const sub = subLine(view)
 
   // How long until it gets worse: the first hit while warning, the next hit while hurting.
   // Same scale as the bar in the main window.
@@ -51,31 +40,53 @@ export function Overlay(): React.JSX.Element | null {
         <strong>{message}</strong>
         <span>{sub}</span>
       </div>
-      {view.kind !== 'warning' && (
-        <div className={styles.hp}>
-          <HpBar name={view.name} hp={view.hp} maxHp={view.maxHp} size="sm" />
-        </div>
-      )}
-      {countdown && (
-        <div className={styles.timer}>
-          <span>
-            {countdownLabel} <strong>{formatClock(countdown.seconds)}</strong>
-          </span>
-          <div className={styles.timerTrack}>
-            <Blocks
-              count={countdown.blocks}
-              lit={Math.ceil(countdown.seconds)}
-              on={styles.timerOn}
-            />
+      <div className={styles.panels}>
+        {view.kind !== 'warning' && (
+          <div className={styles.hp}>
+            <HpBar name={view.name} hp={view.hp} maxHp={view.maxHp} size="sm" />
           </div>
-        </div>
-      )}
-      <img
-        className={cx(styles.mon, isPixelArt(view.speciesId) && styles.pixel)}
-        src={monImage(view.speciesId)}
-        alt=""
-        draggable={false}
-      />
+        )}
+        {countdown && (
+          <div className={styles.timer}>
+            <span>
+              {countdownLabel} <strong>{formatClock(countdown.seconds)}</strong>
+            </span>
+            <div className={styles.timerTrack}>
+              <Blocks
+                count={countdown.blocks}
+                lit={Math.ceil(countdown.seconds)}
+                on={styles.timerOn}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+      <div className={styles.stage}>
+        <img
+          className={cx(styles.mon, isPixelArt(view.speciesId) && styles.pixel)}
+          src={monImage(view.speciesId)}
+          alt=""
+          draggable={false}
+        />
+      </div>
     </div>
+  )
+}
+
+/**
+ * What's wrong and what to do about it, under the headline. Only the app's name is cut short
+ * when it's long, never the instruction after it.
+ */
+function subLine(view: OverlayView): ReactNode {
+  const app = view.appName && <b className={styles.app}>{view.appName}</b>
+  if (view.kind === 'died') return app ? <>Lost to {app}.</> : 'Their HP ran out.'
+  if (view.kind === 'hurting') {
+    return app ? <>{app} is costing HP. Back to work!</> : 'Get back to work, quick!'
+  }
+  if (!app) return 'Get back to work!'
+  return view.keywordMiss ? (
+    <>{app} doesn&apos;t match your keywords…</>
+  ) : (
+    <>{app} isn&apos;t on your list…</>
   )
 }

@@ -11,6 +11,9 @@ export function rarityOf(speciesId: string): Rarity {
   return getSpecies(speciesId)?.rarity ?? 'common'
 }
 
+/** Said the same way wherever the rule shows up, and the same as the main process says it. */
+export const PARTNER_LOCKED = "You can't switch partners during a session."
+
 export function partnerOf(view: GameView): OwnedMon | undefined {
   const mon = findMon(view, view.partnerUid)
   return mon && isAlive(mon) ? mon : undefined

@@ -10,13 +10,16 @@ export function MonPortrait({
   speciesId,
   size = 120,
   mood = 'idle',
-  lazy = false
+  lazy = false,
+  decorative = false
 }: {
   speciesId: string
   size?: number
   mood?: PortraitMood
   /** Only for long grids (the Nuggetdex); eager everywhere else so portraits never pop in. */
   lazy?: boolean
+  /** The name is already written beside it, so screen readers shouldn't hear it twice. */
+  decorative?: boolean
 }): React.JSX.Element {
   const pixel = isPixelArt(speciesId)
   // Pixel art gets the whole-number zoom closest to the usual art size that still clears the
@@ -37,7 +40,7 @@ export function MonPortrait({
     >
       <img
         src={monImage(speciesId)}
-        alt={speciesName(speciesId)}
+        alt={decorative ? '' : speciesName(speciesId)}
         draggable={false}
         loading={lazy ? 'lazy' : 'eager'}
       />

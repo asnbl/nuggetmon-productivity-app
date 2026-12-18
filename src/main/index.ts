@@ -5,7 +5,7 @@ import { BALANCE } from '@shared/balance'
 import { IPC } from '@shared/ipc'
 import { findMon, isAlive, monName } from '@shared/mons'
 import { clamp } from '@shared/util'
-import type { WindowSnapshot } from './game/classify'
+import { normalizeAppKey, type WindowSnapshot } from './game/classify'
 import { mulberry32 } from './game/gacha'
 import { createInitialSave } from './game/rules'
 import { registerIpc } from './ipc'
@@ -13,6 +13,7 @@ import { buildAppMenu } from './menu'
 import { SessionController } from './session/controller'
 import { SaveStore } from './store/saveStore'
 import { listAppCandidates } from './tracking/apps'
+import { warmWebAppIcons } from './tracking/webAppIcons'
 import { createFakeWindowSource, createSystemWindowSource } from './tracking/windowSource'
 import { buildView } from './view'
 import { APP_ICON, createMainWindow } from './windows/mainWindow'
@@ -58,8 +59,9 @@ function start(): void {
     const rngSeed = isDev ? process.env['NUGGETMON_RNG_SEED'] : undefined
     const rng = rngSeed && Number.isInteger(+rngSeed) ? mulberry32(+rngSeed) : Math.random
     const windows = fakeApp ? createFakeWindowSource(fakeApp) : createSystemWindowSource()
+    warmWebAppIcons()
 
-    const selfExe = process.execPath.toLowerCase()
+    const selfExe = normalizeAppKey(process.execPath)
     const isSelf = (win: WindowSnapshot): boolean =>
       win.processId === process.pid || win.appKey === selfExe
 
@@ -100,7 +102,15 @@ function start(): void {
         },
         notify: (title, body, options) => {
           if (!Notification.isSupported()) return
-          new Notification({ title, body, icon: APP_ICON, silent: options?.silent }).show()
+          const note = new Notification({ title, body, icon: APP_ICON, silent: options?.silent })
+          // Clicking "Session complete!" should land you on the result it's announcing.
+          note.on('click', () => {
+            if (!mainWindow || mainWindow.isDestroyed()) return
+            if (mainWindow.isMinimized()) mainWindow.restore()
+            mainWindow.show()
+            mainWindow.focus()
+          })
+          note.show()
         },
         escalated: () => {
           if (mainWindow && !mainWindow.isFocused()) mainWindow.flashFrame(true)
@@ -184,8 +194,8 @@ function start(): void {
               : `Give up and quit? ${name} will lose ${BALANCE.giveUpDamage} HP.`,
             detail: free
               ? 'You only just started, so cancelling is free.'
-              : 'The nuggets at stake will be lost too. You can minimize Nuggetmon and keep working instead.',
-            buttons: ['Keep focusing', free ? 'Cancel and quit' : 'Give up and quit'],
+              : 'The nuggets at stake will be lost too.',
+            buttons: ['Minimize and keep focusing', free ? 'Cancel and quit' : 'Give up and quit'],
             defaultId: 0,
             cancelId: 0,
             noLink: true

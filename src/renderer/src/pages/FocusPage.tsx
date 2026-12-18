@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BALANCE } from '@shared/balance'
-import { ROSTER, STARTER_SPECIES_ID } from '@shared/roster'
+import { STARTER_SPECIES_ID } from '@shared/roster'
 import {
   dangerCountdown,
   secondsUntilCalm,
@@ -9,18 +9,19 @@ import {
 } from '@shared/danger'
 import { findMon, isAlive, monName } from '@shared/mons'
 import type { BreakKind, GameView, LiveBreak, LiveSession, OwnedMon, Settings } from '@shared/types'
-import { formatClock, formatDuration } from '@shared/util'
+import { formatClock, formatDuration, plural } from '@shared/util'
 import { AppPicker } from '../components/AppPicker'
 import { Blocks } from '../components/Blocks'
 import { Coins } from '../components/Coins'
 import { CountdownRing } from '../components/CountdownRing'
 import { HpBar } from '../components/HpBar'
+import { LevelBadge } from '../components/LevelBadge'
 import { Modal } from '../components/Modal'
 import { MonPortrait, type PortraitMood } from '../components/MonPortrait'
 import { PartnerPicker } from '../components/PartnerPicker'
 import { cx, giveUpIsFatal, healthiestSpare, partnerOf, secondsOffTaskToFaint } from '../lib/game'
-import { act } from '../lib/toast'
-import { useShortWindow } from '../lib/useMediaQuery'
+import { act, showToast } from '../lib/toast'
+import { useShortWindow, useTinyWindow } from '../lib/useMediaQuery'
 import { useTabs } from '../lib/useTabs'
 import styles from './FocusPage.module.css'
 
@@ -34,9 +35,31 @@ const MODES: { id: Mode; label: string; setting: keyof Settings }[] = [
 const MODE_IDS = MODES.map((m) => m.id)
 
 export function FocusPage({ view }: { view: GameView }): React.JSX.Element {
+  // A break that just ended (or was cut short) changes what the partner says on setup.
+  const [hadBreak, setHadBreak] = useState(!!view.break)
+  const [afterBreak, setAfterBreak] = useState(false)
+  if (!!view.break !== hadBreak) {
+    setHadBreak(!!view.break)
+    setAfterBreak(!view.break && !view.session)
+  }
+  if (view.session && afterBreak) setAfterBreak(false)
+
   if (view.session) return <RunningSession view={view} session={view.session} />
   if (view.break) return <RunningBreak view={view} brk={view.break} />
-  return <SessionSetup view={view} />
+  return <SessionSetup view={view} afterBreak={afterBreak} />
+}
+
+/**
+ * Screen changes (Start, Skip, Cancel, a result closing) unmount the control that had focus,
+ * dropping it to <body>. Each screen catches it on a hidden heading instead, so keyboard and
+ * screen-reader users land at the top of the new screen.
+ */
+function useCatchFocus(): React.RefObject<HTMLHeadingElement | null> {
+  const ref = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (document.activeElement === document.body) ref.current?.focus({ preventScroll: true })
+  }, [])
+  return ref
 }
 
 // ---------------------------------------------------------------------------------------
@@ -45,56 +68,87 @@ export function FocusPage({ view }: { view: GameView }): React.JSX.Element {
 
 const PRESETS: Record<Mode, number[]> = { focus: [15, 25, 50], short: [5, 10], long: [15, 30] }
 
-function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
+function SessionSetup({
+  view,
+  afterBreak
+}: {
+  view: GameView
+  afterBreak: boolean
+}): React.JSX.Element {
   const [mode, setMode] = useState<Mode>('focus')
   const [starting, setStarting] = useState(false)
   const [picking, setPicking] = useState(false)
-  const minutesRef = useRef<HTMLInputElement>(null)
-  const short = useShortWindow()
+  const headingRef = useCatchFocus()
+  // The setup card is short enough to stay roomy until the very smallest windows.
+  const tiny = useTinyWindow()
   const tabs = useTabs(MODE_IDS, mode, setMode)
   const current = MODES.find((m) => m.id === mode)!
-  const minutes = view.settings[current.setting]
+  const saved = view.settings[current.setting]
   const isBreak = mode !== 'focus'
   const limits = isBreak
     ? { min: BALANCE.minBreakMinutes, max: BALANCE.maxBreakMinutes }
     : { min: BALANCE.minFocusMinutes, max: BALANCE.maxFocusMinutes }
 
+  const clampMinutes = (value: number): number =>
+    Math.round(Math.min(limits.max, Math.max(limits.min, value)))
+
+  // What's being typed in the Custom box, before it's saved. While there is a draft, the
+  // whole card (Custom lit, Start label, earn line, Start itself) follows it, so the screen
+  // never shows one length and starts another.
+  const [draft, setDraft] = useState<string | null>(null)
+  const [draftFor, setDraftFor] = useState(`${mode}-${saved}`)
+  if (draftFor !== `${mode}-${saved}`) {
+    setDraftFor(`${mode}-${saved}`)
+    setDraft(null)
+  }
+  const typed = draft !== null && draft.trim() !== '' ? Number(draft) : NaN
+  const drafting = Number.isFinite(typed)
+  const minutes = drafting ? clampMinutes(typed) : saved
+  const custom = drafting || !PRESETS[mode].includes(saved)
+
   const partner = partnerOf(view)
   const fragile = !!partner && giveUpIsFatal(partner.hp)
   const maxStake = Math.floor((minutes * 60) / BALANCE.secondsPerNugget)
   const maxBonus = Math.round(maxStake * BALANCE.perfectFocusBonus)
+  const heal = partner ? Math.min(BALANCE.healOnComplete, partner.maxHp - partner.hp) : 0
   const note = partnerChangeNote(view, partner)
+  const needsApps = view.allowlist.length === 0
 
   const blockers: string[] = []
-  if (!isBreak && view.allowlist.length === 0) blockers.push('Pick at least one productive app.')
+  if (!isBreak && needsApps) blockers.push('Tick an app on the right →')
   if (!isBreak && !partner) blockers.push('Choose a partner Nuggetmon.')
   const canStart = blockers.length === 0 && !starting
 
-  const clampMinutes = (value: number): number =>
-    Math.round(Math.min(limits.max, Math.max(limits.min, value)))
-
-  const setMinutes = (value: number): void => {
+  /** Saves a length, saying so when it had to be clamped or rounded to fit. */
+  const saveMinutes = async (value: number): Promise<boolean> => {
     const next = clampMinutes(value)
-    if (Number.isFinite(next) && next !== minutes) {
-      void act(window.nuggetmon.updateSettings({ [current.setting]: next }))
+    if (!Number.isFinite(next)) return false
+    if (next !== value) {
+      showToast(
+        `${isBreak ? 'Breaks' : 'Focus sessions'} are ${limits.min}–${limits.max} whole minutes. Set to ${next}.`
+      )
     }
+    if (next === saved) {
+      setDraft(null)
+      return true
+    }
+    const result = await act(window.nuggetmon.updateSettings({ [current.setting]: next }))
+    if (!result.ok) setDraft(null)
+    return result.ok
   }
 
-  /** `typed` is a not-yet-committed value from the minutes box (Ctrl+Enter while typing). */
-  const start = async (typed?: number): Promise<void> => {
-    if (!canStart) return
+  const start = async (): Promise<void> => {
+    if (starting) return
+    // Say why instead of doing nothing (the button explains it too, but a shortcut can't).
+    if (!canStart) {
+      if (blockers[0]) showToast(blockers[0].replace(' →', ''))
+      return
+    }
     setStarting(true)
     try {
-      let length = minutes
-      if (typed !== undefined && Number.isFinite(typed)) {
-        length = clampMinutes(typed)
-        if (length !== minutes) {
-          const saved = await act(window.nuggetmon.updateSettings({ [current.setting]: length }))
-          if (!saved.ok) return
-        }
-      }
+      if (drafting && !(await saveMinutes(typed))) return
       if (isBreak) await act(window.nuggetmon.startBreak(mode))
-      else await act(window.nuggetmon.startSession(length))
+      else await act(window.nuggetmon.startSession(minutes))
     } finally {
       setStarting(false)
     }
@@ -106,9 +160,7 @@ function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
       if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.repeat) return
       if (document.querySelector('[role="dialog"]')) return
       e.preventDefault()
-      const input = minutesRef.current
-      const editing = input !== null && document.activeElement === input && input.value !== ''
-      void start(editing ? Number(input.value) : undefined)
+      void start()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -116,29 +168,39 @@ function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
 
   return (
     <div className={styles.setup}>
+      <h2 className="sr-only" tabIndex={-1} ref={headingRef} data-catch-focus>
+        Set up a session
+      </h2>
       <section className={cx('card', styles.timerCard)}>
         <div className={styles.hero}>
           {partner ? (
             <>
               <MonPortrait
                 speciesId={partner.speciesId}
-                size={short ? 88 : 136}
+                size={tiny ? 88 : 136}
                 mood={isBreak ? 'sleeping' : fragile ? 'worried' : 'happy'}
               />
               <div className={styles.heroInfo}>
-                {/* After a death, the new partner explains the hand-over in its own voice. */}
-                <p
-                  className={styles.heroSpeech}
-                  data-testid={note && !isBreak ? 'partner-note' : undefined}
-                >
-                  {(!isBreak && note) ||
-                    partnerLine({ isBreak, fragile, minutes, hasApps: view.allowlist.length > 0 })}
-                </p>
+                {/* Always two lines tall, so a longer line never resizes the card. */}
+                <div className={styles.speechSlot}>
+                  {/* After a death, the new partner explains the hand-over in its own voice. */}
+                  <p
+                    className={styles.heroSpeech}
+                    data-testid={note && !isBreak ? 'partner-note' : undefined}
+                  >
+                    {(!isBreak && note) ||
+                      partnerLine({ isBreak, fragile, afterBreak, minutes, hasApps: !needsApps })}
+                  </p>
+                </div>
                 <div className={styles.heroName}>
-                  <h2 data-testid="partner-name">{monName(partner)}</h2>
+                  <span className={styles.heroTitle}>
+                    <h2 data-testid="partner-name">{monName(partner)}</h2>
+                    <LevelBadge level={partner.level} />
+                  </span>
                   <button
                     className="btn btn-small"
                     onClick={() => setPicking(true)}
+                    aria-label={`Change partner (${monName(partner)})`}
                     data-testid="change-partner"
                   >
                     Change
@@ -171,71 +233,77 @@ function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
         <div className={styles.modePanel} {...tabs.panelProps(mode)}>
           {/* One control for the length: the usual picks, or type your own. */}
           <div className={styles.lengths} role="group" aria-label="Length">
-            {PRESETS[mode].map((preset) => (
-              <button
-                key={preset}
-                className={cx(styles.segment, preset === minutes && styles.segmentActive)}
-                aria-pressed={preset === minutes}
-                onClick={() => setMinutes(preset)}
-              >
-                {preset} min
-              </button>
-            ))}
+            {PRESETS[mode].map((preset) => {
+              const active = !custom && preset === saved
+              return (
+                <button
+                  key={preset}
+                  className={cx(styles.segment, active && styles.segmentActive)}
+                  aria-pressed={active}
+                  onClick={() => void saveMinutes(preset)}
+                >
+                  {preset} min
+                </button>
+              )
+            })}
             <MinutesInput
-              key={`${mode}-${minutes}`}
-              value={minutes}
-              custom={!PRESETS[mode].includes(minutes)}
+              text={draft ?? (custom ? String(saved) : '')}
+              custom={custom}
               limits={limits}
-              onCommit={setMinutes}
-              inputRef={minutesRef}
+              onChange={setDraft}
+              onCommit={() => {
+                if (drafting) void saveMinutes(typed)
+                else setDraft(null)
+              }}
             />
           </div>
 
-          {isBreak ? (
-            <p className={styles.earn}>
-              Breaks aren&apos;t tracked. Stretch, grab some water and rest your eyes.
+          {/* Focus and break copy share the slot, so switching tabs doesn't resize the card. */}
+          <div className={styles.slot}>
+            <p className={cx(styles.earn, isBreak && styles.hidden)}>
+              Earn <Coins amount={maxStake} size="sm" /> · +{maxBonus} for perfect focus
+              {heal > 0 && <> · +{heal}&nbsp;HP</>}
             </p>
-          ) : (
-            <p className={styles.earn}>
-              Earn up to <Coins amount={maxStake} size="sm" /> (+{maxBonus} for perfect focus) ·{' '}
-              {partner ? monName(partner) : 'Your partner'} heals {BALANCE.healOnComplete}
-              {'\u00a0'}HP
+            <p className={cx(styles.earn, !isBreak && styles.hidden)}>
+              Nothing is tracked. Rest your eyes.
             </p>
-          )}
+          </div>
 
           <div className={styles.startRow}>
             <button
               className="btn btn-primary btn-big"
               onClick={() => void start()}
-              disabled={!canStart}
+              aria-disabled={!canStart}
+              aria-describedby={blockers.length > 0 ? 'start-blockers' : undefined}
+              aria-keyshortcuts="Control+Enter"
+              title="Ctrl+Enter"
               data-testid="start-button"
             >
               Start {minutes} min {isBreak ? 'break' : 'focus'} <span aria-hidden="true">→</span>
             </button>
-            {blockers.length > 0 ? (
-              <div className={styles.blockers}>
+            {/* The speech bubble already says what's missing, so the list is only read out,
+                unless there's no partner to say it. */}
+            {blockers.length > 0 && (
+              <div className={partner ? 'sr-only' : styles.blockers} id="start-blockers">
                 {blockers.map((b) => (
-                  <p key={b} className="muted small">
+                  <p key={b} className="small">
                     {b}
                   </p>
                 ))}
               </div>
-            ) : (
-              <p className="muted small">
-                or <kbd>Ctrl</kbd>+<kbd>Enter</kbd>
-              </p>
             )}
           </div>
 
-          {!isBreak && <RulesLine />}
+          {/* Breaks track nothing, so the slot is just left empty (it keeps its height). */}
+          <RulesLine hidden={isBreak} />
         </div>
       </section>
 
-      <section className={cx('card', styles.appsCard)}>
+      <section className={cx('card', styles.appsCard, needsApps && styles.appsNeeded)}>
         <h2>Productive apps</h2>
+        {/* Browsers' tab filter is offered on the row itself ("+ Title filter"). */}
         <p className="muted small">
-          Anything else makes {partner ? monName(partner) : 'your partner'} suspicious. Browsers can
-          be limited to tabs whose title contains certain words.
+          Everything else makes {partner ? monName(partner) : 'your partner'} suspicious.
         </p>
         <AppPicker allowlist={view.allowlist} />
       </section>
@@ -243,10 +311,7 @@ function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
       <p className={styles.today}>
         Today: <strong>{formatDuration(view.today.focusSeconds)}</strong> focused ·{' '}
         <strong>{view.today.completed}</strong> session{view.today.completed === 1 ? '' : 's'}{' '}
-        completed · Nuggetdex{' '}
-        <strong>
-          {view.discovered.length}/{ROSTER.length}
-        </strong>
+        completed
       </p>
 
       {picking && <PartnerPicker view={view} onClose={() => setPicking(false)} />}
@@ -258,18 +323,21 @@ function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
 function partnerLine({
   isBreak,
   fragile,
+  afterBreak,
   minutes,
   hasApps
 }: {
   isBreak: boolean
   fragile: boolean
+  afterBreak: boolean
   minutes: number
   hasApps: boolean
 }): string {
   if (isBreak) return 'Break time? I could use a nap.'
-  if (!hasApps) return "Tick the apps you work in, and I'll keep watch."
+  if (!hasApps) return 'Tick your work apps on the right →'
   if (fragile) return "I'm not feeling great… please don't wander off."
-  return `Ready when you are! ${minutes} minutes?`
+  if (afterBreak) return "Break's over! Ready for another round?"
+  return `Ready when you are! ${plural(minutes, 'minute')}?`
 }
 
 /**
@@ -289,32 +357,25 @@ function partnerChangeNote(view: GameView, partner: OwnedMon | undefined): strin
 
 /**
  * The last segment of the length control: empty ("Custom") while a preset is picked, and the
- * number itself otherwise. Arrow keys step it; Enter or leaving the field saves it.
+ * number itself otherwise. Arrow keys step it; Enter or leaving the field saves it. The text
+ * lives in the setup card, so the rest of the card can follow it while you type.
  */
 function MinutesInput({
-  value,
+  text,
   custom,
   limits,
-  onCommit,
-  inputRef
+  onChange,
+  onCommit
 }: {
-  value: number
+  text: string
   custom: boolean
   limits: { min: number; max: number }
-  onCommit: (minutes: number) => void
-  inputRef: React.Ref<HTMLInputElement>
+  onChange: (text: string) => void
+  onCommit: () => void
 }): React.JSX.Element {
-  const shown = custom ? String(value) : ''
-  const [text, setText] = useState(shown)
-  const commit = (): void => {
-    const parsed = Number(text)
-    if (text.trim() === '' || !Number.isFinite(parsed) || parsed === value) setText(shown)
-    else onCommit(parsed)
-  }
   return (
     <label className={cx(styles.segment, styles.custom, custom && styles.segmentActive)}>
       <input
-        ref={inputRef}
         className={styles.customInput}
         type="number"
         min={limits.min}
@@ -322,8 +383,8 @@ function MinutesInput({
         step={1}
         placeholder="Custom"
         value={text}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={commit}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onCommit}
         onKeyDown={(e) => {
           // Plain Enter saves; Ctrl+Enter is left for the page's start shortcut.
           if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) e.currentTarget.blur()
@@ -337,14 +398,15 @@ function MinutesInput({
 }
 
 /**
- * The accountability rules on one line, built from BALANCE so the copy can never drift from
- * the game. Shown before a session and again while it runs.
+ * The accountability rules on one quiet line, built from BALANCE so the copy can never drift
+ * from the game. The give-up cost is shown once a session runs. `hidden` keeps its space while
+ * a break tab is showing.
  */
-function RulesLine(): React.JSX.Element {
+function RulesLine({ hidden }: { hidden: boolean }): React.JSX.Element {
   // Non-breaking spaces keep each number on the same line as its unit.
   const sec = (n: number): string => `${n}\u00a0s`
   return (
-    <div className={styles.rules} data-testid="rules">
+    <div className={cx(styles.rules, hidden && styles.hidden)} data-testid="rules">
       <ol className={styles.rulesSteps} aria-label="What happens when you leave your apps">
         <li>
           <strong>{sec(BALANCE.suspicionWarnAt)}</strong> off task: warning
@@ -357,11 +419,6 @@ function RulesLine(): React.JSX.Element {
           <strong>0{'\u00a0'}HP</strong>: gone for good
         </li>
       </ol>
-      <p className={styles.rulesNote}>
-        Back on task stops the damage at once, but suspicion fades only as fast as it built up.
-        Giving up after {sec(BALANCE.freeCancelSeconds)} costs {BALANCE.giveUpDamage}
-        {'\u00a0'}HP.
-      </p>
     </div>
   )
 }
@@ -430,6 +487,7 @@ function RunningSession({
   session: LiveSession
 }): React.JSX.Element {
   const [confirming, setConfirming] = useState(false)
+  const headingRef = useCatchFocus()
   const short = useShortWindow()
   const partner = findMon(view, session.partnerUid)
   const name = partner ? monName(partner) : 'Your partner'
@@ -446,7 +504,9 @@ function RunningSession({
   const toCalm = secondsUntilCalm(session)
   const lingering = status === 'on' && toCalm > 0
   const free = session.freeCancelRemaining > 0
-  const fatal = !free && giveUpIsFatal(session.partnerHp)
+  // Only read inside the confirm, which only opens once giving up costs HP. (Main can send
+  // it back even while this snapshot still says "free", so it doesn't check `free`.)
+  const fatal = giveUpIsFatal(session.partnerHp)
   const hpNow = Math.ceil(session.partnerHp)
   const progress = session.elapsedSeconds / session.plannedSeconds
 
@@ -462,20 +522,27 @@ function RunningSession({
     hurting: `${name} is losing HP!`
   }
   const app = session.currentApp ?? 'This app'
-  // Suspicion left over from a slip changes what the next one costs, so say so plainly.
+  // Suspicion left over from a slip changes what the next one costs, so say so plainly. The
+  // headline already names the partner where it matters, so the detail doesn't repeat it.
   const lingerLine =
     session.suspicion >= BALANCE.suspicionHurtAt
-      ? `Still furious: slip now and ${name} loses HP straight away.`
+      ? 'Still furious: slip now and you lose HP straight away.'
       : session.suspicion >= BALANCE.suspicionWarnAt
-        ? `Still suspicious: slip now and ${name} warns you at once.`
+        ? 'Still suspicious: slip now and you get warned at once.'
         : `${name} is calming down.`
+  // An allowed app whose window misses its title filter is off task too, but for a different
+  // reason than an app that isn't listed at all.
+  const why = session.keywordMiss
+    ? `This ${app} window doesn't match your keywords.`
+    : `${app} isn't on your list.`
   const detail: Record<Status, string> = {
     starting: `Checking which app is in front. ${name} is on watch.`,
     on: lingering ? lingerLine : (session.currentApp ?? ''),
-    neutral: 'Nuggetmon itself, or you are away. Time here neither earns nor hurts.',
-    off: `${app} isn't on your list. ${name} noticed…`,
-    warning: `${app} isn't on your list. Get back to work before ${name} gets hurt.`,
-    hurting: `${app} is costing ${name} HP. Hurry back!`
+    neutral:
+      "You're in Nuggetmon, on the taskbar or away. This time doesn't earn nuggets, and it doesn't hurt.",
+    off: `${why} ${name} noticed…`,
+    warning: `${why} Get back before it hurts.`,
+    hurting: `${app} is costing HP. Hurry back!`
   }
 
   // Time left before things change, shown as a draining bar: the next HP loss while off
@@ -501,7 +568,6 @@ function RunningSession({
         }
       : null
 
-  const suspicionOver = Math.ceil(session.suspicion - BALANCE.suspicionHurtAt)
   const suspicionLevel =
     session.suspicion <= 0
       ? 'Calm'
@@ -510,17 +576,39 @@ function RunningSession({
         : session.suspicion >= BALANCE.suspicionWarnAt
           ? 'Watching'
           : 'Uneasy'
+  // Back at work the level still reads high for a while; say it's on its way down, so it
+  // doesn't feel like being told off for coming back.
+  const suspicionTrend = lingering ? ' · calming' : ''
+  // Only for screen readers: on screen the status box already shows the one countdown.
   const calmNote = lingering ? ` · calm in ${formatClock(toCalm)}` : ''
   // Never the ticking clock: only the status, and what a slip would cost right now.
   const announcement = lingering ? `${headline.on}. ${lingerLine}` : headline[status]
 
-  const giveUp = (): void => {
+  /**
+   * `onlyIfFree` is the Cancel button's request: if the free window closed while the click was
+   * on its way, main sends back `needs-confirm` and the confirm opens instead of HP being lost.
+   */
+  const giveUp = async (onlyIfFree: boolean): Promise<void> => {
     setConfirming(false)
-    void act(window.nuggetmon.giveUp())
+    const result = await act(window.nuggetmon.giveUp(onlyIfFree))
+    if (!result.ok) return
+    if (result.value === 'needs-confirm') setConfirming(true)
+    // A free cancel goes straight back to setup with no result screen, so acknowledge it.
+    else if (result.value === 'cancelled') showToast('Session cancelled. No HP lost.')
   }
+  // The stake keeps growing while the confirm is open, so it's quoted as "so far".
+  const stakeLost =
+    session.stake > 0
+      ? ` The ${plural(session.stake, 'nugget')} at stake so far will be lost too.`
+      : ''
+  const costId = 'give-up-cost'
 
   return (
     <div className={styles.running}>
+      <h2 className="sr-only" tabIndex={-1} ref={headingRef} data-catch-focus>
+        Focus session
+      </h2>
+      {/* The session: how long is left, what it's worth, and the way out with its price. */}
       <section className={cx('card', styles.ringCard)}>
         <CountdownRing progress={progress} color={STATUS_COLOR[status]} size={short ? 200 : 260}>
           <span className={styles.clock} data-testid="session-clock">
@@ -529,6 +617,53 @@ function RunningSession({
           <span className="muted small">of {formatClock(session.plannedSeconds)} focus</span>
         </CountdownRing>
 
+        <div className={styles.stakeRow}>
+          <div className={styles.stake}>
+            <Coins amount={session.stake} size="lg" testId="session-stake" />
+            <span className="muted small">at stake</span>
+          </div>
+          <div className={styles.stakeNotes}>
+            <span className={cx('small', !session.bonusIntact && styles.lost)}>
+              {session.bonusIntact
+                ? `+${Math.round(BALANCE.perfectFocusBonus * 100)}% perfect-focus bonus intact`
+                : 'Perfect-focus bonus lost'}
+            </span>
+            <span className="muted small">
+              Focused {formatClock(session.focusedSeconds)} · paid out only if you finish
+            </span>
+          </div>
+        </div>
+
+        {/* Stays quiet even once it costs HP: the confirm dialog carries the weight. The price
+            sits right under it, so the countdown and what follows it are read together. */}
+        <div className={styles.quit}>
+          <button
+            className={cx('btn btn-quiet', styles.giveUp, !free && styles.giveUpCosts)}
+            onClick={() => (free ? void giveUp(true) : setConfirming(true))}
+            aria-describedby={costId}
+            data-testid="give-up"
+          >
+            {free ? 'Cancel session' : 'Give up…'}
+          </button>
+          <p className={styles.quitCost} id={costId} data-testid="give-up-cost">
+            {free ? (
+              <>
+                Free for <strong>{formatClock(session.freeCancelRemaining)}</strong> · then −
+                {BALANCE.giveUpDamage}
+                {' '}HP
+              </>
+            ) : (
+              <>
+                Costs {BALANCE.giveUpDamage}
+                {' '}HP
+              </>
+            )}
+          </p>
+        </div>
+      </section>
+
+      {/* The partner: how it feels about what you're doing, in its own words, and its health. */}
+      <section className={cx('card', styles.partnerCard)}>
         {/* Announce status changes (never the ticking clock); losing HP interrupts. */}
         <p className="sr-only" role="status">
           {status === 'hurting' ? '' : announcement}
@@ -537,39 +672,42 @@ function RunningSession({
           {status === 'hurting' ? `${headline.hurting} ${detail.hurting}` : ''}
         </p>
 
-        <div className={cx(styles.status, styles[`status_${status}`])} data-testid="session-status">
-          <span className={styles.statusDot} />
-          <div className={styles.statusBody}>
-            <strong>{headline[status]}</strong>
-            {detail[status] && <p className={styles.statusDetail}>{detail[status]}</p>}
-            {countdown && (
-              <div className={styles.countdown} data-testid="danger-countdown">
-                <span>
-                  {countdown.label} <strong>{formatClock(countdown.seconds)}</strong>
-                </span>
-                <div className={styles.countdownTrack} aria-hidden="true">
-                  {/* A block per second, lit to match the clock beside it. */}
-                  <Blocks
-                    count={countdown.blocks}
-                    lit={Math.ceil(countdown.seconds)}
-                    on={styles.countdownOn}
-                  />
+        <div className={styles.watch}>
+          <MonPortrait
+            speciesId={partner?.speciesId ?? 'nugget'}
+            size={short ? 104 : 136}
+            mood={mood}
+          />
+          <div className={styles.watchInfo}>
+            <div
+              className={cx(styles.statusSpeech, styles[`status_${status}`])}
+              data-testid="session-status"
+            >
+              <strong className={styles.statusHead}>{headline[status]}</strong>
+              {detail[status] && <p className={styles.statusDetail}>{detail[status]}</p>}
+              {countdown && (
+                <div className={styles.countdown} data-testid="danger-countdown">
+                  <span>
+                    {countdown.label} <strong>{formatClock(countdown.seconds)}</strong>
+                  </span>
+                  <div className={styles.countdownTrack} aria-hidden="true">
+                    {/* A block per second, lit to match the clock beside it. */}
+                    <Blocks
+                      count={countdown.blocks}
+                      lit={Math.ceil(countdown.seconds)}
+                      on={styles.countdownOn}
+                    />
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
+            <span className={styles.bigNameRow}>
+              <h2 className={styles.bigName}>{name}</h2>
+              {partner && <LevelBadge level={partner.level} />}
+            </span>
           </div>
         </div>
 
-        <RulesLine />
-      </section>
-
-      <section className={cx('card', styles.partnerCard)}>
-        <MonPortrait
-          speciesId={partner?.speciesId ?? 'nugget'}
-          size={short ? 128 : 180}
-          mood={mood}
-        />
-        <h2 className={styles.bigName}>{name}</h2>
         <div className={styles.meters}>
           <HpBar
             name={name}
@@ -581,12 +719,8 @@ function RunningSession({
             <div className={styles.meterLabel}>
               <span data-testid="suspicion-label">
                 Suspicion: <strong>{suspicionLevel}</strong>
-                {calmNote}
+                {suspicionTrend}
               </span>
-              {suspicionOver > 0 && (
-                // Past the HP-loss line the bar is full; this is how far past it is.
-                <span className={styles.suspicionOver}>+{suspicionOver}&nbsp;s</span>
-              )}
             </div>
             <div
               className={styles.suspicionTrack}
@@ -611,31 +745,6 @@ function RunningSession({
             </div>
           </div>
         </div>
-
-        <div className={styles.stakeRow}>
-          <div className={styles.stake}>
-            <Coins amount={session.stake} size="lg" testId="session-stake" />
-            <span className="muted small">at stake</span>
-          </div>
-          <div className={styles.stakeNotes}>
-            <span className={cx('small', !session.bonusIntact && styles.lost)}>
-              {session.bonusIntact
-                ? `+${Math.round(BALANCE.perfectFocusBonus * 100)}% perfect-focus bonus intact`
-                : 'Perfect-focus bonus lost'}
-            </span>
-            <span className="muted small">
-              Focused {formatClock(session.focusedSeconds)} · paid out only if you finish
-            </span>
-          </div>
-        </div>
-
-        <button
-          className={cx('btn', free ? 'btn-quiet' : 'btn-danger')}
-          onClick={() => (free ? giveUp() : setConfirming(true))}
-          data-testid="give-up"
-        >
-          {free ? `Cancel (free for ${formatClock(session.freeCancelRemaining)})` : 'Give up…'}
-        </button>
       </section>
 
       {confirming && (
@@ -657,20 +766,21 @@ function RunningSession({
               <strong className={styles.fatalLine}>
                 {name} will be gone for good and rest in the Memorial.
               </strong>{' '}
-              The {session.stake} nuggets at stake are lost too.
+              {stakeLost}
             </p>
           ) : (
             <p className="muted">
-              {name} will lose {BALANCE.giveUpDamage} HP ({hpNow} → {hpNow - BALANCE.giveUpDamage})
-              and the {session.stake} nuggets at stake will be lost.
+              {name} will lose {BALANCE.giveUpDamage} HP ({hpNow} →{' '}
+              {Math.max(0, hpNow - BALANCE.giveUpDamage)}).{stakeLost}
             </p>
           )}
           <div className={styles.modalActions}>
             <button className="btn btn-primary" onClick={() => setConfirming(false)} autoFocus>
               Keep going
             </button>
-            <button className="btn btn-danger" onClick={giveUp}>
-              {fatal ? `Give up and lose ${name}` : 'Give up'}
+            {/* The title already names who is lost; a name here could be too long to fit. */}
+            <button className="btn btn-danger" onClick={() => void giveUp(false)}>
+              {fatal ? 'Give up anyway' : 'Give up'}
             </button>
           </div>
         </Modal>
@@ -684,12 +794,18 @@ function RunningSession({
 // ---------------------------------------------------------------------------------------
 
 function RunningBreak({ view, brk }: { view: GameView; brk: LiveBreak }): React.JSX.Element {
+  const headingRef = useCatchFocus()
   const short = useShortWindow()
   const partner = partnerOf(view)
+  const focusMinutes = view.settings.focusMinutes
+  // The way forward from a break is the next focus session, so offer it right here.
+  const canFocus = !!partner && view.allowlist.length > 0
   return (
     <div className={styles.breakWrap}>
       <section className={cx('card', styles.breakCard)}>
-        <h2>{brk.kind === 'long' ? 'Long break' : 'Short break'}</h2>
+        <h2 tabIndex={-1} ref={headingRef} data-catch-focus>
+          {brk.kind === 'long' ? 'Long break' : 'Short break'}
+        </h2>
         <CountdownRing
           progress={brk.elapsedSeconds / brk.plannedSeconds}
           color="var(--break)"
@@ -705,9 +821,23 @@ function RunningBreak({ view, brk }: { view: GameView; brk: LiveBreak }): React.
             Stand up, stretch and look at something far away.
           </p>
         </div>
-        <button className="btn" onClick={() => void act(window.nuggetmon.skipBreak())}>
-          Skip break
-        </button>
+        <div className={styles.breakActions}>
+          {canFocus && (
+            <button
+              className="btn btn-primary"
+              onClick={() => void act(window.nuggetmon.startSession(focusMinutes))}
+              data-testid="break-start-focus"
+            >
+              Start {focusMinutes} min focus <span aria-hidden="true">→</span>
+            </button>
+          )}
+          <button
+            className={cx('btn', canFocus && 'btn-quiet')}
+            onClick={() => void act(window.nuggetmon.skipBreak())}
+          >
+            {canFocus ? 'End break' : 'Back to focus'}
+          </button>
+        </div>
       </section>
     </div>
   )

@@ -1,0 +1,27 @@
+.ink {
+  fill: currentColor;
+}
+
+.heartFill {
+  fill: var(--loss);
+}
+
+.glint {
+  fill: var(--white);
+}
+
+/* 9×8 at 2×. */
+.heart {
+  display: block;
+  flex-shrink: 0;
+  width: 18px;
+  height: 16px;
+}
+
+/* 7×7 at 2×. */
+.small {
+  display: block;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}

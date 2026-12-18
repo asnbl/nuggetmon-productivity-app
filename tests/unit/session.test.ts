@@ -91,6 +91,18 @@ describe('session reducer', () => {
     expect(r.state.focusedSeconds).toBe(0)
   })
 
+  it('pauses the hurt zone while neutral instead of re-entering it with a fresh hit', () => {
+    const hurting = run(start(), 'off', BALANCE.suspicionHurtAt + 2).state
+    expect(hurting.alert).toBe('hurting')
+    const paused = run(hurting, 'neutral', 1)
+    expect(paused.state.alert).toBe('hurting')
+    expect(paused.events).toEqual([])
+    expect(paused.state.hurtSeconds).toBe(hurting.hurtSeconds)
+    const resumed = run(paused.state, 'off', 1)
+    expect(resumed.events.filter((e) => e.type === 'alert')).toEqual([])
+    expect(damage(resumed.events)).toBe(0)
+  })
+
   it('kills the partner when HP runs out, and does not also complete', () => {
     const r = run(start(10_000, 12), 'off', 200)
     expect(r.state.partnerHp).toBe(0)

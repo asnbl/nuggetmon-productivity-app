@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { BALANCE, DEFAULT_SETTINGS } from '@shared/balance'
+import { xpForNextLevel, xpForSession } from '@shared/mons'
 import { getSpecies } from '@shared/roster'
 import type {
   Activity,
@@ -16,7 +17,14 @@ import type {
   Stats
 } from '@shared/types'
 import { MAX_KEYWORDS, MAX_KEYWORD_LENGTH, MAX_NICKNAME_LENGTH, clamp } from '@shared/util'
-import { createInitialSave, emptyStats, ensurePartner, type UidFactory } from '../game/rules'
+import { normalizeAppKey } from '../game/classify'
+import {
+  applyXp,
+  createInitialSave,
+  emptyStats,
+  ensurePartner,
+  type UidFactory
+} from '../game/rules'
 
 export type LoadOutcome = 'fresh' | 'loaded' | 'recovered-corrupt'
 
@@ -165,9 +173,18 @@ export function normalizeSave(raw: unknown, now: number, makeUid: UidFactory): S
     throw new Error(`Unsupported save version ${String(raw.version)}`)
   }
 
+  const history = (Array.isArray(raw.history) ? raw.history : [])
+    .map(normalizeRecord)
+    .filter((r): r is SessionRecord => r !== null)
+    .slice(0, BALANCE.historyLimit)
+
+  // Uids must be unique: release and partner lookups act on the first match.
+  const seenUids = new Set<string>()
   const mons = (Array.isArray(raw.mons) ? raw.mons : [])
     .map((m) => normalizeMon(m, now))
-    .filter((m): m is OwnedMon => m !== null)
+    .filter((m): m is OwnedMon => m !== null && !seenUids.has(m.uid) && !!seenUids.add(m.uid))
+  // `caught` arrived together with levels, so a save without it has never been given its XP.
+  if (raw.caught === undefined) backfillBonds(mons, history)
 
   const discovered = new Set(
     (Array.isArray(raw.discovered) ? raw.discovered : []).filter(
@@ -175,6 +192,8 @@ export function normalizeSave(raw: unknown, now: number, makeUid: UidFactory): S
     )
   )
   for (const mon of mons) discovered.add(mon.speciesId)
+  const caught = normalizeCaught(raw.caught, mons, discovered)
+  for (const id of Object.keys(caught)) discovered.add(id)
 
   const save: SaveData = {
     version: 1,
@@ -183,15 +202,14 @@ export function normalizeSave(raw: unknown, now: number, makeUid: UidFactory): S
     mons,
     partnerUid: str(raw.partnerUid),
     discovered: [...discovered],
+    caught,
+    discoveredAt: normalizeDiscoveredAt(raw.discoveredAt, raw.mons, discovered),
     allowlist: (Array.isArray(raw.allowlist) ? raw.allowlist : [])
       .map(normalizeAllowedApp)
       .filter((a): a is AllowedApp => a !== null),
     settings: normalizeSettings(raw.settings),
     stats: normalizeStats(raw.stats),
-    history: (Array.isArray(raw.history) ? raw.history : [])
-      .map(normalizeRecord)
-      .filter((r): r is SessionRecord => r !== null)
-      .slice(0, BALANCE.historyLimit),
+    history,
     activeSession: normalizeSession(raw.activeSession)
   }
 
@@ -204,7 +222,10 @@ function normalizeMon(raw: unknown, now: number): OwnedMon | null {
   const uid = str(raw.uid)
   const speciesId = str(raw.speciesId)
   if (!uid || !speciesId || !getSpecies(speciesId)) return null
-  const maxHp = int(raw.maxHp, BALANCE.maxHp, 1)
+  const level = int(raw.level, 1, 1, BALANCE.maxLevel)
+  // XP is progress into the current level, so it can't reach the next one (and is 0 at the cap).
+  const xp = level >= BALANCE.maxLevel ? 0 : int(raw.xp, 0, 0, xpForNextLevel(level) - 1)
+  const maxHp = int(raw.maxHp, BALANCE.maxHp + BALANCE.hpPerLevel * (level - 1), 1)
   const hp = int(raw.hp, maxHp, 0, maxHp)
   let diedAt = raw.diedAt === null || raw.diedAt === undefined ? null : num(raw.diedAt, now)
   if (hp <= 0 && diedAt === null) diedAt = now
@@ -217,9 +238,87 @@ function normalizeMon(raw: unknown, now: number): OwnedMon | null {
     maxHp,
     obtainedAt: num(raw.obtainedAt, now),
     sessionsCompleted: int(raw.sessionsCompleted, 0),
+    level,
+    xp,
+    focusSeconds: Math.max(0, num(raw.focusSeconds, 0)),
+    favorite: raw.favorite === true,
     diedAt,
     fate: diedAt === null ? null : normalizeFate(raw.fate)
   }
+}
+
+/**
+ * Gives a save from before levels existed the XP and time together its history earned, as if
+ * levels had always been there. Max HP grows with the levels, but nobody is healed and HP stays
+ * put: this is bookkeeping, not a reward. History is capped, so the oldest sessions may be missing.
+ */
+function backfillBonds(mons: OwnedMon[], history: readonly SessionRecord[]): void {
+  const byUid = new Map(mons.map((m) => [m.uid, m]))
+  const earned = new Map<OwnedMon, number>()
+  for (const record of history) {
+    const mon = byUid.get(record.partnerUid)
+    if (!mon || record.outcome === 'cancelled') continue
+    const focused = Math.max(0, record.focusedSeconds)
+    mon.focusSeconds += focused
+    if (record.outcome === 'completed') {
+      earned.set(mon, (earned.get(mon) ?? 0) + xpForSession(focused))
+    }
+  }
+  for (const [mon, xp] of earned) applyXp(mon, xp, false)
+}
+
+/**
+ * Times each species was caught: never fewer than the copies still owned, and at least once for
+ * anything in the Nuggetdex. Before releasing existed nothing ever left the collection, so for an
+ * older save counting what it owns gives the exact numbers.
+ */
+function normalizeCaught(
+  raw: unknown,
+  mons: readonly OwnedMon[],
+  discovered: ReadonlySet<string>
+): Record<string, number> {
+  const caught: Record<string, number> = {}
+  if (isObj(raw)) {
+    for (const [id, count] of Object.entries(raw)) {
+      const n = int(count, 0)
+      if (n > 0 && getSpecies(id)) caught[id] = n
+    }
+  }
+  const owned = new Map<string, number>()
+  for (const mon of mons) owned.set(mon.speciesId, (owned.get(mon.speciesId) ?? 0) + 1)
+  for (const [id, n] of owned) caught[id] = Math.max(caught[id] ?? 0, n)
+  for (const id of discovered) caught[id] = Math.max(caught[id] ?? 0, 1)
+  return caught
+}
+
+/**
+ * When each Nuggetdex species was first found. A save from before dates were kept gets, once, the
+ * oldest `obtainedAt` among the copies still on hand (fallen ones included). A species with none
+ * left stays undated rather than being stamped with today, which would be wrong. The backfill only
+ * runs while `discoveredAt` is missing, so a copy whose date was filled in on load never counts.
+ */
+function normalizeDiscoveredAt(
+  raw: unknown,
+  rawMons: unknown,
+  discovered: ReadonlySet<string>
+): Record<string, number> {
+  const dates: Record<string, number> = {}
+  if (raw !== undefined) {
+    for (const [id, at] of Object.entries(isObj(raw) ? raw : {})) {
+      const t = num(at, 0)
+      if (t > 0 && discovered.has(id)) dates[id] = t
+    }
+    return dates
+  }
+  // Read from the stored mons: `normalizeMon` stamps a missing `obtainedAt` with today.
+  for (const mon of Array.isArray(rawMons) ? rawMons : []) {
+    if (!isObj(mon)) continue
+    const id = str(mon.speciesId)
+    const at = num(mon.obtainedAt, 0)
+    if (!id || !discovered.has(id) || at <= 0) continue
+    dates[id] = Math.min(dates[id] ?? Infinity, at)
+  }
+  return dates
 }
 
 function normalizeFate(raw: unknown): MonFate | null {
@@ -230,15 +329,30 @@ function normalizeFate(raw: unknown): MonFate | null {
   return { outcome, app }
 }
 
-function normalizeAllowedApp(raw: unknown): AllowedApp | null {
-  if (!isObj(raw)) return null
-  const key = str(raw.key)
-  if (!key) return null
-  const keywords = (Array.isArray(raw.keywords) ? raw.keywords : [])
-    .filter((k): k is string => typeof k === 'string')
-    .map((k) => k.trim().toLowerCase().slice(0, MAX_KEYWORD_LENGTH))
-    .filter(Boolean)
-    .slice(0, MAX_KEYWORDS)
+/**
+ * Keys from older saves still carry version folders, so they are migrated with
+ * `normalizeAppKey`. Two versions of one app then share a key; this runs from `Array.map`
+ * and sees the whole list, so the first of them takes the others' keywords too. Before, any
+ * one entry matching was enough, so an entry without keywords still allows every window.
+ */
+function normalizeAllowedApp(raw: unknown, index: number, list: unknown[]): AllowedApp | null {
+  const keyOf = (entry: unknown): string =>
+    isObj(entry) ? normalizeAppKey(str(entry.key) ?? '') : ''
+  const key = keyOf(raw)
+  if (!isObj(raw) || !key) return null
+  if (list.slice(0, index).some((earlier) => keyOf(earlier) === key)) return null
+  const keywordsOf = (entry: Record<string, unknown>): string[] =>
+    (Array.isArray(entry.keywords) ? entry.keywords : [])
+      .filter((k): k is string => typeof k === 'string')
+      .map((k) => k.trim().toLowerCase().slice(0, MAX_KEYWORD_LENGTH))
+      .filter(Boolean)
+  const lists = list
+    .filter((entry) => keyOf(entry) === key)
+    .filter(isObj)
+    .map(keywordsOf)
+  const keywords = lists.some((words) => words.length === 0)
+    ? []
+    : [...new Set(lists.flat())].slice(0, MAX_KEYWORDS)
   return { key, name: str(raw.name) || key, path: str(raw.path), keywords }
 }
 
@@ -276,7 +390,8 @@ function normalizeStats(raw: unknown): Stats {
     sessionsAbandoned: int(s.sessionsAbandoned, base.sessionsAbandoned),
     pulls: int(s.pulls, base.pulls),
     nuggetsEarned: int(s.nuggetsEarned, base.nuggetsEarned),
-    completedSinceLongBreak: int(s.completedSinceLongBreak, base.completedSinceLongBreak)
+    completedSinceLongBreak: int(s.completedSinceLongBreak, base.completedSinceLongBreak),
+    released: int(s.released, base.released)
   }
 }
 

@@ -1,3 +1,4 @@
+import { BALANCE } from './balance'
 import { getSpecies } from './roster'
 import type { OwnedMon } from './types'
 
@@ -26,4 +27,57 @@ export function findMon(
 /** Healthiest first, then longest-owned: the order a new partner is picked in. */
 export function healthiestFirst(a: OwnedMon, b: OwnedMon): number {
   return b.hp - a.hp || a.obtainedAt - b.obtainedAt
+}
+
+/** XP needed to go from `level` to the next one. Grows with each level so later ones mean more. */
+export function xpForNextLevel(level: number): number {
+  return BALANCE.xpPerLevel * level
+}
+
+/**
+ * XP a completed session earns: one per whole focused minute plus a flat bonus for finishing.
+ * Sessions that end any other way earn none, and so does a session finished without a single
+ * focused minute (sat out on the desktop or in Nuggetmon itself), so idling never levels up.
+ */
+export function xpForSession(focusedSeconds: number): number {
+  const minutes = Math.floor(Math.max(0, focusedSeconds) / 60)
+  return minutes > 0 ? minutes + BALANCE.xpCompletionBonus : 0
+}
+
+export function isMaxLevel(mon: Pick<OwnedMon, 'level'>): boolean {
+  return mon.level >= BALANCE.maxLevel
+}
+
+/**
+ * Where a Nuggetmon is within its current level, for an XP bar. At the cap there is no next
+ * level, so the bar reads full.
+ */
+export function levelProgress(mon: Pick<OwnedMon, 'level' | 'xp'>): {
+  xp: number
+  needed: number
+  ratio: number
+  maxed: boolean
+} {
+  if (isMaxLevel(mon)) return { xp: 0, needed: 0, ratio: 1, maxed: true }
+  const needed = xpForNextLevel(mon.level)
+  return { xp: mon.xp, needed, ratio: Math.min(1, mon.xp / needed), maxed: false }
+}
+
+/** Nuggets you get back for releasing one of this species. */
+export function releaseValue(speciesId: string): number {
+  return BALANCE.releaseNuggets[getSpecies(speciesId)?.rarity ?? 'common']
+}
+
+/** Why this Nuggetmon can't be released right now, or null if it can. Same wording as the game. */
+export function releaseBlocker(
+  owner: { readonly partnerUid: string | null },
+  mon: OwnedMon
+): string | null {
+  const name = monName(mon)
+  if (!isAlive(mon)) return `${name} has passed on and rests in the Memorial.`
+  if (mon.uid === owner.partnerUid) {
+    return `${name} is your partner. Pick a different partner before releasing them.`
+  }
+  if (mon.favorite) return `${name} is a favourite. Unfavourite them first to release them.`
+  return null
 }

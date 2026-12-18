@@ -23,6 +23,28 @@ export const BALANCE = {
   healOnComplete: 20,
 
   /**
+   * XP for finishing a session, on top of one XP per focused minute. Only completed sessions
+   * earn XP, so a 25-minute session is worth 35 and slacking off never pays.
+   */
+  xpCompletionBonus: 10,
+  /** XP needed to go from level L to L+1 is `xpPerLevel × L` (30, 60, 90…). */
+  xpPerLevel: 30,
+  /** Max HP gained on every level up. */
+  hpPerLevel: 10,
+  /** Each level gained heals this share of the new max HP. */
+  levelUpHealShare: 0.25,
+  /** Highest level a Nuggetmon can reach. Reaching it takes about 370 25-minute sessions. */
+  maxLevel: 30,
+
+  /** Nuggets refunded for releasing a Nuggetmon, by rarity. A fraction of a pull, on purpose. */
+  releaseNuggets: {
+    common: 10,
+    rare: 25,
+    epic: 50,
+    legendary: 100
+  } satisfies Record<Rarity, number>,
+
+  /**
    * Suspicion rises 1/s while off-task, falls 1/s while on-task and is frozen while
    * neutral. Crossing these thresholds escalates the partner's reaction.
    */

@@ -14,9 +14,14 @@
   width: 100%;
   max-height: min(420px, 60vh);
   margin: 12px 0 0;
-  /* Room inside the scroll box for each option's frame. */
-  padding: 6px;
+  /* Room inside the scroll box for each option's frame and its focus ring, which sits
+     frame + gap + ring (9px) outside the box; any less and the scroller clips it. */
+  padding: 10px;
   list-style: none;
+  /* Holds the hidden screen-reader text (level, favourite); without this it escapes to the
+     dialog, makes it scroll too, and scrolling past the list slides the whole dialog away. */
+  position: relative;
+  overscroll-behavior: contain;
 }
 
 .option {
@@ -55,16 +60,23 @@
   min-width: 0;
 }
 
-.info strong {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 16px;
-}
-
 .nameRow {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* Scoped to the name: the HP bar below has its own <strong>, sized by HpBar. */
+.nameRow strong {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.favorite {
+  color: var(--ink);
 }
 
 /* Giving up would kill this one: worth knowing before you pick it. */

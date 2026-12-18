@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Header, type Page } from './components/Header'
 import { ResultModal, type ResultDestination } from './components/ResultModal'
 import { Toasts } from './components/Toasts'
@@ -13,8 +13,17 @@ export default function App(): React.JSX.Element {
   const view = useGameState()
   const [page, setPage] = useState<Page>('focus')
   const [collectionTab, setCollectionTab] = useState<CollectionTab>('team')
+  // While a capsule comes out, the player watches (or skips) before going anywhere else.
+  const [pulling, setPulling] = useState(false)
 
   useEffect(startMusic, [])
+
+  /** Every page shares one scroller, so each page (and collection tab) starts back at the top
+      rather than wherever the last one was left. Before paint, so the old offset never flashes. */
+  const mainRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0
+  }, [page, collectionTab])
 
   const openFromResult = (destination: ResultDestination): void => {
     if (destination === 'memorial') {
@@ -31,10 +40,10 @@ export default function App(): React.JSX.Element {
 
   return (
     <div className={styles.app}>
-      <Header page={page} onNavigate={setPage} view={view} />
-      <main className={`${styles.main} scroll`}>
+      <Header page={page} onNavigate={setPage} view={view} locked={pulling} />
+      <main ref={mainRef} className={`${styles.main} scroll`}>
         {page === 'focus' && <FocusPage view={view} />}
-        {page === 'gacha' && <GachaPage view={view} />}
+        {page === 'gacha' && <GachaPage view={view} onCutscene={setPulling} />}
         {page === 'collection' && (
           <CollectionPage view={view} tab={collectionTab} onTab={setCollectionTab} />
         )}

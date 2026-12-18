@@ -27,8 +27,12 @@ test('sound settings: volume, mute, Ctrl+M, and they stick', async () => {
     await expect(volume).toHaveValue('59')
     await expect(panel).toContainText('59%')
 
+    // Mute sits on the same row as the slider, as a speaker that says what it does.
+    await expect(mute).toHaveAccessibleName('Mute')
+    await expect(mute).toHaveAttribute('aria-keyshortcuts', 'Control+M')
+    await expect(volume).toHaveAccessibleName('Volume')
     await mute.click()
-    await expect(mute).toHaveText('Unmute')
+    await expect(mute).toHaveAccessibleName('Unmute')
     await expect(button).toHaveAccessibleName('Sound (off)')
 
     // Escape closes the panel; Ctrl+M unmutes from the page.
@@ -40,8 +44,8 @@ test('sound settings: volume, mute, Ctrl+M, and they stick', async () => {
     // A plain "m" in a text box is just typing; Ctrl+M still mutes from there.
     await allowFakeFocusApp(win)
     await expect(win.getByTestId('start-button')).toBeEnabled() // the tick has been saved
+    await win.getByRole('button', { name: 'Title filter for Fake Focus App' }).click()
     const keywords = win.getByRole('textbox', { name: 'Title keywords for Fake Focus App' })
-    await keywords.click()
     await keywords.pressSequentially('team')
     await expect(keywords).toHaveValue('team')
     await expect(button).toHaveAccessibleName('Sound')
@@ -55,7 +59,7 @@ test('sound settings: volume, mute, Ctrl+M, and they stick', async () => {
     await volume.focus()
     await win.keyboard.press('ArrowRight')
     await expect(volume).toHaveValue('60')
-    await expect(mute).toHaveText('Mute')
+    await expect(mute).toHaveAccessibleName('Mute')
 
     // Muted at 60% survives a reload.
     await mute.click()
@@ -63,7 +67,7 @@ test('sound settings: volume, mute, Ctrl+M, and they stick', async () => {
     await expect(win.getByTestId('sound-button')).toHaveAccessibleName('Sound (off)')
     await win.getByTestId('sound-button').click()
     await expect(win.getByTestId('volume')).toHaveValue('60')
-    await expect(win.getByTestId('mute')).toHaveText('Unmute')
+    await expect(win.getByTestId('mute')).toHaveAccessibleName('Unmute')
   } finally {
     await run.close()
   }

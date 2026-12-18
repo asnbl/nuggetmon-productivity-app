@@ -36,7 +36,8 @@
   --rarity-epic: #9a4fd1;
   --rarity-legendary: #f0a316;
 
-  --break: #3a7fb8;
+  /* The machine art's periwinkle for the break ring; the stronger blue carries white text. */
+  --break: #9d9dc8;
   --break-strong: #2f6a9c;
 
   /* The hard shadow under panels: the page's lilac, a few shades down. */
@@ -88,8 +89,10 @@ h4 {
   line-height: 1.15;
 }
 
+/* Headings wrap into even lines rather than leaving one word alone on the last. */
 h2 {
   font-size: 22px;
+  text-wrap: balance;
 }
 
 h3 {
@@ -267,17 +270,20 @@ input {
   white-space: nowrap;
 }
 
-.btn:hover:not(:disabled) {
+.btn:hover:not(:disabled, [aria-disabled='true']) {
   --px-dy: 4px;
   transform: translateY(-1px);
 }
 
-.btn:active:not(:disabled) {
+.btn:active:not(:disabled, [aria-disabled='true']) {
   --px-dy: 1px;
   transform: translateY(2px);
 }
 
-.btn:disabled {
+/* aria-disabled looks the same but stays focusable, so keyboard and screen-reader users can
+   still reach the button and hear why it won't work yet (via aria-describedby). */
+.btn:disabled,
+.btn[aria-disabled='true'] {
   cursor: not-allowed;
   opacity: 0.45;
 }
@@ -286,7 +292,7 @@ input {
   --px-fill: var(--coin);
 }
 
-.btn-primary:hover:not(:disabled) {
+.btn-primary:hover:not(:disabled, [aria-disabled='true']) {
   --px-fill: #f8cf5f;
 }
 
@@ -302,7 +308,7 @@ input {
   color: var(--ink-soft);
 }
 
-.btn-quiet:hover:not(:disabled) {
+.btn-quiet:hover:not(:disabled, [aria-disabled='true']) {
   --px-fill: color-mix(in srgb, var(--ink) 6%, transparent);
   --px-edge: color-mix(in srgb, var(--ink) 6%, transparent);
   transform: none;
@@ -349,12 +355,24 @@ input {
   --rarity-on: var(--ink);
 }
 
+/* The one rarity tag, wherever rarity is named: the rarity's colour mixed toward white so it
+   sits with the pastel art, framed a little stronger, always ink text. Pair it with .chip and
+   a .rarity-* class. */
+.chip-rarity {
+  --px-fill: color-mix(in srgb, var(--rarity) 26%, var(--white));
+  --px-edge: color-mix(in srgb, var(--rarity) 55%, var(--white));
+  --px-corner: transparent;
+  color: var(--ink);
+}
+
 kbd {
   --px-u: 2px;
   --px-edge: var(--card-line);
   --px-fill: var(--white);
   --px-drop: var(--card-line);
   --px-dy: 2px;
+  /* The pixel frame is drawn outside the box and would swallow the spaces either side. */
+  margin: 0 6px;
   padding: 0 6px;
   font-family: inherit;
   font-size: 12px;
@@ -433,6 +451,11 @@ input[type='checkbox']:checked {
 
 ::-webkit-scrollbar-thumb:hover {
   background-color: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+
+/* Headings that catch focus when the screen changes are landmarks, not controls. */
+h2[tabindex='-1']:focus {
+  outline: none;
 }
 
 .sr-only {
