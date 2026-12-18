@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import type { AllowedApp, AppCandidate } from '@shared/types'
-import { parseKeywords } from '@shared/util'
+import { parseKeywords, plural } from '@shared/util'
 import { artPastel, cx } from '../lib/game'
-import { act } from '../lib/toast'
+import { act, showToast } from '../lib/toast'
 import { PixelSprite } from './PixelSprite'
 import styles from './AppPicker.module.css'
 
@@ -31,30 +31,47 @@ export function AppPicker({ allowlist: saved }: { allowlist: AllowedApp[] }): Re
   const [candidates, setCandidates] = useState<AppCandidate[] | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const loading = refreshing || candidates === null
+  /** Which row's title filter is open for editing. */
+  const [editing, setEditing] = useState<string | null>(null)
+  const rowId = useId()
 
   // Optimistic edits: show the change immediately, until the main process confirms it.
   const [pending, setPending] = useState<AllowedApp[] | null>(null)
   const allowlist = pending && fingerprint(pending) !== fingerprint(saved) ? pending : saved
 
+  // Ticked apps lead the list, but only as of the last scan: re-sorting on every tick would
+  // move rows out from under the cursor.
+  const [pinned, setPinned] = useState<ReadonlySet<string>>(() => new Set(saved.map((a) => a.key)))
+  const latest = useRef(allowlist)
+  useEffect(() => {
+    latest.current = allowlist
+  })
+  const load = useCallback((list: AppCandidate[]) => {
+    setPinned(new Set(latest.current.map((a) => a.key)))
+    setCandidates(list)
+  }, [])
+
   // Scan open windows once when the picker appears.
   useEffect(() => {
     let cancelled = false
     void window.nuggetmon.listApps().then((list) => {
-      if (!cancelled) setCandidates(list)
+      if (!cancelled) load(list)
     })
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [load])
 
   const refresh = useCallback(async () => {
     setRefreshing(true)
     try {
-      setCandidates(await window.nuggetmon.listApps())
+      const list = await window.nuggetmon.listApps()
+      load(list)
+      showToast(`Found ${plural(list.filter((a) => a.running).length, 'open app')}`)
     } finally {
       setRefreshing(false)
     }
-  }, [])
+  }, [load])
 
   const selected = new Map(allowlist.map((a) => [a.key, a]))
 
@@ -77,7 +94,7 @@ export function AppPicker({ allowlist: saved }: { allowlist: AllowedApp[] }): Re
   }
 
   // Show remembered apps immediately, even before the first window scan finishes.
-  const rows: AppCandidate[] =
+  const scanned: AppCandidate[] =
     candidates ??
     allowlist.map((a) => ({
       key: a.key,
@@ -87,14 +104,14 @@ export function AppPicker({ allowlist: saved }: { allowlist: AllowedApp[] }): Re
       icon: null,
       running: false
     }))
+  // A stable sort keeps the scan's own order (running first, then A–Z) within each group.
+  const rows = [...scanned].sort((a, b) => Number(pinned.has(b.key)) - Number(pinned.has(a.key)))
 
   return (
     <div className={styles.picker}>
       <div className={styles.toolbar}>
         <span className="muted small">
-          {selected.size === 0
-            ? 'Tick the apps you will work in.'
-            : `${selected.size} productive app${selected.size === 1 ? '' : 's'}`}
+          {selected.size === 0 ? 'None ticked yet' : `${selected.size} ticked`}
         </span>
         <button
           className="btn btn-small"
@@ -113,30 +130,68 @@ export function AppPicker({ allowlist: saved }: { allowlist: AllowedApp[] }): Re
       </div>
 
       <ul className={cx(styles.list, 'scroll')}>
-        {rows.length === 0 && !loading && (
+        {rows.length === 0 && (
           <li className={styles.empty}>
-            No open apps found. Open the app you want to work in, then hit Refresh.
+            {loading
+              ? 'Looking for open apps…'
+              : 'No open apps. Open the one you work in, then Refresh.'}
           </li>
         )}
-        {rows.map((app) => {
+        {rows.map((app, i) => {
           const allowed = selected.get(app.key)
+          const open = allowed && editing === app.key
+          const subId = `${rowId}-${i}`
           return (
             <li key={app.key} className={cx(styles.row, allowed && styles.selected)}>
-              <label className={styles.main} data-testid="app-option">
-                <input type="checkbox" checked={!!allowed} onChange={() => toggle(app)} />
-                <AppIcon app={app} />
-                <span className={styles.text}>
-                  <span className={styles.name}>{app.name}</span>
-                  <span className={styles.sub}>
-                    {app.running ? (app.titles[0] ?? '') : 'Not running right now'}
+              <div className={styles.line}>
+                <label className={styles.main} data-testid="app-option">
+                  {/* Named by the app alone; its window title is the description, so the
+                      list reads "Chrome" rather than "C, Chrome, Inbox (3) – Gmail". */}
+                  <input
+                    type="checkbox"
+                    checked={!!allowed}
+                    onChange={() => toggle(app)}
+                    aria-describedby={subId}
+                  />
+                  <AppIcon app={app} />
+                  <span className={styles.text}>
+                    <span className={styles.name}>{app.name}</span>
+                    <span className={styles.sub} id={subId} aria-hidden="true">
+                      {app.running ? (app.titles[0] ?? '') : 'Not running'}
+                    </span>
                   </span>
-                </span>
-              </label>
-              {allowed && (
+                </label>
+                {/* The title filter only matters for a few apps (browsers, mostly), so it
+                    stays a small link until it's wanted. */}
+                {allowed && !open && (
+                  <button
+                    className={cx('btn btn-quiet btn-small', styles.filterLink)}
+                    onClick={() => setEditing(app.key)}
+                    title={
+                      allowed.keywords.length > 0
+                        ? `Only counts when the title contains: ${allowed.keywords.join(', ')}`
+                        : undefined
+                    }
+                  >
+                    {allowed.keywords.length > 0 ? (
+                      <span className={styles.filterSummary}>
+                        Only: {allowed.keywords.join(', ')}
+                      </span>
+                    ) : (
+                      <>
+                        <span aria-hidden="true">+</span> Title filter
+                      </>
+                    )}
+                    <span className="sr-only"> for {app.name}</span>
+                  </button>
+                )}
+              </div>
+              {open && (
                 <KeywordField
                   appName={app.name}
                   value={allowed.keywords}
                   onCommit={(words) => setKeywords(app.key, words)}
+                  onDone={() => setEditing(null)}
                 />
               )}
             </li>
@@ -154,6 +209,7 @@ function AppIcon({ app }: { app: AppCandidate }): React.JSX.Element {
     <span
       className={styles.iconFallback}
       style={{ '--px-fill': artPastel(app.key) } as CSSProperties}
+      aria-hidden="true"
     >
       {app.name.slice(0, 1).toUpperCase()}
     </span>
@@ -164,11 +220,13 @@ function AppIcon({ app }: { app: AppCandidate }): React.JSX.Element {
 function KeywordField({
   appName,
   value,
-  onCommit
+  onCommit,
+  onDone
 }: {
   appName: string
   value: string[]
   onCommit: (keywords: string[]) => void
+  onDone: () => void
 }): React.JSX.Element {
   const joined = value.join(', ')
   const [text, setText] = useState(joined)
@@ -183,19 +241,21 @@ function KeywordField({
     const words = parseKeywords(text)
     if (words.join(', ') !== joined) onCommit(words)
     else setText(joined)
+    onDone()
   }
 
   return (
     <input
       className={cx('input', styles.keywords)}
-      placeholder="Only when the title contains… (optional, comma-separated)"
+      placeholder="Title contains, e.g. docs, jira"
       aria-label={`Title keywords for ${appName}`}
       value={text}
       onChange={(e) => setText(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur()
+        if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
       }}
+      autoFocus
     />
   )
 }

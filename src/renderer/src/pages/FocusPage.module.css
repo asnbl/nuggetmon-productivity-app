@@ -6,8 +6,9 @@
   grid-template-areas:
     'timer apps'
     'today today';
-  /* Top-aligned, so switching between focus and a break doesn't make the page jump. */
-  align-content: start;
+  /* Centred in the window: the setup card keeps one height across the timer tabs (see
+     `.slot`), so centring doesn't make the page jump. */
+  align-content: center;
   gap: 16px 24px;
   max-width: 1120px;
   min-height: 100%;
@@ -18,7 +19,9 @@
   grid-area: timer;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  /* Roomy by default: the window has height to spare, and the setup reads calmer for it. */
+  gap: 28px;
+  padding-block: 30px;
 }
 
 .appsCard {
@@ -27,6 +30,15 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+  /* The timer card alone sets the row height; the app list stretches to fill it and scrolls
+     inside, instead of a short list in a tall card or a long list scrolling the page. */
+  contain: size;
+}
+
+/* Nothing ticked yet: a coin-gold glow points at the one thing left to do. */
+.appsNeeded {
+  --px-drop: var(--coin);
+  --px-edge: var(--coin-dark);
 }
 
 /* The partner leads the card: whoever keeps watch is what's at stake. */
@@ -40,8 +52,20 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+  /* Anchored to the bottom of a portrait-high box: when the speech bubble changes length it
+     grows upward, and the name, Change and HP stay put. */
+  justify-content: flex-end;
   gap: 8px;
   min-width: 0;
+  min-height: 136px;
+}
+
+/* Room for a two-line bubble whatever is said, bubble sitting on its bottom edge, so ticking
+   an app (or anything else that changes the line) never makes the cards jump. */
+.speechSlot {
+  display: flex;
+  align-items: flex-end;
+  min-height: calc(2 * 1.25 * 15px + 20px);
 }
 
 .heroSpeech {
@@ -55,6 +79,7 @@
   font-weight: 600;
   font-size: 15px;
   line-height: 1.25;
+  text-wrap: pretty;
 }
 
 /* The tail points left, at the partner. */
@@ -81,6 +106,14 @@
   min-width: 0;
   font-size: 26px;
   overflow-wrap: anywhere;
+}
+
+/* The level rides beside the name, like a nameplate in a battle screen. */
+.heroTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
 .modes {
@@ -115,7 +148,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 24px;
 }
 
 .lengths {
@@ -199,6 +232,21 @@
   color: var(--ink-soft);
   font-size: 13px;
   text-align: center;
+  text-wrap: pretty;
+}
+
+/* Focus and break copy stacked in one cell: the cell is as tall as the taller of the two,
+   so switching tabs never resizes the card. */
+.slot {
+  display: grid;
+}
+
+.slot > * {
+  grid-area: 1 / 1;
+}
+
+.hidden {
+  visibility: hidden;
 }
 
 .startRow {
@@ -212,6 +260,9 @@
 .blockers {
   display: flex;
   flex-direction: column;
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .today {
@@ -239,16 +290,36 @@
   margin: 0 auto;
 }
 
+/* Both cards centre their content. Nothing in either changes height with the status (the
+   speech bubble keeps room for its longest state), so the clock never moves at the very moment
+   you glance back at it. */
 .ringCard,
 .partnerCard {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 18px;
 }
 
-.ringCard {
-  justify-content: center;
+/* The way out, with its price directly underneath. */
+.quit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.quitCost {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.quitCost strong {
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .clock {
@@ -259,69 +330,93 @@
   line-height: 1;
 }
 
-.status {
-  composes: px1 px-flat from global;
-  --px-fill: var(--card-2);
+/* The partner beside what it's saying, laid out like the setup card's hero. */
+.watch {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  align-items: center;
+  gap: 18px;
   width: 100%;
-  padding: 14px 16px;
-  transition: --px-fill 0.3s ease;
 }
 
-.status strong {
+.watchInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* The status in the partner's own voice: a white speech bubble whose tail points left at it,
+   like the setup card's. It always keeps room for its tallest state (headline, two lines and
+   a countdown), so the name and meters below it never jump when the status changes. */
+.statusSpeech {
+  composes: px1 from global;
+  --px-fill: var(--white);
+  position: relative;
+  margin-left: 10px;
+  min-height: 122px;
+  padding: 10px 14px 12px;
+}
+
+.statusSpeech::before {
+  content: '';
+  position: absolute;
+  top: calc(50% + 6px);
+  left: -3px;
+  width: 3px;
+  height: 3px;
+  background: var(--white);
+  box-shadow: var(--tail-cells);
+  transform: rotate(-90deg);
+}
+
+.statusHead {
+  display: block;
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 18px;
-}
-
-.statusDetail {
-  font-size: 13px;
-  color: var(--ink-soft);
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
-.statusDot {
-  width: 14px;
-  height: 14px;
-  margin-top: 4px;
-  flex-shrink: 0;
-  background: var(--header);
+/* The headline carries the state's colour (the ring beside it carries it too). Each is a
+   text-safe shade of its state colour. */
+.status_on .statusHead {
+  color: var(--ok-strong);
 }
 
-.status_on {
-  --px-fill: var(--ok-soft);
-}
-.status_on .statusDot {
-  background: var(--ok);
+.status_off .statusHead,
+.status_warning .statusHead {
+  color: color-mix(in srgb, var(--warn) 45%, var(--ink));
 }
 
-.status_starting .statusDot {
-  animation: blink 1.2s ease-in-out infinite;
+.status_hurting .statusHead {
+  color: var(--loss);
 }
 
-.status_off,
-.status_warning {
-  --px-fill: var(--warn-soft);
-}
-.status_off .statusDot,
-.status_warning .statusDot {
-  background: var(--warn);
-  animation: blink 1.2s ease-in-out infinite;
+.statusDetail {
+  /* Two lines at most, so a long app name can't push the layout around. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
-.status_hurting {
-  --px-fill: var(--danger-soft);
-}
-.status_hurting .statusDot {
-  background: var(--anger);
-  animation: blink 0.5s ease-in-out infinite;
+.bigNameRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
 .bigName {
+  min-width: 0;
   font-size: 26px;
-  margin-top: -6px;
+  overflow-wrap: anywhere;
 }
 
 .meters {
@@ -349,12 +444,6 @@
 
 .meterLabel strong {
   color: var(--ink);
-}
-
-.suspicionOver {
-  color: var(--loss);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
 /* One block per second of suspicion. Past the warning line the empty blocks are tinted, and
@@ -400,7 +489,14 @@
 
 .lost {
   color: var(--loss);
-  text-decoration: line-through;
+}
+
+.giveUp {
+  font-variant-numeric: tabular-nums;
+}
+
+.giveUpCosts {
+  color: var(--loss);
 }
 
 .modalTitle {
@@ -409,6 +505,7 @@
 
 .modalActions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
   margin-top: 20px;
@@ -433,15 +530,27 @@
 
 .napping {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
-  text-align: left;
+  gap: 10px;
+}
+
+.napping p {
+  max-width: 34ch;
+  text-wrap: pretty;
+}
+
+.breakActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
 }
 
 /* At the minimum window size everything must fit without scrolling: Start and the rules
-   on the setup card, "Give up" while a session runs. */
+   on the setup card, "Give up" while a session runs. The setup card is shorter, so it only
+   gives up a little of its room here and the rest below 640px. */
 @media (max-height: 760px) {
-  .timerCard,
   .ringCard,
   .partnerCard,
   .breakCard {
@@ -450,11 +559,12 @@
   }
 
   .timerCard {
-    gap: 10px;
+    gap: 22px;
+    padding-block: 24px;
   }
 
-  .hero {
-    gap: 14px;
+  .modePanel {
+    gap: 20px;
   }
 
   .mode {
@@ -483,12 +593,20 @@
    little more, so Start and the rules stay in view even with the fragile note showing. */
 @media (max-height: 640px) {
   .timerCard {
-    gap: 6px;
-    padding-block: 10px;
+    gap: 12px;
+    padding: 16px 22px;
   }
 
   .modePanel {
-    gap: 10px;
+    gap: 16px;
+  }
+
+  .hero {
+    gap: 14px;
+  }
+
+  .heroInfo {
+    min-height: 88px;
   }
 
   .fragile {
@@ -500,51 +618,45 @@
   }
 }
 
-@keyframes blink {
-  50% {
-    opacity: 0.35;
-  }
-}
-
 /* ---------- Rules and warnings ---------- */
 
+/* A quiet footnote rather than a panel: it's there to be read once, not every session. */
 .rules {
-  composes: px1 px-flat from global;
-  --px-fill: var(--card-2);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  padding: 10px 14px;
+  margin-top: auto;
   text-align: center;
-  font-size: 13px;
-  line-height: 1.35;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-soft);
 }
 
-/* One line: 10 s off task → 20 s → 0 HP. */
+/* One line: 10 s off task · 20 s · 0 HP. */
 .rulesSteps {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 2px 0;
   margin: 0;
   padding: 0;
   list-style: none;
+  text-wrap: balance;
 }
 
-.rulesSteps li + li::before {
-  content: '→';
-  margin: 0 6px;
-  color: var(--ink-soft);
+/* Inline steps, so the line can balance; each step stays whole (inline blocks), and its dot
+   ends a line rather than starting the next one. */
+.rulesSteps li {
+  display: inline-block;
 }
 
-.rulesSteps .rulesFatal {
+/* Empty alt text: the dot is only a separator, so screen readers don't read it out. */
+.rulesSteps li:not(:last-child)::after {
+  content: '·' / '';
+  margin: 0 8px;
+}
+
+.rulesSteps strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.rulesSteps .rulesFatal,
+.rulesSteps .rulesFatal strong {
   color: var(--loss);
-}
-
-.rulesNote {
-  color: var(--ink-soft);
-  font-size: 12px;
 }
 
 .fragile {
@@ -552,18 +664,24 @@
   --px-fill: var(--danger-soft);
   --px-edge: color-mix(in srgb, var(--anger) 55%, var(--danger-soft));
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   padding: 10px 14px;
   font-size: 13px;
 }
 
 .fragile > p {
-  flex: 1;
+  flex: 1 1 22ch;
+  text-wrap: pretty;
 }
 
+/* A long nickname wraps inside the button rather than pushing the card wider. */
 .fragile > button {
-  flex-shrink: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
 .fatalLine {
@@ -571,11 +689,6 @@
 }
 
 /* ---------- Danger countdown ---------- */
-
-.statusBody {
-  flex: 1;
-  min-width: 0;
-}
 
 .countdown {
   display: flex;

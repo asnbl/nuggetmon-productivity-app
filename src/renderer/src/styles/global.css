@@ -36,7 +36,8 @@
   --rarity-epic: #9a4fd1;
   --rarity-legendary: #f0a316;
 
-  --break: #3a7fb8;
+  /* The machine art's periwinkle for the break ring; the stronger blue carries white text. */
+  --break: #9d9dc8;
   --break-strong: #2f6a9c;
 
   /* The hard shadow under panels: the page's lilac, a few shades down. */
@@ -446,6 +447,11 @@ input[type='checkbox']:checked {
 
 ::-webkit-scrollbar-thumb:hover {
   background-color: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+
+/* Headings that catch focus when the screen changes are landmarks, not controls. */
+h2[tabindex='-1']:focus {
+  outline: none;
 }
 
 .sr-only {

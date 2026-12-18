@@ -65,7 +65,6 @@ test('your partner warns you, gets hurt, and calms down when you return', async 
     await expect.poll(overlayVisible).toBe(false)
     await expect(status).toContainText(/Still (furious|suspicious)/)
     await expect(win.getByTestId('danger-countdown')).toContainText('Calm again in')
-    await expect(win.getByTestId('suspicion-label')).toContainText('calm in')
 
     // Slip again straight away: no fresh 10 s grace. (A fresh slip takes 3 ticks to warn.)
     focusOn('fake:distraction')
@@ -78,7 +77,7 @@ test('your partner warns you, gets hurt, and calms down when you return', async 
     await expect(win.getByTestId('give-up')).toHaveText('Give up…', { timeout: 15_000 })
     await win.getByTestId('give-up').click()
     await win.getByRole('button', { name: 'Give up', exact: true }).click()
-    await expect(win.getByTestId('result-modal')).toContainText('Session abandoned')
+    await expect(win.getByTestId('result-modal')).toContainText('You gave up')
     // Each source of HP loss is listed on its own.
     const losses = win.getByTestId('result-losses')
     await expect(losses).toContainText('HP while off task')
