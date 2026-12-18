@@ -23,7 +23,6 @@ export function buildView(
     recent: save.history.slice(0, RECENT_HISTORY),
     today: todaySummary(save.history, meta.now),
     session: live.session,
-    break: live.break,
     lastResult: live.lastResult,
     isDev: meta.isDev,
     timeScale: meta.timeScale

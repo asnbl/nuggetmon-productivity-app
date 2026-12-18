@@ -54,7 +54,6 @@ type Props = {
 }
 
 function Completed({ result, view, dismiss, go }: Props & { view: GameView }): React.JSX.Element {
-  const startBreak = (kind: 'short' | 'long'): void => void act(window.nuggetmon.startBreak(kind))
   const pullsReady = Math.floor(view.nuggets / BALANCE.pullCost)
   const toNextPull = BALANCE.pullCost - (view.nuggets % BALANCE.pullCost)
   const name = result.partner.name
@@ -62,10 +61,6 @@ function Completed({ result, view, dismiss, go }: Props & { view: GameView }): R
   const tiny = useTinyWindow()
   const earned = useCountUp(result.nuggetsEarned, COUNT_MS, COUNT_DELAY_MS)
   const ids = useId()
-  const breakMinutes =
-    result.suggestedBreak === 'long'
-      ? view.settings.longBreakMinutes
-      : view.settings.shortBreakMinutes
 
   return (
     <Modal
@@ -145,21 +140,22 @@ function Completed({ result, view, dismiss, go }: Props & { view: GameView }): R
       </div>
 
       <div className={styles.actions}>
-        {result.suggestedBreak && (
+        {pullsReady > 0 && (
           <button
             className="btn btn-primary"
-            onClick={() => startBreak(result.suggestedBreak!)}
+            onClick={() => go('capsules')}
             autoFocus
+            data-testid="result-capsules"
           >
-            Take a {result.suggestedBreak} break ({breakMinutes} min)
-          </button>
-        )}
-        {pullsReady > 0 && (
-          <button className="btn" onClick={() => go('capsules')} data-testid="result-capsules">
             Open capsules ({pullsReady} ready)
           </button>
         )}
-        <button className="btn btn-quiet" onClick={dismiss} data-testid="result-done">
+        <button
+          className={cx('btn', pullsReady > 0 ? 'btn-quiet' : 'btn-primary')}
+          onClick={dismiss}
+          autoFocus={pullsReady === 0}
+          data-testid="result-done"
+        >
           Done
         </button>
       </div>

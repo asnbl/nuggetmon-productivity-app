@@ -1,7 +1,6 @@
 import type {
   AllowedApp,
   AppCandidate,
-  BreakKind,
   CommandResult,
   GameView,
   GiveUpReply,
@@ -20,8 +19,6 @@ export const IPC = {
   updateSettings: 'settings:update',
   startSession: 'session:start',
   giveUp: 'session:give-up',
-  startBreak: 'break:start',
-  skipBreak: 'break:skip',
   pull: 'gacha:pull',
   pullMany: 'gacha:pull-many',
   setPartner: 'mon:set-partner',
@@ -42,8 +39,6 @@ export interface NuggetmonApi {
   startSession(minutes: number): Promise<CommandResult>
   /** `onlyIfFree`: cancel only if it's still free; otherwise resolve to `needs-confirm`. */
   giveUp(onlyIfFree?: boolean): Promise<CommandResult<GiveUpReply>>
-  startBreak(kind: BreakKind): Promise<CommandResult>
-  skipBreak(): Promise<CommandResult>
   pull(): Promise<CommandResult<PullResult>>
   pullMany(count: number): Promise<CommandResult<PullResult[]>>
   setPartner(uid: string): Promise<CommandResult>

@@ -1,13 +1,6 @@
 import { ipcMain } from 'electron'
 import { IPC } from '@shared/ipc'
-import type {
-  AllowedApp,
-  AppCandidate,
-  BreakKind,
-  CommandResult,
-  GameView,
-  Settings
-} from '@shared/types'
+import type { AllowedApp, AppCandidate, CommandResult, GameView, Settings } from '@shared/types'
 import { MAX_NICKNAME_LENGTH, parseKeywords } from '@shared/util'
 import { GameError } from './game/errors'
 import { pull, pullMany, type Rng } from './game/gacha'
@@ -82,7 +75,7 @@ function parseSettingsPatch(value: unknown): Partial<Settings> {
   if (typeof value !== 'object' || value === null) throw new GameError('Invalid settings.')
   const raw = value as Record<string, unknown>
   const patch: Partial<Settings> = {}
-  for (const key of ['focusMinutes', 'shortBreakMinutes', 'longBreakMinutes'] as const) {
+  for (const key of ['focusMinutes'] as const) {
     if (raw[key] !== undefined) patch[key] = raw[key] as number // range-checked by updateSettings
   }
   return patch
@@ -116,15 +109,6 @@ export function registerIpc(deps: IpcDeps): void {
   ipcMain.handle(IPC.giveUp, (_e, onlyIfFree: unknown) =>
     run(() => controller.giveUp(onlyIfFree === true))
   )
-
-  ipcMain.handle(IPC.startBreak, (_e, kind: unknown) =>
-    run(() => {
-      if (kind !== 'short' && kind !== 'long') throw new GameError('Unknown break type.')
-      controller.startBreak(kind as BreakKind)
-    })
-  )
-
-  ipcMain.handle(IPC.skipBreak, () => run(() => controller.skipBreak()))
 
   ipcMain.handle(IPC.pull, () =>
     run(() => store.update((d) => pull(d, deps.rng, deps.now(), deps.makeUid())))

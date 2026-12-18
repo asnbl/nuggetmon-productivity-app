@@ -13,8 +13,6 @@ import {
 import { STARTER_SPECIES_ID, getSpecies } from '@shared/roster'
 import type {
   AllowedApp,
-  BreakKind,
-  BreakState,
   MonRef,
   OwnedMon,
   SaveData,
@@ -66,7 +64,6 @@ export function emptyStats(): Stats {
     sessionsAbandoned: 0,
     pulls: 0,
     nuggetsEarned: 0,
-    completedSinceLongBreak: 0,
     released: 0
   }
 }
@@ -283,7 +280,6 @@ export function finishSession(
     save.nuggets += nuggetsEarned
     stats.sessionsCompleted += 1
     stats.nuggetsEarned += nuggetsEarned
-    stats.completedSinceLongBreak += 1
   } else if (outcome === 'failed') {
     stats.sessionsFailed += 1
   } else if (outcome !== 'cancelled') {
@@ -342,21 +338,8 @@ export function finishSession(
     hpAfter,
     maxHp: mon?.maxHp ?? BALANCE.maxHp,
     died,
-    newPartner,
-    suggestedBreak: completed ? suggestedBreak(save) : null
+    newPartner
   }
-}
-
-export function suggestedBreak(save: SaveData): BreakKind {
-  return save.stats.completedSinceLongBreak >= BALANCE.longBreakEvery ? 'long' : 'short'
-}
-
-export function beginBreak(save: SaveData, kind: BreakKind, now: number): BreakState {
-  if (save.activeSession) throw new GameError("You can't take a break during a focus session.")
-  if (kind !== 'short' && kind !== 'long') throw new GameError('Unknown break type.')
-  const minutes = kind === 'long' ? save.settings.longBreakMinutes : save.settings.shortBreakMinutes
-  if (kind === 'long') save.stats.completedSinceLongBreak = 0
-  return { kind, startedAt: now, plannedSeconds: minutes * 60, elapsedSeconds: 0 }
 }
 
 export function setPartner(save: SaveData, uid: string): void {
@@ -437,22 +420,6 @@ export function updateSettings(save: SaveData, patch: Partial<Settings>): void {
       BALANCE.minFocusMinutes,
       BALANCE.maxFocusMinutes,
       'Focus time'
-    )
-  }
-  if (patch.shortBreakMinutes !== undefined) {
-    next.shortBreakMinutes = requireInt(
-      patch.shortBreakMinutes,
-      BALANCE.minBreakMinutes,
-      BALANCE.maxBreakMinutes,
-      'Short break'
-    )
-  }
-  if (patch.longBreakMinutes !== undefined) {
-    next.longBreakMinutes = requireInt(
-      patch.longBreakMinutes,
-      BALANCE.minBreakMinutes,
-      BALANCE.maxBreakMinutes,
-      'Long break'
     )
   }
   save.settings = next

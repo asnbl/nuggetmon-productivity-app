@@ -51,8 +51,6 @@ export interface AllowedApp {
 
 export interface Settings {
   focusMinutes: number
-  shortBreakMinutes: number
-  longBreakMinutes: number
 }
 
 export interface Stats {
@@ -62,7 +60,6 @@ export interface Stats {
   sessionsAbandoned: number
   pulls: number
   nuggetsEarned: number
-  completedSinceLongBreak: number
   /** Nuggetmon released back into the wild for nuggets. */
   released: number
 }
@@ -136,15 +133,6 @@ export interface SaveData {
   activeSession: SessionState | null
 }
 
-export type BreakKind = 'short' | 'long'
-
-export interface BreakState {
-  kind: BreakKind
-  startedAt: number
-  plannedSeconds: number
-  elapsedSeconds: number
-}
-
 export interface MonRef {
   uid: string
   name: string
@@ -186,7 +174,6 @@ export interface SessionResult {
   died: boolean
   /** Who took over after the partner died (or a Nugget that wandered in). */
   newPartner: (MonRef & { wanderedIn: boolean }) | null
-  suggestedBreak: BreakKind | null
 }
 
 export interface LiveSession extends SessionState {
@@ -198,10 +185,6 @@ export interface LiveSession extends SessionState {
   currentTitle: string | null
   /** Off task only because the title misses the keywords of an app that is on the list. */
   keywordMiss: boolean
-}
-
-export interface LiveBreak extends BreakState {
-  remainingSeconds: number
 }
 
 /** Everything the renderer needs, pushed on every change. */
@@ -220,7 +203,6 @@ export interface GameView {
   recent: SessionRecord[]
   today: { focusSeconds: number; completed: number }
   session: LiveSession | null
-  break: LiveBreak | null
   lastResult: SessionResult | null
   isDev: boolean
   timeScale: number

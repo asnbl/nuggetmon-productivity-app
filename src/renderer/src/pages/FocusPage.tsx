@@ -8,7 +8,7 @@ import {
   secondsUntilNextHit
 } from '@shared/danger'
 import { findMon, isAlive, monName } from '@shared/mons'
-import type { BreakKind, GameView, LiveBreak, LiveSession, OwnedMon, Settings } from '@shared/types'
+import type { GameView, LiveSession, OwnedMon } from '@shared/types'
 import { formatClock, formatDuration, plural } from '@shared/util'
 import { AppPicker } from '../components/AppPicker'
 import { Blocks } from '../components/Blocks'
@@ -22,31 +22,11 @@ import { PartnerPicker } from '../components/PartnerPicker'
 import { cx, giveUpIsFatal, healthiestSpare, partnerOf, secondsOffTaskToFaint } from '../lib/game'
 import { act, showToast } from '../lib/toast'
 import { useShortWindow, useTinyWindow } from '../lib/useMediaQuery'
-import { useTabs } from '../lib/useTabs'
 import styles from './FocusPage.module.css'
 
-type Mode = 'focus' | BreakKind
-
-const MODES: { id: Mode; label: string; setting: keyof Settings }[] = [
-  { id: 'focus', label: 'Focus', setting: 'focusMinutes' },
-  { id: 'short', label: 'Short break', setting: 'shortBreakMinutes' },
-  { id: 'long', label: 'Long break', setting: 'longBreakMinutes' }
-]
-const MODE_IDS = MODES.map((m) => m.id)
-
 export function FocusPage({ view }: { view: GameView }): React.JSX.Element {
-  // A break that just ended (or was cut short) changes what the partner says on setup.
-  const [hadBreak, setHadBreak] = useState(!!view.break)
-  const [afterBreak, setAfterBreak] = useState(false)
-  if (!!view.break !== hadBreak) {
-    setHadBreak(!!view.break)
-    setAfterBreak(!view.break && !view.session)
-  }
-  if (view.session && afterBreak) setAfterBreak(false)
-
   if (view.session) return <RunningSession view={view} session={view.session} />
-  if (view.break) return <RunningBreak view={view} brk={view.break} />
-  return <SessionSetup view={view} afterBreak={afterBreak} />
+  return <SessionSetup view={view} />
 }
 
 /**
@@ -66,28 +46,16 @@ function useCatchFocus(): React.RefObject<HTMLHeadingElement | null> {
 // Before a session
 // ---------------------------------------------------------------------------------------
 
-const PRESETS: Record<Mode, number[]> = { focus: [15, 25, 50], short: [5, 10], long: [15, 30] }
+const PRESETS = [15, 25, 50]
+const limits = { min: BALANCE.minFocusMinutes, max: BALANCE.maxFocusMinutes }
 
-function SessionSetup({
-  view,
-  afterBreak
-}: {
-  view: GameView
-  afterBreak: boolean
-}): React.JSX.Element {
-  const [mode, setMode] = useState<Mode>('focus')
+function SessionSetup({ view }: { view: GameView }): React.JSX.Element {
   const [starting, setStarting] = useState(false)
   const [picking, setPicking] = useState(false)
   const headingRef = useCatchFocus()
   // The setup card is short enough to stay roomy until the very smallest windows.
   const tiny = useTinyWindow()
-  const tabs = useTabs(MODE_IDS, mode, setMode)
-  const current = MODES.find((m) => m.id === mode)!
-  const saved = view.settings[current.setting]
-  const isBreak = mode !== 'focus'
-  const limits = isBreak
-    ? { min: BALANCE.minBreakMinutes, max: BALANCE.maxBreakMinutes }
-    : { min: BALANCE.minFocusMinutes, max: BALANCE.maxFocusMinutes }
+  const saved = view.settings.focusMinutes
 
   const clampMinutes = (value: number): number =>
     Math.round(Math.min(limits.max, Math.max(limits.min, value)))
@@ -96,15 +64,15 @@ function SessionSetup({
   // whole card (Custom lit, Start label, earn line, Start itself) follows it, so the screen
   // never shows one length and starts another.
   const [draft, setDraft] = useState<string | null>(null)
-  const [draftFor, setDraftFor] = useState(`${mode}-${saved}`)
-  if (draftFor !== `${mode}-${saved}`) {
-    setDraftFor(`${mode}-${saved}`)
+  const [draftFor, setDraftFor] = useState(saved)
+  if (draftFor !== saved) {
+    setDraftFor(saved)
     setDraft(null)
   }
   const typed = draft !== null && draft.trim() !== '' ? Number(draft) : NaN
   const drafting = Number.isFinite(typed)
   const minutes = drafting ? clampMinutes(typed) : saved
-  const custom = drafting || !PRESETS[mode].includes(saved)
+  const custom = drafting || !PRESETS.includes(saved)
 
   const partner = partnerOf(view)
   const fragile = !!partner && giveUpIsFatal(partner.hp)
@@ -115,8 +83,8 @@ function SessionSetup({
   const needsApps = view.allowlist.length === 0
 
   const blockers: string[] = []
-  if (!isBreak && needsApps) blockers.push('Tick an app on the right →')
-  if (!isBreak && !partner) blockers.push('Choose a partner Nuggetmon.')
+  if (needsApps) blockers.push('Tick an app on the right →')
+  if (!partner) blockers.push('Choose a partner Nuggetmon.')
   const canStart = blockers.length === 0 && !starting
 
   /** Saves a length, saying so when it had to be clamped or rounded to fit. */
@@ -124,15 +92,13 @@ function SessionSetup({
     const next = clampMinutes(value)
     if (!Number.isFinite(next)) return false
     if (next !== value) {
-      showToast(
-        `${isBreak ? 'Breaks' : 'Focus sessions'} are ${limits.min}–${limits.max} whole minutes. Set to ${next}.`
-      )
+      showToast(`Focus sessions are ${limits.min}–${limits.max} whole minutes. Set to ${next}.`)
     }
     if (next === saved) {
       setDraft(null)
       return true
     }
-    const result = await act(window.nuggetmon.updateSettings({ [current.setting]: next }))
+    const result = await act(window.nuggetmon.updateSettings({ focusMinutes: next }))
     if (!result.ok) setDraft(null)
     return result.ok
   }
@@ -147,8 +113,7 @@ function SessionSetup({
     setStarting(true)
     try {
       if (drafting && !(await saveMinutes(typed))) return
-      if (isBreak) await act(window.nuggetmon.startBreak(mode))
-      else await act(window.nuggetmon.startSession(minutes))
+      await act(window.nuggetmon.startSession(minutes))
     } finally {
       setStarting(false)
     }
@@ -178,18 +143,14 @@ function SessionSetup({
               <MonPortrait
                 speciesId={partner.speciesId}
                 size={tiny ? 88 : 136}
-                mood={isBreak ? 'sleeping' : fragile ? 'worried' : 'happy'}
+                mood={fragile ? 'worried' : 'happy'}
               />
               <div className={styles.heroInfo}>
                 {/* Always two lines tall, so a longer line never resizes the card. */}
                 <div className={styles.speechSlot}>
                   {/* After a death, the new partner explains the hand-over in its own voice. */}
-                  <p
-                    className={styles.heroSpeech}
-                    data-testid={note && !isBreak ? 'partner-note' : undefined}
-                  >
-                    {(!isBreak && note) ||
-                      partnerLine({ isBreak, fragile, afterBreak, minutes, hasApps: !needsApps })}
+                  <p className={styles.heroSpeech} data-testid={note ? 'partner-note' : undefined}>
+                    {note || partnerLine({ fragile, minutes, hasApps: !needsApps })}
                   </p>
                 </div>
                 <div className={styles.heroName}>
@@ -214,26 +175,14 @@ function SessionSetup({
           )}
         </div>
 
-        {!isBreak && partner && fragile && (
+        {partner && fragile && (
           <FragileNote mon={partner} spare={healthiestSpare(view, partner.uid)} />
         )}
 
-        <div className={styles.modes} {...tabs.listProps} aria-label="Timer type">
-          {MODES.map((m) => (
-            <button
-              key={m.id}
-              {...tabs.tabProps(m.id)}
-              className={cx(styles.mode, mode === m.id && styles.modeActive)}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-
-        <div className={styles.modePanel} {...tabs.panelProps(mode)}>
+        <div className={styles.modePanel}>
           {/* One control for the length: the usual picks, or type your own. */}
           <div className={styles.lengths} role="group" aria-label="Length">
-            {PRESETS[mode].map((preset) => {
+            {PRESETS.map((preset) => {
               const active = !custom && preset === saved
               return (
                 <button
@@ -258,16 +207,10 @@ function SessionSetup({
             />
           </div>
 
-          {/* Focus and break copy share the slot, so switching tabs doesn't resize the card. */}
-          <div className={styles.slot}>
-            <p className={cx(styles.earn, isBreak && styles.hidden)}>
-              Earn <Coins amount={maxStake} size="sm" /> · +{maxBonus} for perfect focus
-              {heal > 0 && <> · +{heal}&nbsp;HP</>}
-            </p>
-            <p className={cx(styles.earn, !isBreak && styles.hidden)}>
-              Nothing is tracked. Rest your eyes.
-            </p>
-          </div>
+          <p className={styles.earn}>
+            Earn <Coins amount={maxStake} size="sm" /> · +{maxBonus} for perfect focus
+            {heal > 0 && <> · +{heal}&nbsp;HP</>}
+          </p>
 
           <div className={styles.startRow}>
             <button
@@ -279,7 +222,7 @@ function SessionSetup({
               title="Ctrl+Enter"
               data-testid="start-button"
             >
-              Start {minutes} min {isBreak ? 'break' : 'focus'} <span aria-hidden="true">→</span>
+              Start {minutes} min focus <span aria-hidden="true">→</span>
             </button>
             {/* The speech bubble already says what's missing, so the list is only read out,
                 unless there's no partner to say it. */}
@@ -294,8 +237,7 @@ function SessionSetup({
             )}
           </div>
 
-          {/* Breaks track nothing, so the slot is just left empty (it keeps its height). */}
-          <RulesLine hidden={isBreak} />
+          <RulesLine />
         </div>
       </section>
 
@@ -321,22 +263,16 @@ function SessionSetup({
 
 /** What the partner says on the setup screen. */
 function partnerLine({
-  isBreak,
   fragile,
-  afterBreak,
   minutes,
   hasApps
 }: {
-  isBreak: boolean
   fragile: boolean
-  afterBreak: boolean
   minutes: number
   hasApps: boolean
 }): string {
-  if (isBreak) return 'Break time? I could use a nap.'
   if (!hasApps) return 'Tick your work apps on the right →'
   if (fragile) return "I'm not feeling great… please don't wander off."
-  if (afterBreak) return "Break's over! Ready for another round?"
   return `Ready when you are! ${plural(minutes, 'minute')}?`
 }
 
@@ -399,14 +335,13 @@ function MinutesInput({
 
 /**
  * The accountability rules on one quiet line, built from BALANCE so the copy can never drift
- * from the game. The give-up cost is shown once a session runs. `hidden` keeps its space while
- * a break tab is showing.
+ * from the game. The give-up cost is shown once a session runs.
  */
-function RulesLine({ hidden }: { hidden: boolean }): React.JSX.Element {
+function RulesLine(): React.JSX.Element {
   // Non-breaking spaces keep each number on the same line as its unit.
   const sec = (n: number): string => `${n}\u00a0s`
   return (
-    <div className={cx(styles.rules, hidden && styles.hidden)} data-testid="rules">
+    <div className={styles.rules} data-testid="rules">
       <ol className={styles.rulesSteps} aria-label="What happens when you leave your apps">
         <li>
           <strong>{sec(BALANCE.suspicionWarnAt)}</strong> off task: warning
@@ -785,60 +720,6 @@ function RunningSession({
           </div>
         </Modal>
       )}
-    </div>
-  )
-}
-
-// ---------------------------------------------------------------------------------------
-// During a break
-// ---------------------------------------------------------------------------------------
-
-function RunningBreak({ view, brk }: { view: GameView; brk: LiveBreak }): React.JSX.Element {
-  const headingRef = useCatchFocus()
-  const short = useShortWindow()
-  const partner = partnerOf(view)
-  const focusMinutes = view.settings.focusMinutes
-  // The way forward from a break is the next focus session, so offer it right here.
-  const canFocus = !!partner && view.allowlist.length > 0
-  return (
-    <div className={styles.breakWrap}>
-      <section className={cx('card', styles.breakCard)}>
-        <h2 tabIndex={-1} ref={headingRef} data-catch-focus>
-          {brk.kind === 'long' ? 'Long break' : 'Short break'}
-        </h2>
-        <CountdownRing
-          progress={brk.elapsedSeconds / brk.plannedSeconds}
-          color="var(--break)"
-          size={short ? 200 : 240}
-        >
-          <span className={styles.clock}>{formatClock(brk.remainingSeconds)}</span>
-          <span className="muted small">break</span>
-        </CountdownRing>
-        <div className={styles.napping}>
-          {partner && <MonPortrait speciesId={partner.speciesId} size={84} mood="sleeping" />}
-          <p className="muted">
-            {partner ? `${monName(partner)} is napping too. ` : ''}Nothing is tracked right now.
-            Stand up, stretch and look at something far away.
-          </p>
-        </div>
-        <div className={styles.breakActions}>
-          {canFocus && (
-            <button
-              className="btn btn-primary"
-              onClick={() => void act(window.nuggetmon.startSession(focusMinutes))}
-              data-testid="break-start-focus"
-            >
-              Start {focusMinutes} min focus <span aria-hidden="true">→</span>
-            </button>
-          )}
-          <button
-            className={cx('btn', canFocus && 'btn-quiet')}
-            onClick={() => void act(window.nuggetmon.skipBreak())}
-          >
-            {canFocus ? 'End break' : 'Back to focus'}
-          </button>
-        </div>
-      </section>
     </div>
   )
 }

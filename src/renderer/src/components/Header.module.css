@@ -111,10 +111,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.liveBreak {
-  --px-fill: var(--break-strong);
-}
-
 .liveAlert {
   --px-fill: var(--loss);
   display: inline-flex;

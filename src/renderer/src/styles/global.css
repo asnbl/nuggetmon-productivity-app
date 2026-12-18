@@ -36,10 +36,6 @@
   --rarity-epic: #9a4fd1;
   --rarity-legendary: #f0a316;
 
-  /* The machine art's periwinkle for the break ring; the stronger blue carries white text. */
-  --break: #9d9dc8;
-  --break-strong: #2f6a9c;
-
   /* The hard shadow under panels: the page's lilac, a few shades down. */
   --drop: #a68dae;
 

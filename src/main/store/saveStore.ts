@@ -364,18 +364,6 @@ function normalizeSettings(raw: unknown): Settings {
       DEFAULT_SETTINGS.focusMinutes,
       BALANCE.minFocusMinutes,
       BALANCE.maxFocusMinutes
-    ),
-    shortBreakMinutes: int(
-      s.shortBreakMinutes,
-      DEFAULT_SETTINGS.shortBreakMinutes,
-      BALANCE.minBreakMinutes,
-      BALANCE.maxBreakMinutes
-    ),
-    longBreakMinutes: int(
-      s.longBreakMinutes,
-      DEFAULT_SETTINGS.longBreakMinutes,
-      BALANCE.minBreakMinutes,
-      BALANCE.maxBreakMinutes
     )
   }
 }
@@ -390,7 +378,6 @@ function normalizeStats(raw: unknown): Stats {
     sessionsAbandoned: int(s.sessionsAbandoned, base.sessionsAbandoned),
     pulls: int(s.pulls, base.pulls),
     nuggetsEarned: int(s.nuggetsEarned, base.nuggetsEarned),
-    completedSinceLongBreak: int(s.completedSinceLongBreak, base.completedSinceLongBreak),
     released: int(s.released, base.released)
   }
 }

@@ -42,7 +42,7 @@
   filter: saturate(0.85) drop-shadow(0 var(--o) 0 color-mix(in srgb, var(--ink) 18%, transparent));
 }
 
-/* A couple of drifting z's while napping on a break. */
+/* A couple of drifting z's while asleep. */
 .sleeping::after {
   content: 'z z';
   position: absolute;

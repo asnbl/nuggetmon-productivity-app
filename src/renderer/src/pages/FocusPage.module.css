@@ -116,34 +116,6 @@
   min-width: 0;
 }
 
-.modes {
-  composes: px1 px-flat from global;
-  --px-fill: var(--card-2);
-  display: flex;
-  padding: 6px;
-  gap: 10px;
-}
-
-.mode {
-  composes: px1 px-flat from global;
-  --px-fill: transparent;
-  flex: 1;
-  padding: 8px 10px;
-  border: none;
-  font-family: var(--font-display);
-  font-weight: 700;
-  cursor: pointer;
-  color: var(--ink-soft);
-  transition: --px-fill 0.15s ease;
-}
-
-.modeActive {
-  --px-fill: var(--white);
-  --px-drop: var(--card-line);
-  --px-dy: 2px;
-  color: var(--ink);
-}
-
 .modePanel {
   flex: 1;
   display: flex;
@@ -233,20 +205,6 @@
   font-size: 13px;
   text-align: center;
   text-wrap: pretty;
-}
-
-/* Focus and break copy stacked in one cell: the cell is as tall as the taller of the two,
-   so switching tabs never resizes the card. */
-.slot {
-  display: grid;
-}
-
-.slot > * {
-  grid-area: 1 / 1;
-}
-
-.hidden {
-  visibility: hidden;
 }
 
 .startRow {
@@ -511,49 +469,12 @@
   margin-top: 20px;
 }
 
-/* ---------- Break ---------- */
-
-.breakWrap {
-  display: grid;
-  place-items: center;
-  min-height: 100%;
-}
-
-.breakCard {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  width: min(480px, 100%);
-  text-align: center;
-}
-
-.napping {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.napping p {
-  max-width: 34ch;
-  text-wrap: pretty;
-}
-
-.breakActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-}
-
 /* At the minimum window size everything must fit without scrolling: Start and the rules
    on the setup card, "Give up" while a session runs. The setup card is shorter, so it only
    gives up a little of its room here and the rest below 640px. */
 @media (max-height: 760px) {
   .ringCard,
-  .partnerCard,
-  .breakCard {
+  .partnerCard {
     gap: 12px;
     padding: 18px 22px;
   }
@@ -565,10 +486,6 @@
 
   .modePanel {
     gap: 20px;
-  }
-
-  .mode {
-    padding: 6px 10px;
   }
 
   .segment {

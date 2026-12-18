@@ -11,8 +11,7 @@
 3. **Stay on task.** Every 15 seconds in an allowed app puts 5 nuggets _at stake_. A fully focused 25 minutes is about 500 nuggets, enough for five capsules.
 4. **Finish the session to get paid.** The stake is paid out only if you complete the session, plus a **+25% perfect-focus bonus** if your partner never had to warn you. Your partner also heals 20 HP and earns XP.
 5. **Spend nuggets at the capsule machine.** Each pull is 100 nuggets and gives you one of 64 Nuggetmon, rated Common, Rare, Epic or Legendary. The rarer the capsule, the bigger the build-up. The red **×1** button pulls one; with nuggets saved up, the gold **×N** button opens up to 10 at once. Duplicates are separate friends with their own HP, so they double as spare lives.
-6. **Take a break.** After a session, Nuggetmon suggests a short break, or a long one every 4th session.
-7. **Grow your team.** Every focused minute and finished session earns your partner XP. Each level adds 10 max HP and heals a quarter of it, up to level 10, shown as a rainbow **Lv X**. In the Collection you can sort your team, mark favourites, nickname anyone (you're offered a nickname as soon as you catch one), open a card with each Nuggetmon's history, and release spares for a few nuggets, one at a time or several at once. Your partner and favourites are never released by accident. Open any species in the Nuggetdex to see its art up close, when you first registered it and how many you've caught.
+6. **Grow your team.** Every focused minute and finished session earns your partner XP. Each level adds 10 max HP and heals a quarter of it, up to level 10, shown as a rainbow **Lv X**. In the Collection you can sort your team, mark favourites, nickname anyone (you're offered a nickname as soon as you catch one), open a card with each Nuggetmon's history, and release spares for a few nuggets, one at a time or several at once. Your partner and favourites are never released by accident. Open any species in the Nuggetdex to see its art up close, when you first registered it and how many you've caught.
 
 **Shortcuts:** <kbd>Ctrl</kbd>+<kbd>Enter</kbd> starts a session. At the capsule machine, <kbd>Space</kbd> pulls, then skips straight to the reveal. The other tabs stay locked until the capsule is open. <kbd>Ctrl</kbd>+<kbd>M</kbd> mutes from anywhere.
 
@@ -79,7 +78,7 @@ Packaged builds ignore all of these, so they can't be used to cheat.
 
 | Env var                                       | Effect                                                                                                   |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `NUGGETMON_TIME_SCALE=60`                     | Sessions, breaks and the warning timers run 60× faster                                                   |
+| `NUGGETMON_TIME_SCALE=60`                     | Sessions and the warning timers run 60× faster                                                           |
 | `NUGGETMON_FAKE_ACTIVE_APP=fake:focus-app`    | Pretend a fake app is always in front                                                                    |
 | `NUGGETMON_FAKE_ACTIVE_APP=@path/to/file.txt` | The file's contents (`fake:focus-app` or `fake:distraction`) name the app in front, re-read every second |
 | `NUGGETMON_USER_DATA=path`                    | Use a different save folder                                                                              |
@@ -105,7 +104,7 @@ src/
 │  ├─ game/           Pure game logic (no Electron imports; unit tested)
 │  │  ├─ classify.ts    Is the active window on-task, off-task or neutral?
 │  │  ├─ session.ts     Session reducer: suspicion, warnings, damage, completion
-│  │  ├─ rules.ts       Payouts, healing, levels, death, partners, release, breaks
+│  │  ├─ rules.ts       Payouts, healing, levels, death, partners, release
 │  │  └─ gacha.ts       Capsule pulls and rarity odds
 │  ├─ session/        The half-second tick loop that drives a session
 │  ├─ store/          JSON save file: validation, corrupt-file backup, atomic writes

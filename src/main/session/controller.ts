@@ -1,9 +1,6 @@
 import { BALANCE } from '@shared/balance'
 import type {
-  BreakKind,
   GiveUpReply,
-  BreakState,
-  LiveBreak,
   LiveSession,
   OverlayView,
   SessionOutcome,
@@ -16,7 +13,6 @@ import { clamp, formatClock } from '@shared/util'
 import { classify, missesKeywords, type WindowSnapshot } from '../game/classify'
 import { GameError } from '../game/errors'
 import {
-  beginBreak,
   beginSession,
   finishSession,
   giveUpOutcome,
@@ -72,13 +68,12 @@ interface Foreground {
 const NO_FOREGROUND: Foreground = { app: null, title: null, keywordMiss: false }
 
 /**
- * Runs focus sessions and breaks: polls the foreground window twice a second, feeds it to
+ * Runs focus sessions: polls the foreground window twice a second, feeds it to
  * the pure session reducer, and turns the resulting events into saves, overlays and
  * notifications.
  */
 export class SessionController {
   private session: SessionState | null = null
-  private breakState: BreakState | null = null
   private lastResult: SessionResult | null = null
   private foreground: Foreground = NO_FOREGROUND
   private timer: ReturnType<typeof setInterval> | null = null
@@ -115,7 +110,6 @@ export class SessionController {
     const now = this.deps.now()
     const id = this.deps.makeUid()
     this.session = this.deps.store.update((d) => beginSession(d, minutes, now, id))
-    this.breakState = null
     this.lastResult = null
     this.foreground = NO_FOREGROUND
     this.lastPersistAt = now
@@ -140,24 +134,6 @@ export class SessionController {
     return outcome
   }
 
-  startBreak(kind: BreakKind): void {
-    if (this.session) throw new GameError("You can't take a break during a focus session.")
-    const now = this.deps.now()
-    this.breakState = this.deps.store.update((d) => beginBreak(d, kind, now))
-    this.lastResult = null
-    this.deps.hooks.progress(0, 'normal')
-    this.startLoop()
-    this.deps.hooks.changed()
-  }
-
-  skipBreak(): void {
-    if (!this.breakState) throw new GameError('There is no break to skip.')
-    this.breakState = null
-    this.deps.hooks.progress(0, 'none')
-    this.stopLoopIfIdle()
-    this.deps.hooks.changed()
-  }
-
   dismissResult(): void {
     this.lastResult = null
     this.deps.hooks.changed()
@@ -166,7 +142,6 @@ export class SessionController {
   /** Dev "reset save": drop everything in flight without applying any results. */
   abortWithoutResult(): void {
     this.session = null
-    this.breakState = null
     this.lastResult = null
     this.clearOverlayTimer()
     this.deps.hooks.overlay(null)
@@ -176,11 +151,9 @@ export class SessionController {
 
   view(): {
     session: LiveSession | null
-    break: LiveBreak | null
     lastResult: SessionResult | null
   } {
     const s = this.session
-    const b = this.breakState
     return {
       session: s
         ? {
@@ -193,9 +166,6 @@ export class SessionController {
             currentTitle: this.foreground.title,
             keywordMiss: this.foreground.keywordMiss
           }
-        : null,
-      break: b
-        ? { ...b, remainingSeconds: Math.max(0, b.plannedSeconds - b.elapsedSeconds) }
         : null,
       lastResult: this.lastResult
     }
@@ -216,7 +186,7 @@ export class SessionController {
   }
 
   private stopLoopIfIdle(): void {
-    if (this.session || this.breakState || !this.timer) return
+    if (this.session || !this.timer) return
     clearInterval(this.timer)
     this.timer = null
   }
@@ -231,7 +201,6 @@ export class SessionController {
       this.lastTickAt = now
       const dt = realDt * this.deps.timeScale
       if (this.session) await this.tickSession(dt)
-      if (this.breakState) this.tickBreak(dt)
       this.deps.hooks.changed()
     } catch (error) {
       console.error('[session] Tick failed', error)
@@ -295,21 +264,6 @@ export class SessionController {
             ? 'paused'
             : 'normal'
     this.deps.hooks.progress(state.elapsedSeconds / state.plannedSeconds, mode)
-  }
-
-  private tickBreak(dt: number): void {
-    const b = this.breakState
-    if (!b) return
-    const elapsedSeconds = Math.min(b.plannedSeconds, b.elapsedSeconds + dt)
-    if (elapsedSeconds >= b.plannedSeconds) {
-      this.breakState = null
-      this.deps.hooks.progress(0, 'none')
-      this.deps.hooks.notify("Break's over!", 'Time to focus again. Your Nuggetmon is waiting.')
-      this.stopLoopIfIdle()
-      return
-    }
-    this.breakState = { ...b, elapsedSeconds }
-    this.deps.hooks.progress(elapsedSeconds / b.plannedSeconds, 'normal')
   }
 
   private persist(state: SessionState): void {

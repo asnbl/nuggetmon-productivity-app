@@ -26,7 +26,7 @@ export function Header({
   /** A capsule is coming out: the pages wait until it's open. The sound button never does. */
   locked?: boolean
 }): React.JSX.Element {
-  const { session, break: brk } = view
+  const { session } = view
   // Neutral time pauses an alert without clearing it, so only off-task time shows red.
   const alerting = session !== null && session.alert !== 'none' && session.activity === 'off'
   return (
@@ -61,11 +61,6 @@ export function Header({
               >
                 {alerting && <span className={styles.liveDot} aria-hidden />}
                 {formatClock(session.remainingSeconds)}
-              </span>
-            )}
-            {tab.id === 'focus' && brk && page !== 'focus' && (
-              <span className={cx(styles.live, styles.liveBreak)} title="Break in progress">
-                {formatClock(brk.remainingSeconds)}
               </span>
             )}
           </button>

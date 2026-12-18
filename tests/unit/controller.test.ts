@@ -84,7 +84,7 @@ afterEach(() => {
 })
 
 describe('SessionController', () => {
-  it('pays out after a focused session and suggests a break', async () => {
+  it('pays out after a focused session', async () => {
     const controller = makeController()
     controller.startSession(1)
     expect(store.get().activeSession).not.toBeNull()
@@ -98,7 +98,6 @@ describe('SessionController', () => {
     expect(lastResult?.nuggetsEarned).toBe(25)
     expect(store.get().nuggets).toBe(BALANCE.startingNuggets + 25)
     expect(store.get().activeSession).toBeNull()
-    expect(lastResult?.suggestedBreak).toBe('short')
     expect(notify).toHaveBeenCalledWith('Session complete!', expect.any(String))
   })
 

@@ -91,7 +91,6 @@ describe('finishSession', () => {
     expect(save.stats.sessionsCompleted).toBe(1)
     expect(save.history[0].outcome).toBe('completed')
     expect(save.activeSession).toBeNull()
-    expect(result.suggestedBreak).toBe('short')
   })
 
   it('drops the bonus if the partner ever had to warn you', () => {
@@ -102,13 +101,6 @@ describe('finishSession', () => {
     expect(result.bonus).toBe(0)
     // The result says why, so the payout screen can too.
     expect(result.warned).toBe(true)
-  })
-
-  it('suggests a long break every few completed sessions', () => {
-    const save = freshSave()
-    save.stats.completedSinceLongBreak = BALANCE.longBreakEvery - 1
-    const session = sessionWith({ elapsedSeconds: 1500, focusedSeconds: 1500 }, save)
-    expect(finishSession(save, session, 'completed', NOW, uidFactory()).suggestedBreak).toBe('long')
   })
 
   it('pays nothing and costs HP when you give up after the free window', () => {
@@ -217,8 +209,8 @@ describe('collection management', () => {
 
   it('validates settings', () => {
     const save = freshSave()
-    updateSettings(save, { focusMinutes: 50, shortBreakMinutes: 10 })
-    expect(save.settings).toMatchObject({ focusMinutes: 50, shortBreakMinutes: 10 })
+    updateSettings(save, { focusMinutes: 50 })
+    expect(save.settings).toMatchObject({ focusMinutes: 50 })
     expect(() => updateSettings(save, { focusMinutes: 9999 })).toThrow(GameError)
   })
 })

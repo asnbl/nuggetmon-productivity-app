@@ -66,10 +66,6 @@ export const BALANCE = {
 
   minFocusMinutes: 1,
   maxFocusMinutes: 180,
-  minBreakMinutes: 1,
-  maxBreakMinutes: 60,
-  /** Every Nth completed focus session suggests a long break instead of a short one. */
-  longBreakEvery: 4,
 
   rarityWeights: { common: 60, rare: 28, epic: 10, legendary: 2 } satisfies Record<Rarity, number>,
 
@@ -78,7 +74,5 @@ export const BALANCE = {
 } as const
 
 export const DEFAULT_SETTINGS: Settings = {
-  focusMinutes: 25,
-  shortBreakMinutes: 5,
-  longBreakMinutes: 15
+  focusMinutes: 25
 }
