@@ -6,8 +6,8 @@
   "description": "Stay on task to keep your Nuggetmon happy, earn nuggets, and pull new friends from the capsule machine.",
   "main": "./out/main/index.js",
   "author": {
-    "name": "Eric3337",
-    "email": "ezhang3337@gmail.com"
+    "name": "Tyler Yih",
+    "email": "tyih985@student.ubc.ca"
   },
   "license": "MIT",
   "scripts": {
